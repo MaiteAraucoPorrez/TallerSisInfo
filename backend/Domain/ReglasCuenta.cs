@@ -35,6 +35,20 @@ public static class ReglasCuenta
     public const string MensajeActualIncorrecta = "La contraseña actual no es correcta.";
     public const string MensajeFaltaActual = "Escribe tu contraseña actual.";
 
+    // ---------- «¿Olvidaste tu contraseña?» sin enviar correos
+    // Quien la olvidó entra con Google (Google demuestra que el correo es suyo) y, durante unos minutos, puede poner una
+    // nueva sin la actual. Pasado ese tiempo se vuelve a pedir: una sesión olvidada abierta no basta para cambiarla.
+
+    /// <summary>Claim del JWT con el momento (segundos Unix, UTC) en que la sesión se abrió con Google.</summary>
+    public const string ClaimEntroConGoogle = "entro_con_google";
+    public const int MinutosParaCambiarSinActual = 15;
+
+    /// <summary>True si la sesión se abrió con Google hace 15 minutos o menos (con 1 minuto de tolerancia de reloj).</summary>
+    public static bool PuedeCambiarSinActual(DateTime? entroConGoogleUtc, DateTime ahoraUtc)
+        => entroConGoogleUtc is { } entro
+           && entro <= ahoraUtc.AddMinutes(1)
+           && ahoraUtc - entro <= TimeSpan.FromMinutes(MinutosParaCambiarSinActual);
+
     /// <summary>Null si la contraseña nueva es válida; si no, el mensaje para el estudiante.</summary>
     public static string? ValidarNueva(string? nueva, string? confirmacion)
     {

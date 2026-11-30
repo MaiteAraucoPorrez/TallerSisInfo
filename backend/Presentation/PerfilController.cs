@@ -23,6 +23,12 @@ public class PerfilController : ControllerBase
         int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub")
                   ?? throw new UnauthorizedAccessException());
 
+    /// <summary>Cuándo se abrió esta sesión con Google (claim <c>entro_con_google</c>), o null si fue con contraseña.</summary>
+    private DateTime? EntroConGoogle =>
+        long.TryParse(User.FindFirstValue(ReglasCuenta.ClaimEntroConGoogle), out var segundos)
+            ? DateTimeOffset.FromUnixTimeSeconds(segundos).UtcDateTime
+            : null;
+
     [HttpGet]
     [ProducesResponseType(typeof(PerfilDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -37,7 +43,10 @@ public class PerfilController : ControllerBase
     public Task<IActionResult> Actualizar(ActualizarPerfilRequest req, CancellationToken ct)
         => Ejecutar(async () => Ok(await _service.ActualizarAsync(UsuarioId, req, ct)));
 
-    /// <summary>Cambia la contraseña (o la crea si la cuenta entra solo con Google).</summary>
+    /// <summary>
+    /// Cambia la contraseña (o la crea si la cuenta entra solo con Google). «¿Olvidaste tu contraseña?»: hasta 15 minutos
+    /// después de entrar con Google, se puede cambiar sin la actual.
+    /// </summary>
     /// <response code="204">Contraseña guardada.</response>
     /// <response code="400">Falta la actual, es incorrecta (<c>CONTRASENA_INCORRECTA</c>) o la nueva no cumple las reglas (<c>VALIDACION</c>).</response>
     /// <response code="429">Demasiados intentos en un minuto.</response>
@@ -50,7 +59,7 @@ public class PerfilController : ControllerBase
     public Task<IActionResult> CambiarContrasena(CambiarContrasenaRequest req, CancellationToken ct)
         => Ejecutar(async () =>
         {
-            await _service.CambiarContrasenaAsync(UsuarioId, req, ct);
+            await _service.CambiarContrasenaAsync(UsuarioId, req, EntroConGoogle, ct);
             return NoContent();
         });
 
