@@ -31,46 +31,6 @@ public class AuthService : IAuthService
         _sesiones = sesiones;
     }
 
-    public async Task<AuthResponseDto> RegisterAsync(RegisterRequestDto request)
-    {
-        ValidarCorreoInstitucional(request.Email);
-
-        var existe = await _context.Usuarios.AnyAsync(u => u.Email == request.Email);
-        if (existe)
-        {
-            throw new InvalidOperationException("El correo electrónico ya está registrado. Si es tuyo, entra con Google.");
-        }
-
-        var error = ReglasCuenta.ValidarNueva(request.Password, request.Password);
-        if (error is not null) throw new ArgumentException(error);
-        var passwordHash = _hasher.Cifrar(request.Password);
-
-        var usuario = new Usuario
-        {
-            Nombre = request.Nombre,
-            Email = request.Email,
-            PasswordHash = passwordHash,
-            Rol = "ESTUDIANTE",
-            Activo = true,
-            // BREAKU no envía correos: el correo queda sin verificar hasta que su dueño entre con Google.
-            CorreoVerificado = false
-        };
-
-        _context.Usuarios.Add(usuario);
-        await _context.SaveChangesAsync();
-
-        var token = GenerarJwtToken(usuario);
-
-        return new AuthResponseDto
-        {
-            Token = token,
-            UserId = usuario.Id,
-            Nombre = usuario.Nombre,
-            Email = usuario.Email,
-            Rol = usuario.Rol
-        };
-    }
-
     public async Task<AuthResponseDto> LoginAsync(LoginRequestDto request)
     {
         ValidarCorreoInstitucional(request.Email);

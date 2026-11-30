@@ -12,7 +12,7 @@ Parte del issue #139 (ítem "Contrato de endpoints").
 > | Ruta de horarios | `/api/horarios` | `/api/horario` |
 > | Login: cuerpo | `correo` | `email` |
 > | Login: respuesta | `{ token, usuario: { id, nombre, correo, rol } }` | `{ token, userId, nombre, email }` |
-> | Registro | Sin endpoint en el sprint 1 | Existe `POST /api/auth/register` |
+> | Registro | Sin endpoint en el sprint 1 | Solo con Google (`POST /api/auth/google` crea la cuenta). `POST /api/auth/register` existió y se quitó el 2026-11-29 |
 > | Formato de errores | `ProblemDetails` con `detail` | Auth: `{ "message" }`. Horarios: `{ "codigo", "mensaje" }` |
 > | Mensaje de login incorrecto (401) | «Correo o contraseña incorrectos» | «Credenciales inválidas.» (el frontend muestra el texto de #9 por su cuenta) |
 > | Login con campos vacíos | 400 «Por favor, complete todos los campos» | ✅ Ahora igual en el frontend y en `POST /api/auth/login` (HU1) |
@@ -182,10 +182,13 @@ vencimiento; no hace falta client secret) y decide (`Domain/ReglasCuenta.Decidir
 | Cuenta desactivada, o el correo ya enlazado a otra cuenta de Google | **400** |
 | Token inválido, vencido o de otra app | **401** «No pudimos verificar tu cuenta de Google. Inténtalo de nuevo.» |
 
-**Correo verificado sin enviar correos:** `POST /api/auth/register` crea la cuenta con `correo_verificado = 0` y su
-token lleva el claim `correo_sin_verificar: "true"`. BREAKU no envía correos: la verificación la da Google. Mientras
-nadie entre con Google, esa cuenta funciona normal. Si el correo ya está registrado, el registro responde 400 «El
-correo electrónico ya está registrado. Si es tuyo, entra con Google.» (así el dueño real recupera su cuenta).
+**Registro solo con Google (desde el 2026-11-29):** ya no existe `POST /api/auth/register`; las cuentas nuevas se crean
+entrando con Google, que verifica que el correo @ucb.edu.bo es de la persona (BREAKU no envía correos). La contraseña es
+opcional y se crea en Perfil → Seguridad.
+
+**Cuentas registradas con contraseña antes de ese cambio:** pueden tener `correo_verificado = 0`; su token lleva el claim
+`correo_sin_verificar: "true"`. Si el dueño real del correo entra con Google, la contraseña se descarta y esas sesiones
+dejan de valer (ver la fila de arriba).
 
 La respuesta 200 es la misma del login. Login y Google comparten un límite de **30 intentos por minuto por IP** (alto
 porque en el campus muchos salen por la misma IP) → **429**.
