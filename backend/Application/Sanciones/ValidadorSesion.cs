@@ -20,8 +20,12 @@ public interface IValidadorSesion
     void Invalidar(int usuarioId);
 }
 
-/// <summary><c>Bloqueo</c> solo viene cuando la cuenta existe pero está suspendida o dada de baja; un usuario que ya no existe da <c>Permitido = false</c> sin bloqueo.</summary>
-public sealed record ResultadoSesion(bool Permitido, ReglasSancion.BloqueoCuenta? Bloqueo = null)
+/// <summary>
+/// <c>Bloqueo</c> solo viene cuando la cuenta existe pero está suspendida o dada de baja; un usuario que ya no existe da
+/// <c>Permitido = false</c> sin bloqueo. <c>CorreoVerificado</c> lo compara quien valida el token con el claim
+/// <see cref="ReglasCuenta.ClaimCorreoSinVerificar"/>.
+/// </summary>
+public sealed record ResultadoSesion(bool Permitido, ReglasSancion.BloqueoCuenta? Bloqueo = null, bool CorreoVerificado = true)
 {
     /// <summary>El texto del 401 por sanción: el mismo que ve quien intenta entrar (motivo y, si la hay, fecha de fin).</summary>
     public string? Mensaje => Bloqueo is null ? null : ReglasSancion.MensajeBloqueo(Bloqueo);
@@ -50,7 +54,9 @@ public sealed class ValidadorSesion : IValidadorSesion
             return guardado.Resultado;
 
         var estado = await _lector(usuarioId, ahora, ct);
-        var resultado = estado is { Existe: true, Bloqueo: null } ? new ResultadoSesion(true) : new ResultadoSesion(false, estado?.Bloqueo);
+        var resultado = estado is { Existe: true, Bloqueo: null }
+            ? new ResultadoSesion(true, CorreoVerificado: estado.CorreoVerificado)
+            : new ResultadoSesion(false, estado?.Bloqueo);
 
         if (_cache.Count >= MaximoEntradas)
             foreach (var vencida in _cache.Where(e => e.Value.Vence <= ahora).Select(e => e.Key).ToList())

@@ -23,6 +23,14 @@ public static class SesionSancionada
         var usuarioId = UsuarioIdProvider.Leer(context.Principal);
         var validador = context.HttpContext.RequestServices.GetRequiredService<IValidadorSesion>();
         var resultado = usuarioId is null ? new ResultadoSesion(false) : await validador.ValidarAsync(usuarioId.Value, context.HttpContext.RequestAborted);
+        var tokenSinVerificar = context.Principal?.HasClaim(ReglasCuenta.ClaimCorreoSinVerificar, "true") == true;
+        if (resultado.Permitido && !ReglasCuenta.SesionVigente(tokenSinVerificar, resultado.CorreoVerificado))
+        {
+            // El dueño real verificó el correo con Google: esta sesión era de antes y puede ser de otra persona.
+            // 401 sin código de sanción → el frontend lo trata como sesión vencida.
+            context.Fail("La sesión se abrió antes de verificar el correo.");
+            return;
+        }
         if (resultado.Permitido) return;
 
         // El mensaje queda para el desafío (401): aquí solo se rechaza el token.
