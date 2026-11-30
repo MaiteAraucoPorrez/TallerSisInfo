@@ -1854,9 +1854,8 @@ paths:
       operationId: cambiarContrasena
       summary: Cambia la contraseña (o la crea si la cuenta entra solo con Google).
       description: |
-        Pide la actual si la cuenta ya tiene contraseña, salvo «¿Olvidaste tu contraseña?»: hasta 15 minutos después de entrar
-        con Google (claim `entro_con_google`) y con la cuenta enlazada a Google, `actual` puede ir vacía. La nueva tiene de 8 a
-        72 bytes, una letra y un número, y es distinta de la actual. Queda en historial_cambio sin la contraseña. Máximo 5 intentos por minuto por estudiante.
+        Pide la actual si la cuenta ya tiene contraseña. La nueva tiene de 8 a 72 bytes, una letra y un número, y es distinta de
+        la actual. Queda en historial_cambio sin la contraseña. Máximo 5 intentos por minuto por estudiante.
       security:
         - Bearer: []
       requestBody:
@@ -2579,7 +2578,7 @@ components:
       properties:
         token:
           type: string
-          description: 'Token JWT (HS256, vigencia de 24 horas). Claims `sub` (id del usuario), `email`, `nombre` y `role` (`ESTUDIANTE` o `ADMIN`); si la sesión se abrió con Google, `entro_con_google` (segundos Unix: durante 15 minutos permite cambiar la contraseña sin la actual); si el correo todavía no está verificado (cuentas registradas con contraseña antes de que el registro pasara a ser solo con Google), también `correo_sin_verificar: "true"`, y esa sesión deja de valer (401) en cuanto el dueño del correo entra con Google. Se envía en `Authorization: Bearer {token}`.'
+          description: 'Token JWT (HS256, vigencia de 24 horas). Claims `sub` (id del usuario), `email`, `nombre` y `role` (`ESTUDIANTE` o `ADMIN`); si el correo todavía no está verificado (cuentas registradas con contraseña antes de que el registro pasara a ser solo con Google), también `correo_sin_verificar: "true"`, y esa sesión deja de valer (401) en cuanto el dueño del correo entra con Google. Se envía en `Authorization: Bearer {token}`.'
           example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI3In0.firma
         userId:
           type: integer
