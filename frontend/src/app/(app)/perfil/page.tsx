@@ -41,14 +41,7 @@ import {
   errorContrasenaNueva,
   obtenerPerfil,
 } from "@/lib/perfil";
-import {
-  actualizarNombreSesion,
-  cerrarSesion,
-  descartarAvisoCuenta,
-  MINUTOS_PARA_CAMBIAR_SIN_ACTUAL,
-  puedeCambiarSinActual,
-  tomarAvisoCuenta,
-} from "@/services/authService";
+import { actualizarNombreSesion, cerrarSesion, descartarAvisoCuenta, tomarAvisoCuenta } from "@/services/authService";
 import { iniciales } from "@/lib/iniciales";
 import { useSesion } from "@/lib/useSesion";
 import estilos from "./perfil.module.css";
@@ -483,15 +476,13 @@ function Perfil() {
                   e.preventDefault();
                   if (!perfil || guardandoContrasena) return;
                   const tieneContrasena = perfil.tieneContrasena !== false;
-                  // «¿Olvidaste tu contraseña?»: recién entró con Google, no se pide la actual (el backend lo vuelve a comprobar).
-                  const pideActual = tieneContrasena && !(perfil.conGoogle && puedeCambiarSinActual());
-                  if (pideActual && !contrasenaActual) return setErrorContrasena("Escribe tu contraseña actual.");
+                  if (tieneContrasena && !contrasenaActual) return setErrorContrasena("Escribe tu contraseña actual.");
                   const error = errorContrasenaNueva(contrasenaNueva, contrasenaConfirmacion);
                   if (error) return setErrorContrasena(error);
                   setErrorContrasena("");
                   setGuardandoContrasena(true);
                   try {
-                    await cambiarContrasena(pideActual ? contrasenaActual : null, contrasenaNueva, contrasenaConfirmacion);
+                    await cambiarContrasena(tieneContrasena ? contrasenaActual : null, contrasenaNueva, contrasenaConfirmacion);
                     setPerfil({ ...perfil, tieneContrasena: true });
                     setContrasenaActual("");
                     setContrasenaNueva("");
@@ -523,11 +514,6 @@ function Perfil() {
                 {perfil?.tieneContrasena === false ? (
                   <p className={estilos.nota}>
                     Todavía no tienes contraseña. Crea una si también quieres entrar con tu correo institucional.
-                  </p>
-                ) : perfil?.conGoogle && puedeCambiarSinActual() ? (
-                  <p className={estilos.nota}>
-                    Entraste con Google hace poco: puedes poner una contraseña nueva sin escribir la actual (durante{" "}
-                    {MINUTOS_PARA_CAMBIAR_SIN_ACTUAL} minutos después de entrar). Sirve si la olvidaste.
                   </p>
                 ) : (
                   <label className={estilos.campo}>
