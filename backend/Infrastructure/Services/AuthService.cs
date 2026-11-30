@@ -3,6 +3,7 @@ using System.Security.Claims;
 using System.Text;
 using Breaku.Application.Common.Interfaces;
 using Breaku.Application.DTOs.Auth;
+using Breaku.Application.Sanciones;
 using Breaku.Domain;
 using Breaku.Domain.Rules;
 using Breaku.Infrastructure.Persistence;
@@ -18,13 +19,16 @@ public class AuthService : IAuthService
     private readonly IConfiguration _configuration;
     private readonly IHasherContrasenas _hasher;
     private readonly IVerificadorGoogle _google;
+    private readonly IValidadorSesion? _sesiones;
 
-    public AuthService(AppDbContext context, IConfiguration configuration, IHasherContrasenas hasher, IVerificadorGoogle google)
+    public AuthService(AppDbContext context, IConfiguration configuration, IHasherContrasenas hasher, IVerificadorGoogle google,
+        IValidadorSesion? sesiones = null)
     {
         _context = context;
         _configuration = configuration;
         _hasher = hasher;
         _google = google;
+        _sesiones = sesiones;
     }
 
     public async Task<AuthResponseDto> RegisterAsync(RegisterRequestDto request)
@@ -34,7 +38,7 @@ public class AuthService : IAuthService
         var existe = await _context.Usuarios.AnyAsync(u => u.Email == request.Email);
         if (existe)
         {
-            throw new InvalidOperationException("El correo electrónico ya está registrado.");
+            throw new InvalidOperationException("El correo electrónico ya está registrado. Si es tuyo, entra con Google.");
         }
 
         var error = ReglasCuenta.ValidarNueva(request.Password, request.Password);
@@ -48,7 +52,8 @@ public class AuthService : IAuthService
             PasswordHash = passwordHash,
             Rol = "ESTUDIANTE",
             Activo = true,
-            CorreoVerificado = true
+            // BREAKU no envía correos: el correo queda sin verificar hasta que su dueño entre con Google.
+            CorreoVerificado = false
         };
 
         _context.Usuarios.Add(usuario);
@@ -101,6 +106,7 @@ public class AuthService : IAuthService
             var decision = ReglasCuenta.DecidirGoogle(identidad, await CuentaAsync(porSub, ct), await CuentaAsync(porCorreo, ct));
 
             Usuario usuario;
+            string? aviso = null;
             switch (decision.Accion)
             {
                 case ReglasCuenta.Accion.Rechazar:
@@ -114,6 +120,12 @@ public class AuthService : IAuthService
                     usuario.GoogleSub = identidad.Sub;
                     usuario.CorreoVerificado = true;
                     usuario.UpdatedAt = DateTime.UtcNow;
+                    if (decision.DescartarContrasena && usuario.PasswordHash is not null)
+                    {
+                        // Pudo registrarla otra persona con este correo: Google demostró quién es el dueño real.
+                        usuario.PasswordHash = null;
+                        aviso = ReglasCuenta.MensajeContrasenaDescartada;
+                    }
                     break;
                 default:
                     usuario = new Usuario
@@ -133,7 +145,11 @@ public class AuthService : IAuthService
             try
             {
                 await _context.SaveChangesAsync(ct);
-                return Respuesta(usuario);
+                // Las sesiones abiertas antes de verificar el correo dejan de valer ya, sin esperar al caché del validador.
+                if (decision.Accion == ReglasCuenta.Accion.Enlazar) _sesiones?.Invalidar(usuario.Id);
+                var respuesta = Respuesta(usuario);
+                respuesta.Aviso = aviso;
+                return respuesta;
             }
             catch (DbUpdateException) when (intento == 0)
             {
@@ -144,7 +160,8 @@ public class AuthService : IAuthService
     }
 
     private async Task<ReglasCuenta.CuentaExistente?> CuentaAsync(Usuario? u, CancellationToken ct)
-        => u is null ? null : new ReglasCuenta.CuentaExistente(u.Id, u.Rol, u.Activo, u.GoogleSub, await BloqueoAsync(u, ct));
+        => u is null ? null : new ReglasCuenta.CuentaExistente(u.Id, u.Rol, u.Activo, u.GoogleSub, await BloqueoAsync(u, ct),
+            u.CorreoVerificado);
 
     /// <summary>HU28: por qué esta cuenta no puede entrar (suspensión vigente o baja), o null si puede.</summary>
     private async Task<ReglasSancion.BloqueoCuenta?> BloqueoAsync(Usuario u, CancellationToken ct)
@@ -188,13 +205,15 @@ public class AuthService : IAuthService
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSecret));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
-        var claims = new[]
+        var claims = new List<Claim>
         {
-            new Claim(JwtRegisteredClaimNames.Sub, usuario.Id.ToString()),
-            new Claim(JwtRegisteredClaimNames.Email, usuario.Email),
-            new Claim("nombre", usuario.Nombre),
-            new Claim(ClaimTypes.Role, usuario.Rol)
+            new(JwtRegisteredClaimNames.Sub, usuario.Id.ToString()),
+            new(JwtRegisteredClaimNames.Email, usuario.Email),
+            new("nombre", usuario.Nombre),
+            new(ClaimTypes.Role, usuario.Rol)
         };
+        // Si después el dueño real verifica el correo con Google, esta sesión deja de valer (ReglasCuenta.SesionVigente).
+        if (!usuario.CorreoVerificado) claims.Add(new Claim(ReglasCuenta.ClaimCorreoSinVerificar, "true"));
 
         var token = new JwtSecurityToken(
             issuer: _configuration["JWT_ISSUER"] ?? "BreakuApi",
