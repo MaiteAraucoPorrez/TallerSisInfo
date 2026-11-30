@@ -429,6 +429,28 @@
   font-size: 0.86rem;
 }
 
+/* Aviso de una sola vez (contraseña no verificada descartada al entrar con Google). */
+.avisoCuenta {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  padding: 14px 16px;
+  border-radius: 16px;
+  border-left: 4px solid var(--ucb-amarillo);
+  background: color-mix(in srgb, var(--ucb-amarillo) 14%, white);
+  color: var(--ucb-marino);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.avisoCuenta p {
+  margin: 0;
+}
+
+.avisoCuenta button {
+  min-height: 44px;
+}
+
 @media (min-width: 720px) {
   .pagina {
     padding-top: 32px;
