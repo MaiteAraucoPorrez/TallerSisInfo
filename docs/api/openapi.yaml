@@ -2633,7 +2633,7 @@ components:
       properties:
         token:
           type: string
-          description: 'Token JWT (HS256, vigencia de 24 horas). Claims `sub` (id del usuario), `email`, `nombre` y `role` (`ESTUDIANTE` o `ADMIN`). Se envía en `Authorization: Bearer {token}`.'
+          description: 'Token JWT (HS256, vigencia de 24 horas). Claims `sub` (id del usuario), `email`, `nombre` y `role` (`ESTUDIANTE` o `ADMIN`); si el correo todavía no está verificado (registro con contraseña), también `correo_sin_verificar: "true"`, y esa sesión deja de valer (401) en cuanto el dueño del correo entra con Google. Se envía en `Authorization: Bearer {token}`.'
           example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI3In0.firma
         userId:
           type: integer
@@ -2653,6 +2653,11 @@ components:
           enum: [ESTUDIANTE, ADMIN]
           description: Rol del usuario. El frontend lo usa para mostrar el panel de administración.
           example: ESTUDIANTE
+        aviso:
+          type: string
+          nullable: true
+          description: 'Algo que el estudiante tiene que saber al entrar; null casi siempre. Hoy solo lo trae `POST /api/auth/google` cuando enlaza una cuenta que se había registrado con contraseña sin verificar el correo: esa contraseña se descarta.'
+          example: null
     ErrorMensajeDto:
       type: object
       description: Error de autenticación (login y registro).

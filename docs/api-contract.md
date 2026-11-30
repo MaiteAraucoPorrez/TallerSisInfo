@@ -175,11 +175,17 @@ vencimiento; no hace falta client secret) y decide (`Domain/ReglasCuenta.Decidir
 |---|---|
 | Ya entró con Google antes (`usuario.google_sub`) | **200**, entra a esa cuenta |
 | Hay una cuenta con ese correo, sin Google | **200**, se enlaza (Google ya verificó que el correo es suyo) y entra |
+| …y esa cuenta se había registrado con contraseña (`correo_verificado = 0`) | **200**, se enlaza, el correo queda verificado y **la contraseña se descarta** (pudo crearla otra persona con un correo ajeno). `aviso` lo explica y las sesiones abiertas antes con esa cuenta dejan de valer (401) |
 | No hay cuenta | **200**, se crea como `ESTUDIANTE`, con el nombre de Google y **sin contraseña** (la puede crear en Perfil → Seguridad) |
 | Correo que no es `@ucb.edu.bo`, o sin verificar en Google | **400** «Entra con tu cuenta de Google institucional (@ucb.edu.bo).» / «Tu cuenta de Google no tiene el correo verificado.» |
 | Cuenta `ADMIN` | **400** «El administrador entra con su correo y contraseña.» (nadie se vuelve admin por una cuenta de Google) |
 | Cuenta desactivada, o el correo ya enlazado a otra cuenta de Google | **400** |
 | Token inválido, vencido o de otra app | **401** «No pudimos verificar tu cuenta de Google. Inténtalo de nuevo.» |
+
+**Correo verificado sin enviar correos:** `POST /api/auth/register` crea la cuenta con `correo_verificado = 0` y su
+token lleva el claim `correo_sin_verificar: "true"`. BREAKU no envía correos: la verificación la da Google. Mientras
+nadie entre con Google, esa cuenta funciona normal. Si el correo ya está registrado, el registro responde 400 «El
+correo electrónico ya está registrado. Si es tuyo, entra con Google.» (así el dueño real recupera su cuenta).
 
 La respuesta 200 es la misma del login. Login y Google comparten un límite de **30 intentos por minuto por IP** (alto
 porque en el campus muchos salen por la misma IP) → **429**.
