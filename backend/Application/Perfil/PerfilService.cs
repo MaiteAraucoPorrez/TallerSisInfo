@@ -10,30 +10,23 @@ public class PerfilService
 {
     private readonly IPerfilRepository _repo;
     private readonly IHasherContrasenas _hasher;
-    private readonly TimeProvider _reloj;
 
-    public PerfilService(IPerfilRepository repo, IHasherContrasenas hasher, TimeProvider? reloj = null)
+    public PerfilService(IPerfilRepository repo, IHasherContrasenas hasher)
     {
         _repo = repo;
         _hasher = hasher;
-        _reloj = reloj ?? TimeProvider.System;
     }
 
     /// <summary>
     /// Cambia la contraseña (pide la actual) o la crea si la cuenta entra solo con Google. La nueva tiene al menos 8
     /// caracteres, una letra y un número, y es distinta de la actual. Queda en el historial sin la contraseña.
-    /// «¿Olvidaste tu contraseña?»: si la sesión se abrió con Google hace poco (<paramref name="entroConGoogleUtc"/>) y la
-    /// cuenta está enlazada con Google, no se pide la actual (Google ya demostró que el correo es suyo).
     /// </summary>
-    public async Task CambiarContrasenaAsync(int usuarioId, CambiarContrasenaRequest req, DateTime? entroConGoogleUtc = null,
-        CancellationToken ct = default)
+    public async Task CambiarContrasenaAsync(int usuarioId, CambiarContrasenaRequest req, CancellationToken ct = default)
     {
         var usuario = await ObtenerUsuarioAsync(usuarioId, ct);
         var tenia = usuario.PasswordHash is not null;
-        var sinActual = tenia && usuario.GoogleSub is not null && string.IsNullOrEmpty(req.Actual)
-                        && ReglasCuenta.PuedeCambiarSinActual(entroConGoogleUtc, _reloj.GetUtcNow().UtcDateTime);
 
-        if (tenia && !sinActual)
+        if (tenia)
         {
             if (string.IsNullOrEmpty(req.Actual)) throw new ReglaNegocioException("VALIDACION", ReglasCuenta.MensajeFaltaActual);
             if (!_hasher.Verificar(req.Actual, usuario.PasswordHash))
@@ -50,7 +43,7 @@ public class PerfilService
         usuario.UpdatedBy = usuarioId;
         await _repo.GuardarConHistorialAsync(usuarioId,
             JsonSerializer.Serialize(new { contrasena = tenia ? "(oculta)" : null }),
-            JsonSerializer.Serialize(new { contrasena = sinActual ? "restablecida con Google" : tenia ? "cambiada" : "creada" }), ct);
+            JsonSerializer.Serialize(new { contrasena = tenia ? "cambiada" : "creada" }), ct);
     }
 
     public async Task<PerfilDto> ObtenerAsync(int usuarioId, CancellationToken ct = default)

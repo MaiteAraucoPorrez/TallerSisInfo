@@ -190,9 +190,6 @@ opcional y se crea en Perfil → Seguridad.
 `correo_sin_verificar: "true"`. Si el dueño real del correo entra con Google, la contraseña se descarta y esas sesiones
 dejan de valer (ver la fila de arriba).
 
-**«¿Olvidaste tu contraseña?»:** entra con Google y, en los **15 minutos** siguientes (claim `entro_con_google`), pone una
-nueva en Perfil → Seguridad sin la actual (ver `PUT /api/perfil/contrasena`). Pasado ese tiempo se vuelve a pedir la actual.
-
 La respuesta 200 es la misma del login. Login y Google comparten un límite de **30 intentos por minuto por IP** (alto
 porque en el campus muchos salen por la misma IP) → **429**.
 
@@ -562,8 +559,7 @@ Requiere JWT. Perfil → Seguridad.
 |---|---|
 | Correcto | **204** (sin cuerpo). Queda en `historial_cambio` como `{"contrasena": "(oculta)"}` → `{"contrasena": "cambiada"}`, sin la contraseña |
 | La cuenta entra solo con Google (no tiene contraseña) | `actual` no hace falta: la contraseña se **crea** (`"creada"` en el historial) y desde ahí también puede entrar con correo y contraseña |
-| «¿Olvidaste tu contraseña?»: la sesión se abrió con Google hace 15 minutos o menos y la cuenta está enlazada con Google | `actual` puede ir vacía (`null`): se cambia sin ella (`"restablecida con Google"` en el historial). Si se manda `actual`, se verifica igual |
-| Falta `actual` (sesión con contraseña, o de Google con más de 15 minutos) | **400** `VALIDACION` «Escribe tu contraseña actual.» |
+| Falta `actual` | **400** `VALIDACION` «Escribe tu contraseña actual.» |
 | `actual` incorrecta | **400** `CONTRASENA_INCORRECTA` «La contraseña actual no es correcta.» |
 | La nueva no cumple las reglas, no coincide con `confirmacion` o es igual a la actual | **400** `VALIDACION` con el motivo |
 | Más de 5 intentos en un minuto | **429** `DEMASIADAS_SOLICITUDES` «Hiciste muchos intentos seguidos. Espera un minuto y vuelve a intentarlo.» |
