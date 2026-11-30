@@ -19,22 +19,6 @@ public class AuthController : ControllerBase
         _authService = authService;
     }
 
-    [HttpPost("register")]
-    [ProducesResponseType(typeof(AuthResponseDto), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ErrorMensajeDto), StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> Register([FromBody] RegisterRequestDto request)
-    {
-        try
-        {
-            var result = await _authService.RegisterAsync(request);
-            return Ok(result);
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
-        {
-            return BadRequest(new ErrorMensajeDto(ex.Message));
-        }
-    }
-
     /// <summary>Entra con Google: el frontend manda el token que le dio Google Identity Services.</summary>
     /// <remarks>
     /// Solo cuentas @ucb.edu.bo con el correo verificado. Si ya hay una cuenta con ese correo, se enlaza; si no, se crea

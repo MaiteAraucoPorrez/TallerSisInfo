@@ -31,46 +31,6 @@ public class AuthService : IAuthService
         _sesiones = sesiones;
     }
 
-    public async Task<AuthResponseDto> RegisterAsync(RegisterRequestDto request)
-    {
-        ValidarCorreoInstitucional(request.Email);
-
-        var existe = await _context.Usuarios.AnyAsync(u => u.Email == request.Email);
-        if (existe)
-        {
-            throw new InvalidOperationException("El correo electrónico ya está registrado. Si es tuyo, entra con Google.");
-        }
-
-        var error = ReglasCuenta.ValidarNueva(request.Password, request.Password);
-        if (error is not null) throw new ArgumentException(error);
-        var passwordHash = _hasher.Cifrar(request.Password);
-
-        var usuario = new Usuario
-        {
-            Nombre = request.Nombre,
-            Email = request.Email,
-            PasswordHash = passwordHash,
-            Rol = "ESTUDIANTE",
-            Activo = true,
-            // BREAKU no envía correos: el correo queda sin verificar hasta que su dueño entre con Google.
-            CorreoVerificado = false
-        };
-
-        _context.Usuarios.Add(usuario);
-        await _context.SaveChangesAsync();
-
-        var token = GenerarJwtToken(usuario);
-
-        return new AuthResponseDto
-        {
-            Token = token,
-            UserId = usuario.Id,
-            Nombre = usuario.Nombre,
-            Email = usuario.Email,
-            Rol = usuario.Rol
-        };
-    }
-
     public async Task<AuthResponseDto> LoginAsync(LoginRequestDto request)
     {
         ValidarCorreoInstitucional(request.Email);
@@ -147,7 +107,7 @@ public class AuthService : IAuthService
                 await _context.SaveChangesAsync(ct);
                 // Las sesiones abiertas antes de verificar el correo dejan de valer ya, sin esperar al caché del validador.
                 if (decision.Accion == ReglasCuenta.Accion.Enlazar) _sesiones?.Invalidar(usuario.Id);
-                var respuesta = Respuesta(usuario);
+                var respuesta = Respuesta(usuario, conGoogle: true);
                 respuesta.Aviso = aviso;
                 return respuesta;
             }
@@ -174,9 +134,9 @@ public class AuthService : IAuthService
         return ReglasSancion.BloqueoVigente(u.Activo, vigentes.Select(SancionRepository.ARegistro), ahora);
     }
 
-    private AuthResponseDto Respuesta(Usuario usuario) => new()
+    private AuthResponseDto Respuesta(Usuario usuario, bool conGoogle = false) => new()
     {
-        Token = GenerarJwtToken(usuario),
+        Token = GenerarJwtToken(usuario, conGoogle),
         UserId = usuario.Id,
         Nombre = usuario.Nombre,
         Email = usuario.Email,
@@ -197,7 +157,7 @@ public class AuthService : IAuthService
         }
     }
 
-    private string GenerarJwtToken(Usuario usuario)
+    private string GenerarJwtToken(Usuario usuario, bool conGoogle)
     {
         var jwtSecret = _configuration["JWT_SECRET"] 
             ?? throw new InvalidOperationException("Falta la configuración 'JWT_SECRET'.");
@@ -214,6 +174,10 @@ public class AuthService : IAuthService
         };
         // Si después el dueño real verifica el correo con Google, esta sesión deja de valer (ReglasCuenta.SesionVigente).
         if (!usuario.CorreoVerificado) claims.Add(new Claim(ReglasCuenta.ClaimCorreoSinVerificar, "true"));
+        // «¿Olvidaste tu contraseña?»: por unos minutos puede cambiarla sin la actual (ReglasCuenta.PuedeCambiarSinActual).
+        if (conGoogle)
+            claims.Add(new Claim(ReglasCuenta.ClaimEntroConGoogle, DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(),
+                ClaimValueTypes.Integer64));
 
         var token = new JwtSecurityToken(
             issuer: _configuration["JWT_ISSUER"] ?? "BreakuApi",

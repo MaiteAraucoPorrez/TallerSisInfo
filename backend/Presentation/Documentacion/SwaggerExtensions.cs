@@ -11,7 +11,7 @@ public static class SwaggerExtensions
         API de **BREAKU**: detecta *puentes* (huecos libres de **45 minutos o más** entre dos clases del mismo día).
 
         ### Cómo probar los endpoints protegidos
-        1. Ejecuta `POST /api/auth/login` (o `POST /api/auth/register`) con un correo `@ucb.edu.bo`.
+        1. Ejecuta `POST /api/auth/login` (o entra con Google en la app) con un correo `@ucb.edu.bo`.
         2. Copia el valor de `token` de la respuesta.
         3. Pulsa **Authorize** (arriba a la derecha), pega el token (sin escribir `Bearer`) y confirma.
         4. Los endpoints con candado (`/api/horario`, `/api/puentes`) ya se pueden probar con **Try it out**.
@@ -49,7 +49,7 @@ public static class SwaggerExtensions
                 Type = SecuritySchemeType.Http,
                 Scheme = "bearer",
                 BearerFormat = "JWT",
-                Description = "Token JWT obtenido en `POST /api/auth/login` o `POST /api/auth/register`. Pégalo sin la palabra `Bearer`."
+                Description = "Token JWT obtenido en `POST /api/auth/login` o `POST /api/auth/google`. Pégalo sin la palabra `Bearer`."
             });
             options.OperationFilter<RequiereJwtOperationFilter>();
         });
