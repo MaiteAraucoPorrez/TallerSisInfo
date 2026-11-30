@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { AvisoFlotante, useAviso } from "@/components/app/Aviso";
 import EliminarCuenta from "@/components/app/EliminarCuenta";
@@ -41,7 +41,7 @@ import {
   errorContrasenaNueva,
   obtenerPerfil,
 } from "@/lib/perfil";
-import { actualizarNombreSesion, cerrarSesion } from "@/services/authService";
+import { actualizarNombreSesion, cerrarSesion, descartarAvisoCuenta, tomarAvisoCuenta } from "@/services/authService";
 import { iniciales } from "@/lib/iniciales";
 import { useSesion } from "@/lib/useSesion";
 import estilos from "./perfil.module.css";
@@ -64,6 +64,7 @@ const PESTANAS: { id: Pestana; nombre: string; corto: string; Icono: typeof Icon
 ];
 
 const esPestana = (valor: string | null): valor is Pestana => PESTANAS.some((p) => p.id === valor);
+const sinSuscripcion = () => () => {};
 
 /** useSearchParams necesita un Suspense alrededor para que la página se pueda prerenderizar. */
 export default function PaginaPerfil() {
@@ -96,6 +97,13 @@ function Perfil() {
   const [contrasenaConfirmacion, setContrasenaConfirmacion] = useState("");
   const [errorContrasena, setErrorContrasena] = useState("");
   const [guardandoContrasena, setGuardandoContrasena] = useState(false);
+  // Al entrar con Google se descartó la contraseña no verificada: se explica una vez, arriba de Seguridad.
+  const avisoCuenta = useSyncExternalStore(sinSuscripcion, tomarAvisoCuenta, () => "");
+  const [avisoCuentaVisto, setAvisoCuentaVisto] = useState(false);
+  const cerrarAvisoCuenta = () => {
+    descartarAvisoCuenta();
+    setAvisoCuentaVisto(true);
+  };
   const [nombre, setNombre] = useState("");
   const [carrera, setCarrera] = useState("");
   const [semestre, setSemestre] = useState("");
@@ -476,6 +484,7 @@ function Perfil() {
                     setContrasenaActual("");
                     setContrasenaNueva("");
                     setContrasenaConfirmacion("");
+                    cerrarAvisoCuenta();
                     aviso.mostrar(tieneContrasena ? "Tu contraseña se cambió." : "Listo: ya puedes entrar también con tu correo y contraseña.");
                   } catch (err) {
                     setErrorContrasena(err instanceof Error ? err.message : "No pudimos cambiar la contraseña. Inténtalo de nuevo.");
@@ -485,6 +494,14 @@ function Perfil() {
                 }}
               >
                 <h2 className={estilos.seccion}>Seguridad</h2>
+                {avisoCuenta && !avisoCuentaVisto && (
+                  <div className={estilos.avisoCuenta} role="status">
+                    <p>{avisoCuenta}</p>
+                    <button type="button" className={estilos.enlaceTexto} onClick={cerrarAvisoCuenta}>
+                      Entendido
+                    </button>
+                  </div>
+                )}
                 {perfil?.conGoogle && (
                   <p className={estilos.nota}>
                     Tu cuenta está enlazada con Google: puedes entrar con «Continuar con Google»
