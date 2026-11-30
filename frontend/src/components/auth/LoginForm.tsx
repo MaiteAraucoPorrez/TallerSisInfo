@@ -23,9 +23,6 @@ const sinSuscripcion = () => () => {};
 
 const FORMATO_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DOMINIO_INSTITUCIONAL = "@ucb.edu.bo";
-// Sin correos: quien olvidó su contraseña entra con Google y la cambia en Seguridad sin la actual (15 minutos).
-export const MENSAJE_OLVIDO =
-  "Entra con «Continuar con Google» y, en los 15 minutos siguientes, crea una nueva en Perfil › Seguridad sin escribir la actual.";
 
 type Modo = "login" | "registro";
 type Errores = {
@@ -299,7 +296,7 @@ export default function LoginForm({ modoInicial = "login" }: { modoInicial?: Mod
         />
 
         {!comoAdmin && (
-          <button type="button" className={styles.olvido} onClick={() => setAviso(MENSAJE_OLVIDO)}>
+          <button type="button" className={styles.olvido} onClick={() => setAviso("Recuperar la contraseña va a estar disponible pronto.")}>
             ¿Olvidaste tu contraseña?
           </button>
         )}
