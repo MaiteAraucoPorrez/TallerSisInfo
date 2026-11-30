@@ -138,79 +138,13 @@ public class CuentaTests
 
     // ---------- cambiar la contraseña desde el perfil
 
-    private static readonly DateTime Ahora = new(2026, 11, 29, 22, 0, 0, DateTimeKind.Utc);
-
-    private sealed class RelojFijo : TimeProvider
-    {
-        public override DateTimeOffset GetUtcNow() => new(Ahora);
-    }
-
     private static (PerfilService, Repo) Armar(string? hash = "h:Breaku-Dev-2026!", string? googleSub = null)
     {
         var repo = new Repo
         {
             Usuario = new Usuario { Id = 7, Nombre = "Mateo", Email = "mateo@ucb.edu.bo", Rol = "ESTUDIANTE", Activo = true, PasswordHash = hash, GoogleSub = googleSub }
         };
-        return (new PerfilService(repo, new HasherFalso(), new RelojFijo()), repo);
-    }
-
-    // ---------- «¿Olvidaste tu contraseña?»: entra con Google y pone una nueva sin la actual
-
-    [Theory]
-    [InlineData(0, true)]     // recién entró con Google
-    [InlineData(15, true)]    // justo el límite
-    [InlineData(16, false)]   // ya pasó el tiempo: se pide la actual
-    [InlineData(-2, false)]   // un momento del futuro no vale (reloj adulterado)
-    public void Sin_la_actual_solo_durante_15_minutos_despues_de_entrar_con_google(int minutosDesdeQueEntro, bool puede)
-        => Assert.Equal(puede, PuedeCambiarSinActual(Ahora.AddMinutes(-minutosDesdeQueEntro), Ahora));
-
-    [Fact]
-    public void Si_entro_con_contrasena_siempre_se_pide_la_actual()
-        => Assert.False(PuedeCambiarSinActual(null, Ahora));
-
-    [Fact]
-    public async Task Quien_olvido_su_contrasena_entra_con_google_y_pone_una_nueva_sin_la_actual()
-    {
-        var (servicio, repo) = Armar(googleSub: "g-mateo");
-
-        await servicio.CambiarContrasenaAsync(7, new CambiarContrasenaRequest(null, "nueva2026", "nueva2026"), Ahora.AddMinutes(-3));
-
-        Assert.Equal("h:nueva2026", repo.Usuario!.PasswordHash);
-        Assert.Contains("restablecida con Google", Assert.Single(repo.Historial).Despues);
-    }
-
-    [Fact]
-    public async Task Si_entro_con_google_hace_mas_de_15_minutos_se_pide_la_actual()
-    {
-        var (servicio, repo) = Armar(googleSub: "g-mateo");
-
-        var ex = await Assert.ThrowsAsync<ReglaNegocioException>(
-            () => servicio.CambiarContrasenaAsync(7, new CambiarContrasenaRequest(null, "nueva2026", "nueva2026"), Ahora.AddMinutes(-20)));
-
-        Assert.Equal(MensajeFaltaActual, ex.Message);
-        Assert.Equal("h:Breaku-Dev-2026!", repo.Usuario!.PasswordHash);
-    }
-
-    [Fact]
-    public async Task Sin_google_enlazado_la_marca_del_token_no_alcanza()
-    {
-        var (servicio, _) = Armar(googleSub: null);
-
-        var ex = await Assert.ThrowsAsync<ReglaNegocioException>(
-            () => servicio.CambiarContrasenaAsync(7, new CambiarContrasenaRequest(null, "nueva2026", "nueva2026"), Ahora));
-
-        Assert.Equal(MensajeFaltaActual, ex.Message);
-    }
-
-    [Fact]
-    public async Task Si_escribe_la_actual_se_verifica_aunque_haya_entrado_con_google()
-    {
-        var (servicio, _) = Armar(googleSub: "g-mateo");
-
-        var ex = await Assert.ThrowsAsync<ReglaNegocioException>(
-            () => servicio.CambiarContrasenaAsync(7, new CambiarContrasenaRequest("otra", "nueva2026", "nueva2026"), Ahora));
-
-        Assert.Equal("CONTRASENA_INCORRECTA", ex.Codigo);
+        return (new PerfilService(repo, new HasherFalso()), repo);
     }
 
     [Fact]
