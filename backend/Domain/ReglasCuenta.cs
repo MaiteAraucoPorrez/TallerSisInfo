@@ -78,7 +78,8 @@ public static class ReglasCuenta
 
     public const string MensajeContrasenaDescartada =
         "Por seguridad, borramos la contraseña con la que se registró esta cuenta: nadie había comprobado que el correo fuera tuyo. " +
-        "Desde ahora entras con Google y, si quieres, puedes crear una contraseña nueva en tu Perfil.";
+        "Desde ahora entras con Google y, si quieres, puedes crear una contraseña nueva aquí abajo.";
+    // «aquí abajo»: el frontend muestra este aviso arriba del formulario de Perfil › Seguridad.
 
     // ---------- correo verificado
     // BREAKU no envía correos: quien se registra con contraseña queda sin verificar, y la verificación la da Google
