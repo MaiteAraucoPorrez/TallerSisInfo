@@ -26,6 +26,27 @@ function expiracionMs(token: string): number | null {
   }
 }
 
+function leerCarga(token: string): Record<string, unknown> | null {
+  try {
+    const payload = token.split(".")[1];
+    return JSON.parse(atob(payload.replace(/-/g, "+").replace(/_/g, "/"))) as Record<string, unknown>;
+  } catch {
+    return null;
+  }
+}
+
+// «¿Olvidaste tu contraseña?»: el backend deja cambiarla sin la actual hasta 15 minutos después de entrar con Google
+// (claim entro_con_google; ReglasCuenta.PuedeCambiarSinActual). El frontend solo decide si muestra el campo.
+export const MINUTOS_PARA_CAMBIAR_SIN_ACTUAL = 15;
+
+/** True si esta sesión se abrió con Google hace 15 minutos o menos. */
+export function puedeCambiarSinActual(ahora = Date.now()): boolean {
+  const token = obtenerSesion()?.token;
+  const entro = token ? leerCarga(token)?.entro_con_google : undefined;
+  const ms = typeof entro === "number" ? entro * 1000 : typeof entro === "string" ? Number(entro) * 1000 : NaN;
+  return Number.isFinite(ms) && ms <= ahora + 60_000 && ahora - ms <= MINUTOS_PARA_CAMBIAR_SIN_ACTUAL * 60_000;
+}
+
 function tokenVigente(token: string): boolean {
   const exp = expiracionMs(token);
   return exp === null || exp > Date.now();
@@ -162,7 +183,7 @@ export function descartarAvisoCuenta() {
 
 type RespuestaAuth = { token: string; userId: number; nombre: string; email: string; rol?: Rol; aviso?: string | null };
 
-async function autenticar(ruta: "login" | "register" | "google", cuerpo: object, rolRequerido?: Rol): Promise<Sesion> {
+async function autenticar(ruta: "login" | "google", cuerpo: object, rolRequerido?: Rol): Promise<Sesion> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}/api/auth/${ruta}`, {
@@ -204,6 +225,3 @@ export const iniciarSesionAdmin = (correo: string, password: string) =>
 
 /** Entra (o se registra) con el ID token que dio Google. El backend lo verifica y solo acepta cuentas @ucb.edu.bo. */
 export const iniciarSesionConGoogle = (credencial: string) => autenticar("google", { credencial });
-
-export const registrarse = (nombre: string, correo: string, password: string) =>
-  autenticar("register", { nombre, email: correo, password });
