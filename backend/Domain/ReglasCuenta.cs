@@ -53,13 +53,15 @@ public static class ReglasCuenta
     public sealed record IdentidadGoogle(string Sub, string Correo, bool CorreoVerificado, string? Nombre);
 
     // Bloqueo: por qué la cuenta no puede entrar (suspensión o baja de HU28); null si puede.
+    // CorreoVerificado: false si se registró con contraseña y todavía nadie demostró que el correo es suyo.
     public sealed record CuentaExistente(int Id, string Rol, bool Activa, string? GoogleSub,
-        ReglasSancion.BloqueoCuenta? Bloqueo = null);
+        ReglasSancion.BloqueoCuenta? Bloqueo = null, bool CorreoVerificado = true);
 
     public enum Accion { Entrar, Enlazar, Crear, Rechazar }
 
+    // DescartarContrasena: al enlazar una cuenta no verificada se borra la contraseña con la que se registró.
     public sealed record Decision(Accion Accion, int? UsuarioId = null, string? Mensaje = null,
-        ReglasSancion.BloqueoCuenta? Bloqueo = null)
+        ReglasSancion.BloqueoCuenta? Bloqueo = null, bool DescartarContrasena = false)
     {
         public static Decision No(string mensaje) => new(Accion.Rechazar, Mensaje: mensaje);
 
@@ -74,10 +76,29 @@ public static class ReglasCuenta
     public const string MensajeInactiva = "Tu cuenta está desactivada.";
     public const string MensajeOtraCuentaGoogle = "Tu cuenta ya está enlazada con otra cuenta de Google.";
 
+    public const string MensajeContrasenaDescartada =
+        "Por seguridad, borramos la contraseña con la que se registró esta cuenta: nadie había comprobado que el correo fuera tuyo. " +
+        "Desde ahora entras con Google y, si quieres, puedes crear una contraseña nueva en tu Perfil.";
+
+    // ---------- correo verificado
+    // BREAKU no envía correos: quien se registra con contraseña queda sin verificar, y la verificación la da Google
+    // (que ya comprobó que el correo @ucb.edu.bo es de esa persona).
+
+    /// <summary>Claim del JWT que marca una sesión abierta cuando el correo todavía no estaba verificado.</summary>
+    public const string ClaimCorreoSinVerificar = "correo_sin_verificar";
+
+    /// <summary>
+    /// Una sesión abierta con el correo sin verificar deja de valer cuando el dueño real lo verifica con Google:
+    /// así, quien se registró con un correo ajeno pierde el acceso al instante (no solo cuando vence su token).
+    /// </summary>
+    public static bool SesionVigente(bool tokenSinVerificar, bool correoVerificadoAhora)
+        => !(tokenSinVerificar && correoVerificadoAhora);
+
     /// <summary>
     /// Qué hacer con quien entra con Google:
     /// · Ya enlazada (mismo <c>sub</c>) → entra.
-    /// · Mismo correo sin Google → se enlaza y entra (Google ya verificó que el correo es suyo).
+    /// · Mismo correo sin Google → se enlaza y entra (Google ya verificó que el correo es suyo). Si la cuenta no estaba
+    ///   verificada (se registró con contraseña), esa contraseña se descarta: pudo crearla otra persona con un correo ajeno.
     /// · Sin cuenta → se crea como estudiante, sin contraseña (la puede crear después en el perfil).
     /// El administrador entra solo con contraseña: nadie se vuelve admin por una cuenta de Google.
     /// </summary>
@@ -94,7 +115,7 @@ public static class ReglasCuenta
         if (!cuenta.Activa) return Decision.No(MensajeInactiva);
         if (porSub is not null) return new Decision(Accion.Entrar, porSub.Id);
         if (cuenta.GoogleSub is not null && cuenta.GoogleSub != identidad.Sub) return Decision.No(MensajeOtraCuentaGoogle);
-        return new Decision(Accion.Enlazar, cuenta.Id);
+        return new Decision(Accion.Enlazar, cuenta.Id, DescartarContrasena: !cuenta.CorreoVerificado);
     }
 
     public static bool EsInstitucional(string? correo)

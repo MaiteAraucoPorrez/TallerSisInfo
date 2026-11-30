@@ -54,8 +54,41 @@ public class CuentaTests
     private static IdentidadGoogle G(string correo = "ana.quiroga@ucb.edu.bo", bool verificado = true, string sub = "g-ana")
         => new(sub, correo, verificado, "Ana Quiroga");
 
-    private static CuentaExistente C(int id = 3, string rol = "ESTUDIANTE", bool activa = true, string? sub = null)
-        => new(id, rol, activa, sub);
+    private static CuentaExistente C(int id = 3, string rol = "ESTUDIANTE", bool activa = true, string? sub = null, bool verificado = true)
+        => new(id, rol, activa, sub, CorreoVerificado: verificado);
+
+    // ---------- correo sin verificar (registro con contraseña)
+
+    [Fact]
+    public void Al_enlazar_una_cuenta_sin_verificar_se_descarta_su_contrasena()
+    {
+        // Alguien pudo registrarse con el correo de Ana: cuando la verdadera Ana entra con Google, esa contraseña ya no sirve.
+        var decision = DecidirGoogle(G(), null, C(verificado: false));
+
+        Assert.Equal(Accion.Enlazar, decision.Accion);
+        Assert.Equal(3, decision.UsuarioId);
+        Assert.True(decision.DescartarContrasena);
+    }
+
+    [Fact]
+    public void Al_enlazar_una_cuenta_ya_verificada_se_conserva_su_contrasena()
+        => Assert.False(DecidirGoogle(G(), null, C(verificado: true)).DescartarContrasena);
+
+    [Fact]
+    public void Una_cuenta_sin_verificar_sigue_respetando_las_demas_reglas()
+    {
+        Assert.Equal(MensajeInactiva, DecidirGoogle(G(), null, C(activa: false, verificado: false)).Mensaje);
+        Assert.Equal(MensajeAdmin, DecidirGoogle(G(), null, C(rol: "ADMIN", verificado: false)).Mensaje);
+        Assert.Equal(MensajeCorreoSinVerificar, DecidirGoogle(G(verificado: false), null, C(verificado: false)).Mensaje);
+    }
+
+    [Theory]
+    [InlineData(false, false, true)]  // sesión normal, correo sin verificar
+    [InlineData(false, true, true)]   // sesión normal (o abierta con Google), correo verificado
+    [InlineData(true, false, true)]   // sesión abierta sin verificar y nadie lo verificó todavía
+    [InlineData(true, true, false)]   // el dueño real verificó con Google: esa sesión vieja se corta
+    public void Una_sesion_abierta_sin_verificar_se_corta_cuando_el_correo_se_verifica(bool tokenSinVerificar, bool verificadoAhora, bool vigente)
+        => Assert.Equal(vigente, SesionVigente(tokenSinVerificar, verificadoAhora));
 
     [Fact]
     public void Sin_cuenta_se_crea_una_de_estudiante()
