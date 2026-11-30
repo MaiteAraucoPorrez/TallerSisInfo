@@ -9,8 +9,11 @@ public sealed record RegistroDeUsuario(int UsuarioId, ReglasSancion.Registro Reg
 /// <summary>Una sanción con lo que muestra el historial: quién la aplicó y quién la levantó.</summary>
 public sealed record SancionDetalle(ReglasSancion.Registro Registro, int? ReporteId, string CreadoPor, string? LevantadaPor);
 
-/// <summary>Lo que necesita la validación por request: si el usuario existe y por qué estaría bloqueado.</summary>
-public sealed record EstadoSesion(bool Existe, ReglasSancion.BloqueoCuenta? Bloqueo);
+/// <summary>
+/// Lo que necesita la validación por request: si el usuario existe, por qué estaría bloqueado y si su correo ya está
+/// verificado (para cortar las sesiones abiertas antes de que el dueño real lo verificara con Google).
+/// </summary>
+public sealed record EstadoSesion(bool Existe, ReglasSancion.BloqueoCuenta? Bloqueo, bool CorreoVerificado = true);
 
 public interface ISancionRepository
 {

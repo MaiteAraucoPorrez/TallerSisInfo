@@ -37,11 +37,49 @@ public class SesionSancionadaTests
         return (http, new AuthenticationScheme("Bearer", null, typeof(JwtBearerHandler)), new JwtBearerOptions());
     }
 
-    private static TokenValidatedContext TokenDe(DefaultHttpContext http, AuthenticationScheme esquema, JwtBearerOptions opciones, int usuarioId)
-        => new(http, esquema, opciones)
-        {
-            Principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", usuarioId.ToString())], "Bearer"))
-        };
+    private static TokenValidatedContext TokenDe(DefaultHttpContext http, AuthenticationScheme esquema, JwtBearerOptions opciones, int usuarioId,
+        bool sinVerificar = false)
+    {
+        var claims = new List<Claim> { new("sub", usuarioId.ToString()) };
+        if (sinVerificar) claims.Add(new Claim(ReglasCuenta.ClaimCorreoSinVerificar, "true"));
+        return new(http, esquema, opciones) { Principal = new ClaimsPrincipal(new ClaimsIdentity(claims, "Bearer")) };
+    }
+
+    [Fact]
+    public async Task Un_token_abierto_sin_verificar_se_corta_cuando_el_dueno_verifica_el_correo_con_google()
+    {
+        var (http, esquema, opciones) = Contexto(new ValidadorFalso(new ResultadoSesion(true, CorreoVerificado: true)));
+        var token = TokenDe(http, esquema, opciones, 10, sinVerificar: true);
+
+        await SesionSancionada.ValidarTokenAsync(token);
+        var desafio = new JwtBearerChallengeContext(http, esquema, opciones, new AuthenticationProperties());
+        await SesionSancionada.ResponderDesafioAsync(desafio);
+
+        Assert.NotNull(token.Result?.Failure);
+        Assert.False(desafio.Handled); // 401 normal (sesión vencida), sin código de sanción
+    }
+
+    [Fact]
+    public async Task Un_token_abierto_sin_verificar_sigue_valiendo_mientras_nadie_verifique_el_correo()
+    {
+        var (http, esquema, opciones) = Contexto(new ValidadorFalso(new ResultadoSesion(true, CorreoVerificado: false)));
+        var token = TokenDe(http, esquema, opciones, 10, sinVerificar: true);
+
+        await SesionSancionada.ValidarTokenAsync(token);
+
+        Assert.Null(token.Result?.Failure);
+    }
+
+    [Fact]
+    public async Task Un_token_sin_la_marca_no_se_corta_aunque_el_correo_este_verificado()
+    {
+        var (http, esquema, opciones) = Contexto(new ValidadorFalso(new ResultadoSesion(true, CorreoVerificado: true)));
+        var token = TokenDe(http, esquema, opciones, 10);
+
+        await SesionSancionada.ValidarTokenAsync(token);
+
+        Assert.Null(token.Result?.Failure);
+    }
 
     private static async Task<(int Estado, JsonElement Cuerpo)> Desafio(DefaultHttpContext http, AuthenticationScheme esquema, JwtBearerOptions opciones)
     {

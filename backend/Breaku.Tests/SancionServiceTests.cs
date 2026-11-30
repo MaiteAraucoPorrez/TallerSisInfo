@@ -546,6 +546,19 @@ public class ValidadorSesionTests
     }
 
     [Fact]
+    public async Task El_validador_informa_si_el_correo_esta_verificado()
+    {
+        var lector = new Lector { Estado = new EstadoSesion(true, null, CorreoVerificado: false) };
+        var validador = new ValidadorSesion(lector.Leer, new Reloj());
+        Assert.False((await validador.ValidarAsync(10)).CorreoVerificado);
+
+        // Al enlazar con Google se invalida el caché: la siguiente petición ya ve el correo verificado.
+        lector.Estado = new EstadoSesion(true, null, CorreoVerificado: true);
+        validador.Invalidar(10);
+        Assert.True((await validador.ValidarAsync(10)).CorreoVerificado);
+    }
+
+    [Fact]
     public async Task Un_usuario_que_ya_no_existe_no_puede_usar_la_api()
         => Assert.False(await new ValidadorSesion(new Lector { Estado = null }.Leer, new Reloj()).PuedeUsarApiAsync(10));
 

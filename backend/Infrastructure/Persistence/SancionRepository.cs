@@ -88,14 +88,16 @@ public sealed class SancionRepository : ISancionRepository
 
     public async Task<EstadoSesion?> ObtenerEstadoSesionAsync(int usuarioId, DateTime ahoraUtc, CancellationToken ct = default)
     {
-        var activo = await _db.Usuarios.AsNoTracking().Where(u => u.Id == usuarioId).Select(u => (bool?)u.Activo).FirstOrDefaultAsync(ct);
-        if (activo is null) return null;
+        var usuario = await _db.Usuarios.AsNoTracking().Where(u => u.Id == usuarioId)
+            .Select(u => new { u.Activo, u.CorreoVerificado }).FirstOrDefaultAsync(ct);
+        if (usuario is null) return null;
 
         var vigentes = await _db.Sanciones.AsNoTracking()
             .Where(s => s.UsuarioId == usuarioId && s.LevantadaEn == null
                         && (s.Tipo == Sancion.TipoBaja || (s.Tipo == Sancion.TipoSuspension && s.Hasta > ahoraUtc)))
             .ToListAsync(ct);
-        return new EstadoSesion(true, ReglasSancion.BloqueoVigente(activo.Value, vigentes.Select(ARegistro), ahoraUtc));
+        return new EstadoSesion(true, ReglasSancion.BloqueoVigente(usuario.Activo, vigentes.Select(ARegistro), ahoraUtc),
+            usuario.CorreoVerificado);
     }
 
     private IQueryable<FilaDetalle> Detalle()
