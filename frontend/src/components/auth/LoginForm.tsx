@@ -10,13 +10,12 @@ import {
   iniciarSesionAdmin,
   iniciarSesionConGoogle,
   obtenerSesion,
-  registrarse,
   rutaDeEntrada,
   suscribirSesion,
   tomarAvisoLogin,
 } from "@/services/authService";
 import { validarLogin } from "@/lib/reglasLogin";
-import BotonGoogle from "./BotonGoogle";
+import BotonGoogle, { GOOGLE_CLIENT_ID } from "./BotonGoogle";
 import { Ojo, OjoTachado } from "./Iconos";
 import styles from "./LoginForm.module.css";
 
@@ -24,25 +23,16 @@ const sinSuscripcion = () => () => {};
 
 const FORMATO_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DOMINIO_INSTITUCIONAL = "@ucb.edu.bo";
-const LARGO_MINIMO_PASSWORD = 8;
 
 type Modo = "login" | "registro";
 type Errores = {
-  nombre?: string;
   correo?: string;
   password?: string;
-  confirmar?: string;
-  terminos?: string;
 };
 
-function validar(
-  modo: Modo,
-  datos: { nombre: string; correo: string; password: string; confirmar: string; terminos: boolean },
-): Errores {
+function validar(datos: { correo: string; password: string }): Errores {
   const errores: Errores = {};
   const correo = datos.correo.trim();
-
-  if (modo === "registro" && !datos.nombre.trim()) errores.nombre = "Ingresa tu nombre completo.";
 
   if (!correo) errores.correo = "Ingresa tu correo institucional.";
   else if (!FORMATO_CORREO.test(correo)) errores.correo = "Escribe un correo con formato válido.";
@@ -50,16 +40,6 @@ function validar(
     errores.correo = "Solo se permite el acceso con un correo institucional (@ucb.edu.bo)";
 
   if (!datos.password) errores.password = "Ingresa tu contraseña.";
-  else if (modo === "registro" && datos.password.length < LARGO_MINIMO_PASSWORD)
-    errores.password = `Tu contraseña tiene que tener al menos ${LARGO_MINIMO_PASSWORD} caracteres.`;
-  else if (modo === "registro" && !(/\p{L}/u.test(datos.password) && /\d/.test(datos.password)))
-    errores.password = "Tu contraseña tiene que tener al menos una letra y un número.";
-
-  if (modo === "registro") {
-    if (!datos.confirmar) errores.confirmar = "Confirma tu contraseña.";
-    else if (datos.confirmar !== datos.password) errores.confirmar = "Las contraseñas no coinciden.";
-    if (!datos.terminos) errores.terminos = "Tienes que aceptar los términos de uso.";
-  }
   return errores;
 }
 
@@ -119,11 +99,8 @@ export default function LoginForm({ modoInicial = "login" }: { modoInicial?: Mod
   const router = useRouter();
   const sesion = useSyncExternalStore(suscribirSesion, obtenerSesion, () => null);
   const [modo, setModo] = useState<Modo>(modoInicial);
-  const [nombre, setNombre] = useState("");
   const [correo, setCorreo] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmar, setConfirmar] = useState("");
-  const [terminos, setTerminos] = useState(false);
   const [errores, setErrores] = useState<Errores>({});
   const [errorServidor, setErrorServidor] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -153,24 +130,21 @@ export default function LoginForm({ modoInicial = "login" }: { modoInicial?: Mod
     evento.preventDefault();
     setErrorServidor("");
     setAvisoSesionVisto(true);
-    if (!esRegistro) {
-      const falta = validarLogin(correo, password);
-      if (falta) {
-        setErrores({});
-        setErrorServidor(falta);
-        return;
-      }
+    const falta = validarLogin(correo, password);
+    if (falta) {
+      setErrores({});
+      setErrorServidor(falta);
+      return;
     }
-    const encontrados = validar(modo, { nombre, correo, password, confirmar, terminos });
+    const encontrados = validar({ correo, password });
     setErrores(encontrados);
     if (Object.keys(encontrados).length > 0) return;
 
     setEnviando(true);
     try {
-      let nueva;
-      if (esRegistro) nueva = await registrarse(nombre.trim(), correo.trim(), password);
-      else if (comoAdmin) nueva = await iniciarSesionAdmin(correo.trim(), password);
-      else nueva = await iniciarSesion(correo.trim(), password);
+      const nueva = comoAdmin
+        ? await iniciarSesionAdmin(correo.trim(), password)
+        : await iniciarSesion(correo.trim(), password);
       router.replace(rutaDeEntrada(nueva));
     } catch (e) {
       setErrorServidor(e instanceof ErrorAuth ? e.message : "Hubo un error inesperado. Inténtalo de nuevo.");
@@ -191,7 +165,7 @@ export default function LoginForm({ modoInicial = "login" }: { modoInicial?: Mod
   }
 
   const reducir = useReducedMotion();
-  let textoBoton = esRegistro ? "Crear cuenta" : "Iniciar sesión";
+  let textoBoton = "Iniciar sesión";
   if (comoAdmin) textoBoton = "Ingresar al panel";
   if (enviando) textoBoton = "Ingresando…";
 
@@ -237,7 +211,9 @@ export default function LoginForm({ modoInicial = "login" }: { modoInicial?: Mod
       </div>
       )}
 
-      <form className={styles.formulario} onSubmit={alEnviar} noValidate>
+      {esRegistro ? (
+        // Registro solo con Google: Google comprueba que el correo @ucb.edu.bo es de la persona (BREAKU no envía correos).
+        <div className={styles.formulario}>
         {mensajeServidor && (
           <motion.p
             key={mensajeServidor}
@@ -251,25 +227,44 @@ export default function LoginForm({ modoInicial = "login" }: { modoInicial?: Mod
           </motion.p>
         )}
 
-        {esRegistro && (
-          <div className={styles.campo}>
-            <label htmlFor="nombre">Nombre completo</label>
-            <input
-              id="nombre"
-              type="text"
-              autoComplete="name"
-              placeholder="María Fernández"
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
-              aria-invalid={errores.nombre ? true : undefined}
-              aria-describedby={errores.nombre ? "error-nombre" : undefined}
-            />
-            {errores.nombre && (
-              <span id="error-nombre" className={styles.errorCampo}>
-                {errores.nombre}
-              </span>
-            )}
-          </div>
+          <p className={styles.explicacion}>
+            Crea tu cuenta con tu Google institucional: así comprobamos que el correo @ucb.edu.bo es tuyo. Si después quieres
+            entrar también con contraseña, la creas en tu perfil.
+          </p>
+
+          {GOOGLE_CLIENT_ID ? (
+            <BotonGoogle alEntrar={entrarConGoogle} solo />
+          ) : (
+            <p className={styles.aviso} role="status">
+              El registro con Google no está disponible en este momento. Inténtalo más tarde.
+            </p>
+          )}
+
+          <p className={styles.legal}>
+            Al continuar aceptas los{" "}
+            <a href="/terminos" target="_blank" rel="noopener">
+              términos y condiciones
+            </a>{" "}
+            y la{" "}
+            <a href="/privacidad" target="_blank" rel="noopener">
+              política de privacidad
+            </a>
+            . BREAKU solo usa tu ubicación con tu permiso y guarda el campus, nunca tus coordenadas.
+          </p>
+        </div>
+      ) : (
+      <form className={styles.formulario} onSubmit={alEnviar} noValidate>
+        {mensajeServidor && (
+          <motion.p
+            key={mensajeServidor}
+            className={styles.aviso}
+            role="alert"
+            initial={reducir ? false : { x: 0 }}
+            animate={{ x: [0, -8, 8, -5, 5, 0] }}
+            transition={{ duration: 0.42 }}
+          >
+            {mensajeServidor}
+          </motion.p>
         )}
 
         <div className={styles.campo}>
@@ -294,61 +289,14 @@ export default function LoginForm({ modoInicial = "login" }: { modoInicial?: Mod
         <CampoPassword
           id="password"
           etiqueta="Contraseña"
-          autoComplete={esRegistro ? "new-password" : "current-password"}
+          autoComplete="current-password"
           valor={password}
           alCambiar={setPassword}
           error={errores.password}
         />
 
-        {esRegistro && (
-          <>
-            <CampoPassword
-              id="confirmar"
-              etiqueta="Confirmar contraseña"
-              autoComplete="new-password"
-              valor={confirmar}
-              alCambiar={setConfirmar}
-              error={errores.confirmar}
-            />
-
-            <div className={styles.campo}>
-              <div className={styles.terminos}>
-                <input
-                  id="terminos"
-                  type="checkbox"
-                  checked={terminos}
-                  onChange={(e) => setTerminos(e.target.checked)}
-                  aria-invalid={errores.terminos ? true : undefined}
-                  aria-describedby={errores.terminos ? "error-terminos" : undefined}
-                />
-                {}
-                <label htmlFor="terminos">
-                  Acepto los{" "}
-                  <a href="/terminos" target="_blank" rel="noopener">
-                    términos y condiciones
-                  </a>{" "}
-                  y la{" "}
-                  <a href="/privacidad" target="_blank" rel="noopener">
-                    política de privacidad
-                  </a>
-                  . BREAKU solo usa mi ubicación con mi permiso y guarda el campus, nunca mis coordenadas.
-                </label>
-              </div>
-              {errores.terminos && (
-                <span id="error-terminos" className={styles.errorCampo}>
-                  {errores.terminos}
-                </span>
-              )}
-            </div>
-          </>
-        )}
-
-        {!esRegistro && (
-          <button
-            type="button"
-            className={styles.olvido}
-            onClick={() => setAviso("Recuperar la contraseña va a estar disponible pronto.")}
-          >
+        {!comoAdmin && (
+          <button type="button" className={styles.olvido} onClick={() => setAviso("Recuperar la contraseña va a estar disponible pronto.")}>
             ¿Olvidaste tu contraseña?
           </button>
         )}
@@ -375,6 +323,7 @@ export default function LoginForm({ modoInicial = "login" }: { modoInicial?: Mod
 
         <p className={styles.pie}>Solo con tu correo institucional @ucb.edu.bo</p>
       </form>
+      )}
 
       {!esRegistro && (
         <button

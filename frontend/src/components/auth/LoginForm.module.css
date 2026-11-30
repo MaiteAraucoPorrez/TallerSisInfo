@@ -209,28 +209,22 @@
   }
 }
 
-.terminos {
-  display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
-  gap: 10px;
-  align-items: start;
-}
-
-.terminos input {
-  width: 20px;
-  height: 20px;
-  margin: 2px 0 0;
-  accent-color: var(--ucb-marino);
-}
-
-.terminos label {
-  font-weight: 500;
-  font-size: 0.88rem;
-  line-height: 1.45;
+.explicacion {
+  margin: 0;
   color: var(--texto-suave);
+  font-size: 0.95rem;
+  line-height: 1.55;
 }
 
-.terminos label a {
+.legal {
+  margin: 0;
+  color: var(--texto-tenue);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.legal a {
   color: var(--ucb-azul-medio);
   font-weight: 700;
   text-underline-offset: 3px;

@@ -39,10 +39,12 @@ function cargarGsi(): Promise<Gsi> {
 type Props = {
   /** Recibe el ID token que da Google; el backend lo verifica en POST /api/auth/google. */
   alEntrar: (credencial: string) => void;
+  /** Sin la línea «o»: cuando Google es la única opción (registro). */
+  solo?: boolean;
 };
 
 /** «Continuar con Google» con el botón oficial (Google exige su propio diseño). */
-export default function BotonGoogle({ alEntrar }: Props) {
+export default function BotonGoogle({ alEntrar, solo = false }: Props) {
   const contenedor = useRef<HTMLDivElement>(null);
   const alEntrarActual = useRef(alEntrar);
   const [error, setError] = useState(false);
@@ -82,9 +84,11 @@ export default function BotonGoogle({ alEntrar }: Props) {
   if (!GOOGLE_CLIENT_ID) return null;
   return (
     <div className={styles.google}>
-      <div className={styles.separador} aria-hidden="true">
-        <span>o</span>
-      </div>
+      {!solo && (
+        <div className={styles.separador} aria-hidden="true">
+          <span>o</span>
+        </div>
+      )}
       <div ref={contenedor} className={styles.botonGoogle} />
       {error && <p className={styles.errorCampo}>No pudimos cargar el acceso con Google. Revisa tu conexión.</p>}
     </div>

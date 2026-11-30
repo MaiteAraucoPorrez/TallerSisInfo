@@ -162,7 +162,7 @@ export function descartarAvisoCuenta() {
 
 type RespuestaAuth = { token: string; userId: number; nombre: string; email: string; rol?: Rol; aviso?: string | null };
 
-async function autenticar(ruta: "login" | "register" | "google", cuerpo: object, rolRequerido?: Rol): Promise<Sesion> {
+async function autenticar(ruta: "login" | "google", cuerpo: object, rolRequerido?: Rol): Promise<Sesion> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}/api/auth/${ruta}`, {
@@ -204,6 +204,3 @@ export const iniciarSesionAdmin = (correo: string, password: string) =>
 
 /** Entra (o se registra) con el ID token que dio Google. El backend lo verifica y solo acepta cuentas @ucb.edu.bo. */
 export const iniciarSesionConGoogle = (credencial: string) => autenticar("google", { credencial });
-
-export const registrarse = (nombre: string, correo: string, password: string) =>
-  autenticar("register", { nombre, email: correo, password });
