@@ -11,7 +11,7 @@ info:
     extracción de actividades por tool calling (HU11) y health.
 
     ### Cómo probar los endpoints protegidos
-    1. Ejecuta `POST /api/auth/login` (o `POST /api/auth/register`) con un correo `@ucb.edu.bo`.
+    1. Ejecuta `POST /api/auth/login` con un correo `@ucb.edu.bo` (las cuentas nuevas se crean entrando con Google en la app).
     2. Copia el valor de `token` de la respuesta.
     3. Pulsa **Authorize**, pega el token (sin escribir `Bearer`) y confirma.
     4. Ya puedes usar `/api/horario`, `/api/puentes`, `/api/notificaciones`, `/api/ubicacion`, `/api/recomendaciones` y `/api/actividades`.
@@ -58,43 +58,6 @@ tags:
   - name: Health
     description: Estado del servicio. Sin autenticación y sin cuerpo de respuesta.
 paths:
-  /api/auth/register:
-    post:
-      tags: [Auth]
-      operationId: registrar
-      summary: Crea una cuenta de estudiante y la deja con la sesión iniciada.
-      description: |
-        Solo se aceptan correos institucionales `usuario@ucb.edu.bo`, y el correo no puede estar ya registrado.
-        La cuenta se crea con rol `ESTUDIANTE` y la contraseña se guarda con hash BCrypt.
-        Como la respuesta ya incluye el token, no hace falta llamar a `login` después.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RegisterRequestDto'
-      responses:
-        '200':
-          description: Cuenta creada. Devuelve el token JWT y los datos del usuario.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AuthResponseDto'
-        '400':
-          description: El correo no es `@ucb.edu.bo` o ya está registrado. El texto viene en `message`.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorMensajeDto'
-              examples:
-                correoNoInstitucional:
-                  summary: Correo fuera del dominio institucional
-                  value:
-                    message: Solo se permite el acceso con un correo institucional (@ucb.edu.bo)
-                correoYaRegistrado:
-                  summary: Correo ya registrado
-                  value:
-                    message: El correo electrónico ya está registrado.
   /api/auth/login:
     post:
       tags: [Auth]
@@ -1891,8 +1854,9 @@ paths:
       operationId: cambiarContrasena
       summary: Cambia la contraseña (o la crea si la cuenta entra solo con Google).
       description: |
-        Pide la actual si la cuenta ya tiene contraseña. La nueva tiene de 8 a 72 bytes, una letra y un número, y es distinta de
-        la actual. Queda en historial_cambio sin la contraseña. Máximo 5 intentos por minuto por estudiante.
+        Pide la actual si la cuenta ya tiene contraseña, salvo «¿Olvidaste tu contraseña?»: hasta 15 minutos después de entrar
+        con Google (claim `entro_con_google`) y con la cuenta enlazada a Google, `actual` puede ir vacía. La nueva tiene de 8 a
+        72 bytes, una letra y un número, y es distinta de la actual. Queda en historial_cambio sin la contraseña. Máximo 5 intentos por minuto por estudiante.
       security:
         - Bearer: []
       requestBody:
@@ -2522,7 +2486,7 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Token JWT obtenido en `POST /api/auth/login` o `POST /api/auth/register`. Pégalo sin la palabra `Bearer`.
+      description: Token JWT obtenido en `POST /api/auth/login` o `POST /api/auth/google`. Pégalo sin la palabra `Bearer`.
   responses:
     DemasiadasSolicitudes:
       description: 'HU19: más de 10 consultas por minuto a lo que usa la IA (`codigo` = `DEMASIADAS_SOLICITUDES`). Trae `Retry-After` con los segundos que faltan.'
@@ -2609,31 +2573,13 @@ components:
           format: password
           description: Contraseña de la cuenta.
           example: Breaku-Dev-2026!
-    RegisterRequestDto:
-      type: object
-      description: Datos para crear una cuenta de estudiante.
-      required: [nombre, email, password]
-      properties:
-        nombre:
-          type: string
-          description: Nombre completo del estudiante.
-          example: Ana Pérez
-        email:
-          type: string
-          description: Correo institucional. Solo se aceptan direcciones `usuario@ucb.edu.bo` y no puede estar ya registrado.
-          example: ana.perez@ucb.edu.bo
-        password:
-          type: string
-          format: password
-          description: Contraseña de la cuenta. Se guarda con hash BCrypt.
-          example: MiClaveSegura-2026
     AuthResponseDto:
       type: object
       description: Sesión iniciada. Token JWT y datos básicos del usuario.
       properties:
         token:
           type: string
-          description: 'Token JWT (HS256, vigencia de 24 horas). Claims `sub` (id del usuario), `email`, `nombre` y `role` (`ESTUDIANTE` o `ADMIN`); si el correo todavía no está verificado (registro con contraseña), también `correo_sin_verificar: "true"`, y esa sesión deja de valer (401) en cuanto el dueño del correo entra con Google. Se envía en `Authorization: Bearer {token}`.'
+          description: 'Token JWT (HS256, vigencia de 24 horas). Claims `sub` (id del usuario), `email`, `nombre` y `role` (`ESTUDIANTE` o `ADMIN`); si la sesión se abrió con Google, `entro_con_google` (segundos Unix: durante 15 minutos permite cambiar la contraseña sin la actual); si el correo todavía no está verificado (cuentas registradas con contraseña antes de que el registro pasara a ser solo con Google), también `correo_sin_verificar: "true"`, y esa sesión deja de valer (401) en cuanto el dueño del correo entra con Google. Se envía en `Authorization: Bearer {token}`.'
           example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI3In0.firma
         userId:
           type: integer
