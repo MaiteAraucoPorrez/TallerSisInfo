@@ -249,9 +249,12 @@ function Perfil() {
           <h1 className={estilos.nombre}>{usuario?.nombre}</h1>
           <p className={estilos.correo}>{usuario?.correo}</p>
           <div className={estilos.insignias}>
-            <span className={estilos.verificado}>
-              <IconoCheck tamano={14} /> Verificado
-            </span>
+            {/* Solo Google comprueba que el correo es de la persona: sin Google, la cuenta no está verificada. */}
+            {perfil?.conGoogle && (
+              <span className={estilos.verificado} title="Google comprobó que este correo institucional es tuyo">
+                <IconoCheck tamano={14} /> Verificado con Google
+              </span>
+            )}
             {perfil?.carrera && <span className={estilos.insignia}>{perfil.carrera}</span>}
             {perfil?.semestre && <span className={estilos.insignia}>Semestre {perfil.semestre}</span>}
           </div>
