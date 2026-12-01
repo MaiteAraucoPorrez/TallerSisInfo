@@ -104,6 +104,14 @@ function Perfil() {
     descartarAvisoCuenta();
     setAvisoCuentaVisto(true);
   };
+  const avisoCuentaVisible = avisoCuenta && !avisoCuentaVisto && (
+    <div className={estilos.avisoCuenta} role="status">
+      <p>{avisoCuenta}</p>
+      <button type="button" className={estilos.enlaceTexto} onClick={cerrarAvisoCuenta}>
+        Entendido
+      </button>
+    </div>
+  );
   const [nombre, setNombre] = useState("");
   const [carrera, setCarrera] = useState("");
   const [semestre, setSemestre] = useState("");
@@ -468,7 +476,26 @@ function Perfil() {
               </div>
             )}
 
-            {pestana === "seguridad" && (
+            {pestana === "seguridad" && perfil?.usaContrasena === false && (
+              // Los estudiantes entran solo con Google: no hay contraseña de BREAKU que cambiar ni recuperar.
+              <section className={estilos.formulario}>
+                <h2 className={estilos.seccion}>Seguridad</h2>
+                {avisoCuentaVisible}
+                <p className={estilos.nota}>
+                  Entras con tu Google institucional ({perfil.correo}). BREAKU no usa una contraseña aparte: tu acceso lo
+                  protege Google, con su verificación en dos pasos y sus avisos de inicio de sesión.
+                </p>
+                <p className={estilos.nota}>
+                  ¿Olvidaste la contraseña de tu correo?{" "}
+                  <a href="https://accounts.google.com/signin/recovery" target="_blank" rel="noopener noreferrer">
+                    Recupérala en Google
+                  </a>
+                  . Si usas una computadora compartida, cierra también tu sesión de Google al terminar.
+                </p>
+              </section>
+            )}
+
+            {pestana === "seguridad" && perfil && perfil.usaContrasena !== false && (
               <form
                 className={estilos.formulario}
                 noValidate
@@ -497,14 +524,7 @@ function Perfil() {
                 }}
               >
                 <h2 className={estilos.seccion}>Seguridad</h2>
-                {avisoCuenta && !avisoCuentaVisto && (
-                  <div className={estilos.avisoCuenta} role="status">
-                    <p>{avisoCuenta}</p>
-                    <button type="button" className={estilos.enlaceTexto} onClick={cerrarAvisoCuenta}>
-                      Entendido
-                    </button>
-                  </div>
-                )}
+                {avisoCuentaVisible}
                 {perfil?.conGoogle && (
                   <p className={estilos.nota}>
                     Tu cuenta está enlazada con Google: puedes entrar con «Continuar con Google»

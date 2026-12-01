@@ -5,49 +5,18 @@
   gap: 24px;
 }
 
-.pestanas {
+.encabezado {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  padding: 5px;
-  border-radius: 16px;
-  background: var(--fondo-suave);
+  gap: 8px;
 }
 
-.pestana,
-.pestanaActiva {
-  position: relative;
-  min-height: 46px;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  color: var(--texto-tenue);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-  transition: color 200ms ease;
-}
-
-.pestanaActiva {
+.titulo {
+  margin: 0;
   color: var(--ucb-marino);
+  font-size: clamp(1.6rem, 1.2rem + 1.4vw, 2rem);
   font-weight: 800;
-}
-
-.pastilla {
-  position: absolute;
-  inset: 0;
-  border-radius: 12px;
-  background: var(--superficie);
-  box-shadow: var(--sombra-2);
-}
-
-.textoPestana {
-  position: relative;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .pestana:hover {
-    color: var(--ucb-marino);
-  }
+  letter-spacing: -0.02em;
+  line-height: 1.15;
 }
 
 .formulario {
@@ -230,35 +199,19 @@
   text-underline-offset: 3px;
 }
 
-.olvido {
-  justify-self: end;
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ucb-azul-medio);
-  font: inherit;
-  font-weight: 700;
-  font-size: 0.9rem;
-  cursor: pointer;
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
-  text-decoration-color: rgba(29, 92, 145, 0.3);
-  text-underline-offset: 0.2em;
-  transition: text-decoration-color 200ms ease;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .olvido:hover {
-    text-decoration-color: var(--ucb-amarillo);
-  }
-}
-
 .pie {
   margin: 0;
   text-align: center;
   color: var(--texto-tenue);
   font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.pie a {
+  color: var(--ucb-azul-medio);
+  font-weight: 700;
+  text-underline-offset: 3px;
+  white-space: nowrap;
 }
 
 .accesoAdmin {
