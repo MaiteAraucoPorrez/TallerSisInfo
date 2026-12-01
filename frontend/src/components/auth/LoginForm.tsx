@@ -24,6 +24,11 @@ const sinSuscripcion = () => () => {};
 const FORMATO_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DOMINIO_INSTITUCIONAL = "@ucb.edu.bo";
 
+// Los estudiantes entran solo con Google: BREAKU no guarda ni recupera sus contraseñas (eso lo hace Google).
+// En desarrollo, el acceso con contraseña también acepta a los estudiantes de prueba (el backend hace lo mismo).
+const EN_DESARROLLO = process.env.NODE_ENV === "development";
+const RECUPERAR_GOOGLE = "https://accounts.google.com/signin/recovery";
+
 type Modo = "login" | "registro";
 type Errores = {
   correo?: string;
@@ -98,16 +103,14 @@ function IconoEscudo() {
 export default function LoginForm({ modoInicial = "login" }: { modoInicial?: Modo }) {
   const router = useRouter();
   const sesion = useSyncExternalStore(suscribirSesion, obtenerSesion, () => null);
-  const [modo, setModo] = useState<Modo>(modoInicial);
   const [correo, setCorreo] = useState("");
   const [password, setPassword] = useState("");
   const [errores, setErrores] = useState<Errores>({});
   const [errorServidor, setErrorServidor] = useState("");
   const [enviando, setEnviando] = useState(false);
-  const [aviso, setAviso] = useState("");
   const [comoAdmin, setComoAdmin] = useState(false);
 
-  const esRegistro = modo === "registro";
+  const esRegistro = modoInicial === "registro";
 
   useEffect(() => {
     if (sesion) router.replace(rutaDeEntrada(sesion));
@@ -117,14 +120,6 @@ export default function LoginForm({ modoInicial = "login" }: { modoInicial?: Mod
   const avisoSesion = useSyncExternalStore(sinSuscripcion, tomarAvisoLogin, () => "");
   const [avisoSesionVisto, setAvisoSesionVisto] = useState(false);
   const mensajeServidor = errorServidor || (avisoSesionVisto ? "" : avisoSesion);
-
-  function cambiarModo(nuevo: Modo) {
-    setModo(nuevo);
-    setErrores({});
-    setErrorServidor("");
-    setAviso("");
-  }
-
 
   async function alEnviar(evento: React.FormEvent) {
     evento.preventDefault();
@@ -142,9 +137,9 @@ export default function LoginForm({ modoInicial = "login" }: { modoInicial?: Mod
 
     setEnviando(true);
     try {
-      const nueva = comoAdmin
-        ? await iniciarSesionAdmin(correo.trim(), password)
-        : await iniciarSesion(correo.trim(), password);
+      const nueva = EN_DESARROLLO
+        ? await iniciarSesion(correo.trim(), password)
+        : await iniciarSesionAdmin(correo.trim(), password);
       router.replace(rutaDeEntrada(nueva));
     } catch (e) {
       setErrorServidor(e instanceof ErrorAuth ? e.message : "Hubo un error inesperado. Inténtalo de nuevo.");
@@ -165,80 +160,112 @@ export default function LoginForm({ modoInicial = "login" }: { modoInicial?: Mod
   }
 
   const reducir = useReducedMotion();
-  let textoBoton = "Iniciar sesión";
-  if (comoAdmin) textoBoton = "Ingresar al panel";
-  if (enviando) textoBoton = "Ingresando…";
+  const avisoServidor = mensajeServidor && (
+    <motion.p
+      key={mensajeServidor}
+      className={styles.aviso}
+      role="alert"
+      initial={reducir ? false : { x: 0 }}
+      animate={{ x: [0, -8, 8, -5, 5, 0] }}
+      transition={{ duration: 0.42 }}
+    >
+      {mensajeServidor}
+    </motion.p>
+  );
 
   return (
     <div className={styles.contenedor}>
       {comoAdmin ? (
-        <motion.div
-          className={styles.accesoAdmin}
-          initial={reducir ? false : { opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-        >
-          <span className={styles.escudo} aria-hidden="true">
-            <IconoEscudo />
-          </span>
-          <div>
-            <strong>Acceso de administración</strong>
-            <small>Solo para cuentas con rol de administrador del campus.</small>
-          </div>
-        </motion.div>
-      ) : (
-      <div className={styles.pestanas} role="tablist" aria-label="Acceso">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={!esRegistro}
-          className={!esRegistro ? styles.pestanaActiva : styles.pestana}
-          onClick={() => cambiarModo("login")}
-        >
-          {!esRegistro && <motion.span layoutId="pestana-acceso" className={styles.pastilla} transition={RESORTE_TOQUE} />}
-          <span className={styles.textoPestana}>Iniciar sesión</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={esRegistro}
-          className={esRegistro ? styles.pestanaActiva : styles.pestana}
-          onClick={() => cambiarModo("registro")}
-        >
-          {esRegistro && <motion.span layoutId="pestana-acceso" className={styles.pastilla} transition={RESORTE_TOQUE} />}
-          <span className={styles.textoPestana}>Registrarse</span>
-        </button>
-      </div>
-      )}
-
-      {esRegistro ? (
-        // Registro solo con Google: Google comprueba que el correo @ucb.edu.bo es de la persona (BREAKU no envía correos).
-        <div className={styles.formulario}>
-        {mensajeServidor && (
-          <motion.p
-            key={mensajeServidor}
-            className={styles.aviso}
-            role="alert"
-            initial={reducir ? false : { x: 0 }}
-            animate={{ x: [0, -8, 8, -5, 5, 0] }}
-            transition={{ duration: 0.42 }}
+        <>
+          <motion.div
+            className={styles.accesoAdmin}
+            initial={reducir ? false : { opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3 }}
           >
-            {mensajeServidor}
-          </motion.p>
-        )}
+            <span className={styles.escudo} aria-hidden="true">
+              <IconoEscudo />
+            </span>
+            <div>
+              <strong>Acceso de administración</strong>
+              <small>
+                {EN_DESARROLLO
+                  ? "En desarrollo también entran aquí los estudiantes de prueba."
+                  : "Solo para cuentas con rol de administrador del campus."}
+              </small>
+            </div>
+          </motion.div>
 
-          <p className={styles.explicacion}>
-            Crea tu cuenta con tu Google institucional: así comprobamos que el correo @ucb.edu.bo es tuyo. Si después quieres
-            entrar también con contraseña, la creas en tu perfil.
-          </p>
+          <form className={styles.formulario} onSubmit={alEnviar} noValidate>
+            {avisoServidor}
+
+            <div className={styles.campo}>
+              <label htmlFor="correo">Correo institucional</label>
+              <input
+                id="correo"
+                type="email"
+                autoComplete="username"
+                placeholder="usuario@ucb.edu.bo"
+                value={correo}
+                onChange={(e) => setCorreo(e.target.value)}
+                aria-invalid={errores.correo ? true : undefined}
+                aria-describedby={errores.correo ? "error-correo" : undefined}
+              />
+              {errores.correo && (
+                <span id="error-correo" className={styles.errorCampo}>
+                  {errores.correo}
+                </span>
+              )}
+            </div>
+
+            <CampoPassword
+              id="password"
+              etiqueta="Contraseña"
+              autoComplete="current-password"
+              valor={password}
+              alCambiar={setPassword}
+              error={errores.password}
+            />
+
+            <motion.button
+              type="submit"
+              className={styles.boton}
+              disabled={enviando}
+              whileTap={enviando ? undefined : { scale: 0.97 }}
+              transition={RESORTE_TOQUE}
+            >
+              {enviando && <span className={styles.girando} aria-hidden="true" />}
+              {enviando ? "Ingresando…" : "Ingresar al panel"}
+            </motion.button>
+          </form>
+        </>
+      ) : (
+        <div className={styles.formulario}>
+          <div className={styles.encabezado}>
+            <h1 className={styles.titulo}>{esRegistro ? "Crea tu cuenta" : "Entra a BREAKU"}</h1>
+            <p className={styles.explicacion}>
+              {esRegistro
+                ? "Usa tu Google institucional: así comprobamos que el correo @ucb.edu.bo es tuyo. No necesitas otra contraseña."
+                : "Con tu Google institucional. Si es tu primera vez, tu cuenta se crea al instante."}
+            </p>
+          </div>
+
+          {avisoServidor}
 
           {GOOGLE_CLIENT_ID ? (
             <BotonGoogle alEntrar={entrarConGoogle} solo />
           ) : (
             <p className={styles.aviso} role="status">
-              El registro con Google no está disponible en este momento. Inténtalo más tarde.
+              El acceso con Google no está disponible en este momento. Inténtalo más tarde.
             </p>
           )}
+
+          <p className={styles.pie}>
+            ¿No recuerdas tu contraseña de Google?{" "}
+            <a href={RECUPERAR_GOOGLE} target="_blank" rel="noopener noreferrer">
+              Recupérala en Google
+            </a>
+          </p>
 
           <p className={styles.legal}>
             Al continuar aceptas los{" "}
@@ -252,92 +279,19 @@ export default function LoginForm({ modoInicial = "login" }: { modoInicial?: Mod
             . BREAKU solo usa tu ubicación con tu permiso y guarda el campus, nunca tus coordenadas.
           </p>
         </div>
-      ) : (
-      <form className={styles.formulario} onSubmit={alEnviar} noValidate>
-        {mensajeServidor && (
-          <motion.p
-            key={mensajeServidor}
-            className={styles.aviso}
-            role="alert"
-            initial={reducir ? false : { x: 0 }}
-            animate={{ x: [0, -8, 8, -5, 5, 0] }}
-            transition={{ duration: 0.42 }}
-          >
-            {mensajeServidor}
-          </motion.p>
-        )}
-
-        <div className={styles.campo}>
-          <label htmlFor="correo">Correo institucional</label>
-          <input
-            id="correo"
-            type="email"
-            autoComplete="username"
-            placeholder="usuario@ucb.edu.bo"
-            value={correo}
-            onChange={(e) => setCorreo(e.target.value)}
-            aria-invalid={errores.correo ? true : undefined}
-            aria-describedby={errores.correo ? "error-correo" : undefined}
-          />
-          {errores.correo && (
-            <span id="error-correo" className={styles.errorCampo}>
-              {errores.correo}
-            </span>
-          )}
-        </div>
-
-        <CampoPassword
-          id="password"
-          etiqueta="Contraseña"
-          autoComplete="current-password"
-          valor={password}
-          alCambiar={setPassword}
-          error={errores.password}
-        />
-
-        {!comoAdmin && (
-          <button type="button" className={styles.olvido} onClick={() => setAviso("Recuperar la contraseña va a estar disponible pronto.")}>
-            ¿Olvidaste tu contraseña?
-          </button>
-        )}
-
-        {aviso && (
-          <p className={styles.aviso} role="status">
-            {aviso}
-          </p>
-        )}
-
-        <motion.button
-          type="submit"
-          className={styles.boton}
-          disabled={enviando}
-          whileTap={enviando ? undefined : { scale: 0.97 }}
-          transition={RESORTE_TOQUE}
-        >
-          {enviando && <span className={styles.girando} aria-hidden="true" />}
-          {textoBoton}
-        </motion.button>
-
-        {/* El administrador entra solo con contraseña. */}
-        {!comoAdmin && <BotonGoogle alEntrar={entrarConGoogle} />}
-
-        <p className={styles.pie}>Solo con tu correo institucional @ucb.edu.bo</p>
-      </form>
       )}
 
-      {!esRegistro && (
-        <button
-          type="button"
-          className={styles.cambiarAcceso}
-          onClick={() => {
-            setComoAdmin((v) => !v);
-            setErrorServidor("");
-            setErrores({});
-          }}
-        >
-          {comoAdmin ? "← Volver al acceso de estudiantes" : "¿Administras el campus? Ingresa como administrador"}
-        </button>
-      )}
+      <button
+        type="button"
+        className={styles.cambiarAcceso}
+        onClick={() => {
+          setComoAdmin((v) => !v);
+          setErrorServidor("");
+          setErrores({});
+        }}
+      >
+        {comoAdmin ? "← Volver al acceso de estudiantes" : "¿Administras el campus? Ingresa como administrador"}
+      </button>
     </div>
   );
 }
