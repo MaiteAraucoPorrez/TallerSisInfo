@@ -36,6 +36,12 @@ public static class ReglasCuenta
     public static bool UsaContrasena(string rol, bool estudiantesConContrasena)
         => rol == "ADMIN" || estudiantesConContrasena;
 
+    /// <summary>
+    /// Perfil › Seguridad: solo el admin crea o cambia su contraseña. La excepción de desarrollo es solo para ENTRAR con los
+    /// estudiantes de prueba; si no, un estudiante que entró con Google veía el formulario de contraseña en su compu.
+    /// </summary>
+    public static bool ContrasenaEnPerfil(string rol) => rol == "ADMIN";
+
     // ---------- contraseñas
 
     public const int LargoMinimo = 8;
