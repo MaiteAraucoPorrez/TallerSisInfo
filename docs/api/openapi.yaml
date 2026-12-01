@@ -98,7 +98,7 @@ paths:
                   value:
                     message: Solo se permite el acceso con un correo institucional (@ucb.edu.bo)
         '401':
-          description: Correo no registrado o contraseña incorrecta (mismo mensaje en ambos casos).
+          description: Correo no registrado, contraseña incorrecta o cuenta de estudiante (los estudiantes entran solo con Google, salvo en desarrollo); mismo mensaje en todos los casos.
           content:
             application/json:
               schema:
@@ -1852,10 +1852,11 @@ paths:
     put:
       tags: [Perfil]
       operationId: cambiarContrasena
-      summary: Cambia la contraseña (o la crea si la cuenta entra solo con Google).
+      summary: Cambia la contraseña del administrador (los estudiantes entran solo con Google).
       description: |
+        Solo para el ADMIN; un estudiante recibe 400 SOLO_GOOGLE (en desarrollo también lo usan los estudiantes de prueba).
         Pide la actual si la cuenta ya tiene contraseña. La nueva tiene de 8 a 72 bytes, una letra y un número, y es distinta de
-        la actual. Queda en historial_cambio sin la contraseña. Máximo 5 intentos por minuto por estudiante.
+        la actual. Queda en historial_cambio sin la contraseña. Máximo 5 intentos por minuto por usuario.
       security:
         - Bearer: []
       requestBody:
@@ -1868,7 +1869,7 @@ paths:
         '204':
           description: Contraseña guardada.
         '400':
-          description: Falta la actual, es incorrecta (`CONTRASENA_INCORRECTA`) o la nueva no cumple las reglas (`VALIDACION`).
+          description: Falta la actual, es incorrecta (`CONTRASENA_INCORRECTA`), la nueva no cumple las reglas (`VALIDACION`) o es un estudiante (`SOLO_GOOGLE`).
           content:
             application/json:
               schema:
@@ -3368,8 +3369,9 @@ components:
         rol: { type: string, enum: [ESTUDIANTE, ADMIN] }
         carrera: { type: string, nullable: true, example: Ingeniería de Sistemas }
         semestre: { type: integer, format: int32, nullable: true, minimum: 1, maximum: 10, example: 5 }
-        tieneContrasena: { type: boolean, example: true, description: False si la cuenta entra solo con Google (en Seguridad se crea una sin pedir la actual). }
+        tieneContrasena: { type: boolean, example: true, description: False si la cuenta no tiene contraseña. }
         conGoogle: { type: boolean, example: false, description: Si la cuenta está enlazada con Google. }
+        usaContrasena: { type: boolean, example: false, description: False para estudiantes (entran solo con Google y Seguridad no muestra la contraseña). }
     CambiarContrasenaRequest:
       type: object
       required: [nueva, confirmacion]

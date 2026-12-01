@@ -24,6 +24,18 @@ public static class ReglasCuenta
     public static string? ValidarLogin(string? email, string? password)
         => string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password) ? MensajeCamposLogin : null;
 
+    // ---------- quién entra con contraseña
+    // Los estudiantes entran solo con Google: BREAKU no guarda ni recupera sus contraseñas (de eso se encarga Google,
+    // como en las apps que usan la cuenta de la organización). La contraseña queda para el administrador.
+    // En desarrollo se permite a los estudiantes de prueba, que no son cuentas reales de Google.
+
+    public const string MensajeEstudianteSoloGoogle =
+        "Tu cuenta entra con Google institucional: no usa contraseña de BREAKU.";
+
+    /// <summary>True si esta cuenta puede entrar (o cambiar su contraseña) con correo y contraseña.</summary>
+    public static bool UsaContrasena(string rol, bool estudiantesConContrasena)
+        => rol == "ADMIN" || estudiantesConContrasena;
+
     // ---------- contraseñas
 
     public const int LargoMinimo = 8;
@@ -78,8 +90,8 @@ public static class ReglasCuenta
 
     public const string MensajeContrasenaDescartada =
         "Por seguridad, borramos la contraseña con la que se registró esta cuenta: nadie había comprobado que el correo fuera tuyo. " +
-        "Desde ahora entras con Google y, si quieres, puedes crear una contraseña nueva aquí abajo.";
-    // «aquí abajo»: el frontend muestra este aviso arriba del formulario de Perfil › Seguridad.
+        "Desde ahora entras solo con Google.";
+    // El frontend muestra este aviso en Perfil › Seguridad.
 
     // ---------- correo verificado
     // BREAKU no envía correos: quien se registra con contraseña queda sin verificar, y la verificación la da Google
@@ -100,7 +112,7 @@ public static class ReglasCuenta
     /// · Ya enlazada (mismo <c>sub</c>) → entra.
     /// · Mismo correo sin Google → se enlaza y entra (Google ya verificó que el correo es suyo). Si la cuenta no estaba
     ///   verificada (se registró con contraseña), esa contraseña se descarta: pudo crearla otra persona con un correo ajeno.
-    /// · Sin cuenta → se crea como estudiante, sin contraseña (la puede crear después en el perfil).
+    /// · Sin cuenta → se crea como estudiante, sin contraseña (los estudiantes entran solo con Google).
     /// El administrador entra solo con contraseña: nadie se vuelve admin por una cuenta de Google.
     /// </summary>
     public static Decision DecidirGoogle(IdentidadGoogle identidad, CuentaExistente? porSub, CuentaExistente? porCorreo)
