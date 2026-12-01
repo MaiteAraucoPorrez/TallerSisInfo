@@ -10,20 +10,25 @@ public class PerfilService
 {
     private readonly IPerfilRepository _repo;
     private readonly IHasherContrasenas _hasher;
+    private readonly OpcionesCuenta _opciones;
 
-    public PerfilService(IPerfilRepository repo, IHasherContrasenas hasher)
+    public PerfilService(IPerfilRepository repo, IHasherContrasenas hasher, OpcionesCuenta? opciones = null)
     {
         _repo = repo;
         _hasher = hasher;
+        _opciones = opciones ?? new OpcionesCuenta();
     }
 
     /// <summary>
-    /// Cambia la contraseña (pide la actual) o la crea si la cuenta entra solo con Google. La nueva tiene al menos 8
-    /// caracteres, una letra y un número, y es distinta de la actual. Queda en el historial sin la contraseña.
+    /// Cambia la contraseña (pide la actual) o la crea si no tiene. La nueva tiene al menos 8 caracteres, una letra y un
+    /// número, y es distinta de la actual. Queda en el historial sin la contraseña. Los estudiantes entran solo con Google:
+    /// no tienen contraseña de BREAKU (400 <c>SOLO_GOOGLE</c>), salvo en desarrollo.
     /// </summary>
     public async Task CambiarContrasenaAsync(int usuarioId, CambiarContrasenaRequest req, CancellationToken ct = default)
     {
         var usuario = await ObtenerUsuarioAsync(usuarioId, ct);
+        if (!ReglasCuenta.UsaContrasena(usuario.Rol, _opciones.EstudiantesConContrasena))
+            throw new ReglaNegocioException("SOLO_GOOGLE", ReglasCuenta.MensajeEstudianteSoloGoogle);
         var tenia = usuario.PasswordHash is not null;
 
         if (tenia)
@@ -86,5 +91,6 @@ public class PerfilService
     private static string Valores(Usuario u) =>
         JsonSerializer.Serialize(new { nombre = u.Nombre, carrera = u.Carrera, semestre = u.Semestre });
 
-    private static PerfilDto ADto(Usuario u) => new(u.Nombre, u.Email, u.Rol, u.Carrera, u.Semestre, u.PasswordHash is not null, u.GoogleSub is not null);
+    private PerfilDto ADto(Usuario u) => new(u.Nombre, u.Email, u.Rol, u.Carrera, u.Semestre, u.PasswordHash is not null,
+        u.GoogleSub is not null, ReglasCuenta.UsaContrasena(u.Rol, _opciones.EstudiantesConContrasena));
 }
