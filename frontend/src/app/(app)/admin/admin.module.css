@@ -12,25 +12,53 @@
   min-width: 0;
 }
 
-.cabecera {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 12px;
+/* Portada: la misma de Moderación de eventos y de las pantallas del estudiante. */
+.portada {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  justify-items: start;
+  min-height: 220px;
+  align-content: end;
+  padding: clamp(24px, 5vw, 42px);
+  border-radius: 28px;
+  background: var(--ucb-marino);
+  color: #fff;
+  box-shadow: var(--sombra-3);
 }
 
-.titulo {
+.portada h1 {
+  max-width: 14ch;
+  margin: 14px 0 8px;
+  font-size: clamp(2rem, 5vw, 3.1rem);
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.portada p {
+  max-width: 46ch;
   margin: 0;
-  font-size: clamp(1.8rem, 5vw, 2.4rem);
-  font-weight: 800;
-  letter-spacing: -0.035em;
-  color: var(--ucb-marino);
+  color: rgba(255, 255, 255, 0.82);
+  line-height: 1.65;
 }
 
-.subtitulo {
-  margin: 4px 0 0;
-  color: var(--texto-tenue);
-  font-weight: 600;
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.etiqueta svg {
+  color: var(--ucb-amarillo);
 }
 
 .error {

@@ -14,9 +14,11 @@ import RevisarReporte from "@/components/admin/RevisarReporte";
 import Usuarios from "@/components/admin/Usuarios";
 import FormularioLugar from "@/components/admin/FormularioLugar";
 import { AvisoFlotante, useAviso } from "@/components/app/Aviso";
-import { IconoBandera, IconoMas, IconoPulgarAbajo, IconoPulgarArriba } from "@/components/app/Iconos";
+import FondoVivo from "@/components/app/FondoVivo";
+import fotoPanel from "@/components/app/fotos/admin-panel.webp";
+import { IconoAjustes, IconoBandera, IconoMas, IconoPulgarAbajo, IconoPulgarArriba } from "@/components/app/Iconos";
 import { duo } from "@/components/app/IconosDuo";
-import { Entrada, Odometro, Pieza, RESORTE_TOQUE, SALIDA } from "@/components/app/Movimiento";
+import { Entrada, Odometro, Pieza, RESORTE_TOQUE, SALIDA, seguirPuntero } from "@/components/app/Movimiento";
 import {
   ConsultaRag,
   EstadoLugar,
@@ -335,11 +337,14 @@ function PanelAdminContenido() {
 
   return (
     <Entrada as="main" className={estilos.pagina}>
-      <Pieza as="header" className={estilos.cabecera}>
-        <div>
-          <h1 className={estilos.titulo}>Panel Admin</h1>
-          <p className={estilos.subtitulo}>BREAKU · Administración del campus</p>
-        </div>
+      {/* Portada como las demás pantallas (Inicio del admin, Moderación de eventos): foto, chip y título. */}
+      <Pieza as="header" className={estilos.portada} onPointerMove={seguirPuntero}>
+        <FondoVivo foto={fotoPanel} enfoque="70% 45%" />
+        <span className={estilos.etiqueta}>
+          <IconoAjustes tamano={14} /> Administración del campus
+        </span>
+        <h1>Panel Admin</h1>
+        <p>Lugares, reportes, alertas, comunidades, usuarios y lo que hace el asistente, en un solo lugar.</p>
       </Pieza>
 
       {error && (

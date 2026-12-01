@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import FondoVivo from "@/components/app/FondoVivo";
+import fotoAdminInicio from "@/components/app/fotos/admin-inicio.webp";
 import { IconoCheck, IconoFlechaDerecha } from "@/components/app/Iconos";
 import { duo } from "@/components/app/IconosDuo";
 import { Entrada, Odometro, Pieza, SALIDA, seguirPuntero } from "@/components/app/Movimiento";
@@ -120,7 +121,7 @@ export default function InicioAdmin() {
 
       <Pieza as="section" className={estilos.marcoHeroe}>
         <div className={estilos.heroe} onPointerMove={seguirPuntero} aria-live="polite">
-          <FondoVivo />
+          <FondoVivo foto={fotoAdminInicio} enfoque="70% 40%" />
           <span className={estilos.chip}>
             <span className={estilos.punto} aria-hidden="true" /> Para atender
           </span>
