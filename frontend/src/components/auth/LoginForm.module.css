@@ -293,3 +293,58 @@
   justify-content: center;
   min-height: 44px;
 }
+
+/* Sobre el video del login (pantallas anchas): textos claros, enlaces y botón principal en amarillo. */
+@media (min-width: 900px) {
+  .sobreVideo .titulo,
+  .sobreVideo .campo label {
+    color: #fff;
+  }
+
+  .sobreVideo .explicacion {
+    color: rgba(255, 255, 255, 0.84);
+  }
+
+  .sobreVideo .legal,
+  .sobreVideo .pie {
+    color: rgba(255, 255, 255, 0.7);
+  }
+
+  .sobreVideo .legal a,
+  .sobreVideo .pie a,
+  .sobreVideo .cambiarAcceso {
+    color: var(--ucb-amarillo);
+  }
+
+  .sobreVideo .campo input {
+    border-color: rgba(255, 255, 255, 0.22);
+    background: rgba(255, 255, 255, 0.95);
+  }
+
+  .sobreVideo .boton {
+    background: var(--ucb-amarillo);
+    color: var(--ucb-marino);
+    box-shadow: 0 14px 30px -14px rgba(253, 213, 55, 0.6);
+  }
+
+  .sobreVideo .girando {
+    border-color: rgba(5, 40, 69, 0.2);
+    border-top-color: var(--ucb-marino);
+  }
+
+  /* El aviso de administración ya es azul marino: sobre el vidrio, un poco más claro para que se distinga. */
+  .sobreVideo .accesoAdmin {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+  }
+
+  .sobreVideo .aviso[role="status"] {
+    color: var(--ucb-marino);
+  }
+}
+
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
+  .sobreVideo .cambiarAcceso:hover {
+    background: rgba(255, 255, 255, 0.1);
+  }
+}

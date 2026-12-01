@@ -87,12 +87,6 @@ export default function Recomendaciones({ estadoInicial, minutosLibres, puenteIn
   if (!estado) {
     return (
       <Entrada as="main" className={estilos.pagina}>
-        <Pieza>
-          <Link href="/inicio" className={estilos.volver}>
-            <IconoFlechaIzquierda tamano={18} /> Volver
-          </Link>
-        </Pieza>
-
         <Pieza as="header" className={estilos.cabecera} onPointerMove={seguirPuntero}>
           <FondoVivo foto={fotoGradas} enfoque="80% 40%" />
           {minutos && (

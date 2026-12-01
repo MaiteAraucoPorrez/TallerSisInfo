@@ -60,7 +60,7 @@ const PESTANAS: { id: Pestana; nombre: string; corto: string; Icono: typeof Icon
   { id: "seguridad", nombre: "Seguridad", corto: "Seguridad", Icono: IconoCandado },
   { id: "reportar", nombre: "Reportar", corto: "Reportar", Icono: IconoBandera },
   // HU27: el seguimiento de lo que reportó, con la respuesta del admin. La campanita lleva aquí (?pestana=mis-reportes).
-  { id: "mis-reportes", nombre: "Mis reportes", corto: "Historial", Icono: IconoReloj },
+  { id: "mis-reportes", nombre: "Mis reportes", corto: "Mis reportes", Icono: IconoReloj },
 ];
 
 const esPestana = (valor: string | null): valor is Pestana => PESTANAS.some((p) => p.id === valor);

@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import FondoVivo from "@/components/app/FondoVivo";
-import fotoGradas from "@/components/onboarding/fotos/estudiantes.webp";
+// Foto propia de Campus (grupo caminando por el campus): Recomendaciones usa la de estudiantes.
+import fotoCampus from "@/components/app/fotos/campus.webp";
 import { IconoBuscar, IconoCheck, IconoPin } from "@/components/app/Iconos";
 import { Entrada, Odometro, Pieza, RESORTE_TOQUE, SALIDA, seguirPuntero } from "@/components/app/Movimiento";
 import { Selector } from "@/components/app/Selectores";
@@ -127,7 +128,7 @@ export default function Campus() {
     <Entrada as="main" className={estilos.pagina}>
       <Pieza as="header" className={estilos.cabecera}>
         <div onPointerMove={seguirPuntero} className={estilos.portada}>
-          <FondoVivo foto={fotoGradas} enfoque="30% 35%" />
+          <FondoVivo foto={fotoCampus} enfoque="60% 45%" />
           <span className={estilos.etiqueta}>
             <IconoCheck tamano={14} /> Lugares verificados
           </span>

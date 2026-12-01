@@ -8,7 +8,7 @@ import { AvisoFlotante, useAviso } from "@/components/app/Aviso";
 import fotoCafeteria from "@/components/onboarding/fotos/cafeteria.webp";
 import { EscenaBuscando, EscenaCrear } from "@/components/comunidades/EscenasComunidades";
 import FondoVivo from "@/components/app/FondoVivo";
-import { IconoCheck, IconoFlechaDerecha, IconoFlechaIzquierda, IconoPersonas, IconoReloj } from "@/components/app/Iconos";
+import { IconoCheck, IconoFlechaDerecha, IconoPersonas, IconoReloj } from "@/components/app/Iconos";
 import { Entrada, Pieza, RESORTE_TOQUE, SALIDA, seguirPuntero } from "@/components/app/Movimiento";
 import AsistenciaComunidad from "@/components/comunidades/AsistenciaComunidad";
 import CompanerosLibres from "@/components/comunidades/CompanerosLibres";
@@ -300,12 +300,6 @@ function Comunidades() {
 
   return (
     <Entrada as="main" className={estilos.pagina}>
-      <Pieza>
-        <Link href="/inicio" className={estilos.volver}>
-          <IconoFlechaIzquierda tamano={18} /> Volver
-        </Link>
-      </Pieza>
-
       <Pieza as="header" className={estilos.portada}>
         <div onPointerMove={seguirPuntero} className={estilos.portadaInterior}>
           <FondoVivo foto={fotoCafeteria} enfoque="62% 35%" />
