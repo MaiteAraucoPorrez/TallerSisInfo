@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import FondoVivo from "@/components/app/FondoVivo";
+import fotoUbicacion from "@/components/app/fotos/ubicacion.webp";
 import { IconoCheck, IconoFlechaIzquierda, IconoObjetivo, IconoPin } from "@/components/app/Iconos";
 import { Entrada, Pieza, RESORTE_TOQUE, SALIDA, seguirPuntero } from "@/components/app/Movimiento";
 import { Selector } from "@/components/app/Selectores";
@@ -134,7 +135,7 @@ export default function ConfiguracionUbicacion() {
 
       <Pieza as="header" className={styles.portada}>
         <div className={styles.portadaInterior} onPointerMove={seguirPuntero}>
-          <FondoVivo />
+          <FondoVivo foto={fotoUbicacion} enfoque="70% 55%" />
           <span className={styles.chip}>
             <IconoPin tamano={14} /> Privacidad y recomendaciones
           </span>
