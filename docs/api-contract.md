@@ -176,15 +176,24 @@ vencimiento; no hace falta client secret) y decide (`Domain/ReglasCuenta.Decidir
 | Ya entró con Google antes (`usuario.google_sub`) | **200**, entra a esa cuenta |
 | Hay una cuenta con ese correo, sin Google | **200**, se enlaza (Google ya verificó que el correo es suyo) y entra |
 | …y esa cuenta se había registrado con contraseña (`correo_verificado = 0`) | **200**, se enlaza, el correo queda verificado y **la contraseña se descarta** (pudo crearla otra persona con un correo ajeno). `aviso` lo explica y las sesiones abiertas antes con esa cuenta dejan de valer (401) |
-| No hay cuenta | **200**, se crea como `ESTUDIANTE`, con el nombre de Google y **sin contraseña** (la puede crear en Perfil → Seguridad) |
+| No hay cuenta | **200**, se crea como `ESTUDIANTE`, con el nombre de Google y **sin contraseña** (los estudiantes entran solo con Google) |
 | Correo que no es `@ucb.edu.bo`, o sin verificar en Google | **400** «Entra con tu cuenta de Google institucional (@ucb.edu.bo).» / «Tu cuenta de Google no tiene el correo verificado.» |
 | Cuenta `ADMIN` | **400** «El administrador entra con su correo y contraseña.» (nadie se vuelve admin por una cuenta de Google) |
 | Cuenta desactivada, o el correo ya enlazado a otra cuenta de Google | **400** |
 | Token inválido, vencido o de otra app | **401** «No pudimos verificar tu cuenta de Google. Inténtalo de nuevo.» |
 
 **Registro solo con Google (desde el 2026-11-29):** ya no existe `POST /api/auth/register`; las cuentas nuevas se crean
-entrando con Google, que verifica que el correo @ucb.edu.bo es de la persona (BREAKU no envía correos). La contraseña es
-opcional y se crea en Perfil → Seguridad.
+entrando con Google, que verifica que el correo @ucb.edu.bo es de la persona (BREAKU no envía correos).
+
+**Los estudiantes entran solo con Google (desde el 2026-12-01):** BREAKU no guarda ni recupera contraseñas de estudiantes;
+la recuperación es la de Google, como en las apps que usan la cuenta de la organización. Por eso no hay «¿Olvidaste tu
+contraseña?». La contraseña queda para el `ADMIN`. `POST /api/auth/login` con un estudiante responde **401**
+«Credenciales inválidas.» (el mismo mensaje de siempre, para no revelar qué cuentas existen) y
+`PUT /api/perfil/contrasena` responde **400** `SOLO_GOOGLE`.
+
+En **desarrollo** (`ASPNETCORE_ENVIRONMENT=Development`) los estudiantes sí entran con contraseña, porque los de prueba
+(`dev.estudiante@…`) no son cuentas reales de Google. `LOGIN_ESTUDIANTES_CON_CONTRASENA=true|false` lo fuerza en cualquier
+entorno; en Render no se pone (queda apagado).
 
 **Cuentas registradas con contraseña antes de ese cambio:** pueden tener `correo_verificado = 0`; su token lleva el claim
 `correo_sin_verificar: "true"`. Si el dueño real del correo entra con Google, la contraseña se descarta y esas sesiones
@@ -549,7 +558,7 @@ Body de `POST` y `PUT`:
 
 ### `PUT /api/perfil/contrasena`
 
-Requiere JWT. Perfil → Seguridad.
+Requiere JWT. Perfil → Seguridad. Solo para el `ADMIN` (y para los estudiantes en desarrollo).
 
 ```json
 { "actual": "********", "nueva": "nueva2026", "confirmacion": "nueva2026" }
@@ -558,13 +567,15 @@ Requiere JWT. Perfil → Seguridad.
 | Caso | Respuesta |
 |---|---|
 | Correcto | **204** (sin cuerpo). Queda en `historial_cambio` como `{"contrasena": "(oculta)"}` → `{"contrasena": "cambiada"}`, sin la contraseña |
-| La cuenta entra solo con Google (no tiene contraseña) | `actual` no hace falta: la contraseña se **crea** (`"creada"` en el historial) y desde ahí también puede entrar con correo y contraseña |
+| Estudiante (fuera de desarrollo) | **400** `SOLO_GOOGLE` «Tu cuenta entra con Google institucional: no usa contraseña de BREAKU.» |
+| La cuenta no tiene contraseña | `actual` no hace falta: la contraseña se **crea** (`"creada"` en el historial) |
 | Falta `actual` | **400** `VALIDACION` «Escribe tu contraseña actual.» |
 | `actual` incorrecta | **400** `CONTRASENA_INCORRECTA` «La contraseña actual no es correcta.» |
 | La nueva no cumple las reglas, no coincide con `confirmacion` o es igual a la actual | **400** `VALIDACION` con el motivo |
 | Más de 5 intentos en un minuto | **429** `DEMASIADAS_SOLICITUDES` «Hiciste muchos intentos seguidos. Espera un minuto y vuelve a intentarlo.» |
 
-`GET /api/perfil` trae además `tieneContrasena` (false si entra solo con Google) y `conGoogle` (si la cuenta está enlazada).
+`GET /api/perfil` trae además `tieneContrasena` (false si no tiene contraseña), `conGoogle` (si la cuenta está enlazada) y
+`usaContrasena` (false para estudiantes: Seguridad no muestra la contraseña).
 
 ## 6c. Reportes de los estudiantes (HU27 — responsable: Maite)
 
