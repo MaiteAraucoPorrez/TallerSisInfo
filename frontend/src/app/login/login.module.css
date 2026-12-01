@@ -21,26 +21,33 @@
 }
 
 @media (min-width: 900px) {
-  .pagina {
-    flex-direction: row;
+  /* El video (EscenaLogin) ocupa toda la pantalla; el panel azul es solo del celular. */
+  .soloCelular {
+    display: none;
   }
 
-  /* El lado del formulario lleva el video del campus de fondo; el formulario va en una tarjeta blanca sólida. */
+  .pagina {
+    position: relative;
+    background: var(--ucb-marino);
+  }
+
+  /* Como en las apps de referencia: el acceso flota abajo a la derecha, sin tapar el centro del video. */
   .principal {
     position: relative;
-    isolation: isolate;
-    overflow: hidden;
-    align-items: center;
-    padding: 48px;
+    z-index: 1;
+    box-sizing: border-box;
+    min-height: 100dvh;
+    align-items: flex-end;
+    justify-content: flex-end;
+    padding: 44px clamp(40px, 5vw, 80px) clamp(40px, 8vh, 80px);
   }
 
   .tarjeta {
-    position: relative;
-    z-index: 1;
-    width: min(100%, 476px);
-    padding: 44px 48px 36px;
+    box-sizing: border-box;
+    width: min(100%, 440px);
+    padding: 36px 40px 28px;
     border-radius: 28px;
     background: var(--superficie);
-    box-shadow: var(--sombra-3);
+    box-shadow: 0 2px 4px rgba(5, 40, 69, 0.1), 0 40px 80px -24px rgba(0, 0, 0, 0.55);
   }
 }
