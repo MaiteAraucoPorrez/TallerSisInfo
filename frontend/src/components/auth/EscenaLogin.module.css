@@ -26,8 +26,9 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgba(5, 40, 69, 0.82) 0%, rgba(5, 40, 69, 0.45) 30%, rgba(5, 40, 69, 0) 55%, rgba(5, 40, 69, 0) 70%, rgba(5, 40, 69, 0.35) 100%),
-    linear-gradient(0deg, rgba(5, 40, 69, 0.7) 0%, rgba(5, 40, 69, 0) 40%);
+    radial-gradient(ellipse 60% 55% at 0% 0%, rgba(5, 40, 69, 0.85) 0%, rgba(5, 40, 69, 0.45) 55%, rgba(5, 40, 69, 0) 100%),
+    linear-gradient(0deg, rgba(5, 40, 69, 0.55) 0%, rgba(5, 40, 69, 0) 30%),
+    linear-gradient(90deg, rgba(5, 40, 69, 0.25) 0%, rgba(5, 40, 69, 0) 40%);
 }
 
 .contenido {
@@ -37,6 +38,13 @@
   display: grid;
   grid-template-rows: auto 1fr;
   padding: 44px clamp(40px, 5vw, 80px) clamp(40px, 8vh, 80px);
+}
+
+.arriba {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  max-width: min(440px, 34vw);
 }
 
 .marca {
@@ -66,16 +74,10 @@
   color: var(--ucb-amarillo);
 }
 
-.abajo {
-  align-self: end;
-  display: grid;
-  gap: 18px;
-  max-width: min(560px, 44vw);
-}
 
 .lema {
-  margin: 0;
-  font-size: clamp(2.4rem, 3.6vw, 3.6rem);
+  margin: 18px 0 0;
+  font-size: clamp(1.8rem, 2.5vw, 2.5rem);
   font-weight: 800;
   line-height: 1.12;
   letter-spacing: -0.045em;
@@ -99,17 +101,17 @@
 
 .bajada {
   margin: 0;
-  max-width: 40ch;
+  max-width: 36ch;
   color: rgba(255, 255, 255, 0.86);
-  font-size: 1.05rem;
+  font-size: 0.98rem;
   line-height: 1.55;
 }
 
 /* Tarjeta como las de la app: cambia con cada escena del video. */
 .tarjetaZona {
+  align-self: end;
   display: grid;
   gap: 12px;
-  margin-top: 6px;
 }
 
 .tarjeta {

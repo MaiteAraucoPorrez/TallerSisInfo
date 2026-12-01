@@ -68,46 +68,47 @@ export default function EscenaLogin() {
       )}
       <span className={styles.velo} aria-hidden="true" />
 
+      {/* Arriba a la izquierda: marca y lema. Abajo a la izquierda: la tarjeta de la escena. El centro, para el video. */}
       <div className={styles.contenido}>
-        <div className={styles.marca}>
-          <span className={styles.logo}>
-            <Logo tamano={22} />
-          </span>
-          <span className={styles.nombre}>
-            Break<span className={styles.u}>U</span>
-          </span>
-        </div>
+        <div className={styles.arriba}>
+          <div className={styles.marca}>
+            <span className={styles.logo}>
+              <Logo tamano={22} />
+            </span>
+            <span className={styles.nombre}>
+              Break<span className={styles.u}>U</span>
+            </span>
+          </div>
 
-        <div className={styles.abajo}>
           <p className={styles.lema}>
             Tu tiempo libre, <span className={styles.resaltado}>bien aprovechado.</span>
           </p>
           <p className={styles.bajada}>
             BREAKU encuentra tus huecos entre clases y te dice qué hacer en ellos, y con quién.
           </p>
+        </div>
 
-          <div className={styles.tarjetaZona} aria-live="polite">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={escena}
-                className={styles.tarjeta}
-                initial={{ opacity: 0, y: 14, filter: "blur(6px)" }}
-                animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-                exit={{ opacity: 0, y: -10, filter: "blur(6px)" }}
-                transition={{ duration: 0.45, ease: SALIDA }}
-              >
-                <span className={styles.chip}>
-                  <span className={styles.punto} aria-hidden="true" /> {actual.chip}
-                </span>
-                <strong className={styles.titulo}>{actual.titulo}</strong>
-                <span className={styles.detalle}>{actual.detalle}</span>
-              </motion.div>
-            </AnimatePresence>
-            <div className={styles.puntos} aria-hidden="true">
-              {ESCENAS.map((s, i) => (
-                <span key={s.chip} className={i === escena ? styles.puntoActivo : styles.puntoEscena} />
-              ))}
-            </div>
+        <div className={styles.tarjetaZona} aria-live="polite">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={escena}
+              className={styles.tarjeta}
+              initial={{ opacity: 0, y: 14, filter: "blur(6px)" }}
+              animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
+              exit={{ opacity: 0, y: -10, filter: "blur(6px)" }}
+              transition={{ duration: 0.45, ease: SALIDA }}
+            >
+              <span className={styles.chip}>
+                <span className={styles.punto} aria-hidden="true" /> {actual.chip}
+              </span>
+              <strong className={styles.titulo}>{actual.titulo}</strong>
+              <span className={styles.detalle}>{actual.detalle}</span>
+            </motion.div>
+          </AnimatePresence>
+          <div className={styles.puntos} aria-hidden="true">
+            {ESCENAS.map((s, i) => (
+              <span key={s.chip} className={i === escena ? styles.puntoActivo : styles.puntoEscena} />
+            ))}
           </div>
         </div>
       </div>
