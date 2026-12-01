@@ -100,7 +100,11 @@ function IconoEscudo() {
   );
 }
 
-export default function LoginForm({ modoInicial = "login" }: { modoInicial?: Modo }) {
+/**
+ * `sobreVideo`: en el login de pantallas anchas el formulario va sobre el video, en vidrio azul marino (como las tarjetas de
+ * las portadas); en el celular sigue claro.
+ */
+export default function LoginForm({ modoInicial = "login", sobreVideo = false }: { modoInicial?: Modo; sobreVideo?: boolean }) {
   const router = useRouter();
   const sesion = useSyncExternalStore(suscribirSesion, obtenerSesion, () => null);
   const [correo, setCorreo] = useState("");
@@ -174,7 +178,7 @@ export default function LoginForm({ modoInicial = "login" }: { modoInicial?: Mod
   );
 
   return (
-    <div className={styles.contenedor}>
+    <div className={sobreVideo ? `${styles.contenedor} ${styles.sobreVideo}` : styles.contenedor}>
       {comoAdmin ? (
         <>
           <motion.div

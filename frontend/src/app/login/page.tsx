@@ -19,7 +19,7 @@ export default async function Login({ searchParams }: Props) {
       </div>
       <main className={styles.principal}>
         <div className={styles.tarjeta}>
-          <LoginForm modoInicial={modo === "registro" ? "registro" : "login"} />
+          <LoginForm modoInicial={modo === "registro" ? "registro" : "login"} sobreVideo />
         </div>
       </main>
     </div>

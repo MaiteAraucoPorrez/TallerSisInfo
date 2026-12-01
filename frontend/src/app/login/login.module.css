@@ -47,7 +47,12 @@
     width: min(100%, 440px);
     padding: 36px 40px 28px;
     border-radius: 28px;
-    background: var(--superficie);
-    box-shadow: 0 2px 4px rgba(5, 40, 69, 0.1), 0 40px 80px -24px rgba(0, 0, 0, 0.55);
+    /* Vidrio azul marino, como la tarjeta de las escenas y los chips de las portadas: se ve el video detrás. */
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: linear-gradient(160deg, rgba(10, 58, 99, 0.72), rgba(5, 40, 69, 0.82));
+    -webkit-backdrop-filter: blur(18px) saturate(1.2);
+    backdrop-filter: blur(18px) saturate(1.2);
+    box-shadow: 0 40px 80px -24px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    color: #fff;
   }
 }
