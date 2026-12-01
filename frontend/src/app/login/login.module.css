@@ -13,13 +13,34 @@
   padding: 28px 22px 40px;
 }
 
+/* En el celular la tarjeta no se nota: el formulario va directo sobre el fondo claro. */
+.tarjeta {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
 @media (min-width: 900px) {
   .pagina {
     flex-direction: row;
   }
 
+  /* El lado del formulario lleva el video del campus de fondo; el formulario va en una tarjeta blanca sólida. */
   .principal {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
     align-items: center;
     padding: 48px;
+  }
+
+  .tarjeta {
+    position: relative;
+    z-index: 1;
+    width: min(100%, 476px);
+    padding: 44px 48px 36px;
+    border-radius: 28px;
+    background: var(--superficie);
+    box-shadow: var(--sombra-3);
   }
 }

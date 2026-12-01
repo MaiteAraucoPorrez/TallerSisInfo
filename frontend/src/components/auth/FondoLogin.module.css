@@ -1,0 +1,34 @@
+/* En el celular no se ve: el formulario ocupa toda la pantalla sobre el fondo claro. */
+.fondo {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .fondo {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    /* Mientras carga el video (o con «reducir movimiento»), la imagen fija de la misma toma. */
+    background: var(--ucb-marino) url("/video/login-poster.webp") right center / cover no-repeat;
+  }
+
+  .video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 100% 40%;
+  }
+
+  /* Velo azul marino: une el video con el panel de la marca y deja la tarjeta blanca como lo más claro. */
+  .velo {
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, rgba(5, 40, 69, 0.55) 0%, rgba(5, 40, 69, 0.18) 45%, rgba(5, 40, 69, 0.4) 100%),
+      linear-gradient(180deg, rgba(5, 40, 69, 0.1) 0%, rgba(5, 40, 69, 0.45) 100%);
+  }
+}
