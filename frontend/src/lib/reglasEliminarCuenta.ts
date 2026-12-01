@@ -12,9 +12,15 @@ export const confirmacionValida = (escrito: string): boolean => escrito === TEXT
 export type FormasDeReautenticar = { contrasena: boolean; google: boolean };
 
 /** Cómo puede confirmar que es él: con contraseña, con Google, o con cualquiera si tiene ambas. */
-export function formasDeReautenticar(perfil: { tieneContrasena?: boolean; conGoogle?: boolean }): FormasDeReautenticar {
-  const contrasena = perfil.tieneContrasena !== false;
+export function formasDeReautenticar(perfil: {
+  tieneContrasena?: boolean;
+  conGoogle?: boolean;
+  usaContrasena?: boolean;
+}): FormasDeReautenticar {
   const google = perfil.conGoogle === true;
+  // Los estudiantes entran solo con Google: aunque les quede una contraseña vieja guardada, confirman con Google.
+  if (perfil.usaContrasena === false && google) return { contrasena: false, google: true };
+  const contrasena = perfil.tieneContrasena !== false;
   // Si el perfil no dice nada (cuenta antigua), se asume contraseña.
   return { contrasena: contrasena || !google, google };
 }

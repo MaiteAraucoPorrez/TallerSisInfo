@@ -38,6 +38,11 @@ test("la forma de reautenticar sale de la cuenta: contraseña, Google o ambas", 
   assert.deepEqual(formasDeReautenticar({ tieneContrasena: true, conGoogle: true }), { contrasena: true, google: true });
   // Un perfil sin esos datos se trata como cuenta con contraseña.
   assert.deepEqual(formasDeReautenticar({}), { contrasena: true, google: false });
+  // Estudiante (entra solo con Google) con una contraseña vieja guardada: confirma solo con Google.
+  assert.deepEqual(formasDeReautenticar({ tieneContrasena: true, conGoogle: true, usaContrasena: false }), {
+    contrasena: false,
+    google: true,
+  });
 });
 
 test("cada código del servidor tiene su mensaje claro", () => {
