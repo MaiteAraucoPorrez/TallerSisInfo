@@ -138,15 +138,14 @@ public class CuentaTests
 
     // ---------- cambiar la contraseña desde el perfil
 
-    // Por defecto, como en desarrollo (los estudiantes de prueba usan contraseña), para probar las reglas de la contraseña.
-    private static (PerfilService, Repo) Armar(string? hash = "h:Breaku-Dev-2026!", string? googleSub = null,
-        string rol = "ESTUDIANTE", bool estudiantesConContrasena = true)
+    // Por defecto, el admin: es la única cuenta que tiene contraseña en el perfil. Así se prueban las reglas de la contraseña.
+    private static (PerfilService, Repo) Armar(string? hash = "h:Breaku-Dev-2026!", string? googleSub = null, string rol = "ADMIN")
     {
         var repo = new Repo
         {
             Usuario = new Usuario { Id = 7, Nombre = "Mateo", Email = "mateo@ucb.edu.bo", Rol = rol, Activo = true, PasswordHash = hash, GoogleSub = googleSub }
         };
-        return (new PerfilService(repo, new HasherFalso(), new OpcionesCuenta(estudiantesConContrasena)), repo);
+        return (new PerfilService(repo, new HasherFalso()), repo);
     }
 
     // ---------- los estudiantes entran solo con Google
@@ -156,18 +155,24 @@ public class CuentaTests
     [InlineData("ADMIN", true, true)]
     [InlineData("ESTUDIANTE", false, false)]
     [InlineData("ESTUDIANTE", true, true)]
-    public void Solo_el_admin_usa_contrasena_salvo_en_desarrollo(string rol, bool estudiantesConContrasena, bool esperado)
+    public void Solo_el_admin_entra_con_contrasena_salvo_en_desarrollo(string rol, bool estudiantesConContrasena, bool esperado)
         => Assert.Equal(esperado, UsaContrasena(rol, estudiantesConContrasena));
 
     [Fact]
     public void Por_defecto_los_estudiantes_no_usan_contrasena()
         => Assert.False(new OpcionesCuenta().EstudiantesConContrasena);
 
+    [Theory]
+    [InlineData("ADMIN", true)]
+    [InlineData("ESTUDIANTE", false)]
+    public void Solo_el_admin_tiene_contrasena_en_el_perfil_en_cualquier_entorno(string rol, bool esperado)
+        => Assert.Equal(esperado, ContrasenaEnPerfil(rol));
+
     [Fact]
-    public async Task En_produccion_un_estudiante_no_puede_crear_ni_cambiar_contrasena()
+    public async Task Un_estudiante_no_puede_crear_ni_cambiar_contrasena()
     {
-        var (conContrasena, repo) = Armar(googleSub: "g-mateo", estudiantesConContrasena: false);
-        var (soloGoogle, repoGoogle) = Armar(hash: null, googleSub: "g-mateo", estudiantesConContrasena: false);
+        var (conContrasena, repo) = Armar(googleSub: "g-mateo", rol: "ESTUDIANTE");
+        var (soloGoogle, repoGoogle) = Armar(hash: null, googleSub: "g-mateo", rol: "ESTUDIANTE");
 
         var ex = await Assert.ThrowsAsync<ReglaNegocioException>(
             () => conContrasena.CambiarContrasenaAsync(7, new CambiarContrasenaRequest("Breaku-Dev-2026!", "nueva2026", "nueva2026")));
@@ -182,9 +187,9 @@ public class CuentaTests
     }
 
     [Fact]
-    public async Task En_produccion_el_admin_sigue_cambiando_su_contrasena()
+    public async Task El_admin_sigue_cambiando_su_contrasena()
     {
-        var (servicio, repo) = Armar(rol: "ADMIN", estudiantesConContrasena: false);
+        var (servicio, repo) = Armar();
 
         await servicio.CambiarContrasenaAsync(7, new CambiarContrasenaRequest("Breaku-Dev-2026!", "nueva2026", "nueva2026"));
 
@@ -192,15 +197,13 @@ public class CuentaTests
     }
 
     [Fact]
-    public async Task El_perfil_dice_si_la_cuenta_usa_contrasena()
+    public async Task El_perfil_del_estudiante_nunca_muestra_la_contrasena()
     {
-        var (estudiante, _) = Armar(googleSub: "g-mateo", estudiantesConContrasena: false);
-        var (admin, _) = Armar(rol: "ADMIN", estudiantesConContrasena: false);
-        var (estudianteDev, _) = Armar();
+        var (estudiante, _) = Armar(googleSub: "g-mateo", rol: "ESTUDIANTE");
+        var (admin, _) = Armar();
 
         Assert.False((await estudiante.ObtenerAsync(7)).UsaContrasena);
         Assert.True((await admin.ObtenerAsync(7)).UsaContrasena);
-        Assert.True((await estudianteDev.ObtenerAsync(7)).UsaContrasena);
     }
 
     [Fact]

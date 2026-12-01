@@ -558,7 +558,7 @@ Body de `POST` y `PUT`:
 
 ### `PUT /api/perfil/contrasena`
 
-Requiere JWT. Perfil → Seguridad. Solo para el `ADMIN` (y para los estudiantes en desarrollo).
+Requiere JWT. Perfil → Seguridad. Solo para el `ADMIN`, en cualquier entorno: la excepción de desarrollo es solo para **entrar** con los estudiantes de prueba.
 
 ```json
 { "actual": "********", "nueva": "nueva2026", "confirmacion": "nueva2026" }
@@ -575,7 +575,7 @@ Requiere JWT. Perfil → Seguridad. Solo para el `ADMIN` (y para los estudiantes
 | Más de 5 intentos en un minuto | **429** `DEMASIADAS_SOLICITUDES` «Hiciste muchos intentos seguidos. Espera un minuto y vuelve a intentarlo.» |
 
 `GET /api/perfil` trae además `tieneContrasena` (false si no tiene contraseña), `conGoogle` (si la cuenta está enlazada) y
-`usaContrasena` (false para estudiantes: Seguridad no muestra la contraseña).
+`usaContrasena` (false para estudiantes, también en desarrollo: Seguridad no muestra la contraseña).
 
 ## 6c. Reportes de los estudiantes (HU27 — responsable: Maite)
 

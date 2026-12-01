@@ -1854,7 +1854,7 @@ paths:
       operationId: cambiarContrasena
       summary: Cambia la contraseña del administrador (los estudiantes entran solo con Google).
       description: |
-        Solo para el ADMIN; un estudiante recibe 400 SOLO_GOOGLE (en desarrollo también lo usan los estudiantes de prueba).
+        Solo para el ADMIN; un estudiante recibe 400 SOLO_GOOGLE en cualquier entorno (en desarrollo, los estudiantes de prueba solo pueden entrar con contraseña).
         Pide la actual si la cuenta ya tiene contraseña. La nueva tiene de 8 a 72 bytes, una letra y un número, y es distinta de
         la actual. Queda en historial_cambio sin la contraseña. Máximo 5 intentos por minuto por usuario.
       security:
