@@ -2,6 +2,9 @@
 
 .pagina {
   min-height: 100svh;
+  /* Las tarjetas de «Cómo funciona» entran corridas a los costados: sin esto, en el celular la página se podía
+     deslizar hacia los lados antes de que aparecieran. clip (no hidden) no rompe la barra fija. */
+  overflow-x: clip;
   background: var(--fondo-app);
   color: var(--texto);
 }
