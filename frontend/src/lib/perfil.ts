@@ -9,6 +9,8 @@ export type Perfil = {
   /** False si entra solo con Google: en Seguridad se crea una contraseña sin pedir la actual. */
   tieneContrasena?: boolean;
   conGoogle?: boolean;
+  /** False para estudiantes: entran solo con Google y Seguridad no muestra la contraseña. */
+  usaContrasena?: boolean;
 };
 
 export type CambiosPerfil = { nombre: string; carrera: string | null; semestre: number | null };
