@@ -186,6 +186,27 @@
   box-shadow: 0 4px 12px -4px rgba(122, 92, 0, 0.55);
 }
 
+/* Celulares angostos (≤ 380 px): siete columnas de ~42 px. La pastilla de 48 px y las etiquetas no entraban
+   y «CampusGruposEventos» quedaba pegado. */
+@media (max-width: 380px) {
+  .navInferior {
+    left: 6px;
+    right: 6px;
+    padding: 4px;
+  }
+
+  .item,
+  .itemActivo {
+    min-width: 0;
+    font-size: 0.6rem;
+    letter-spacing: -0.01em;
+  }
+
+  .icono {
+    width: min(100%, 44px);
+  }
+}
+
 .item:active .icono {
   transform: scale(0.9);
   transition: transform 120ms var(--curva-salida);
