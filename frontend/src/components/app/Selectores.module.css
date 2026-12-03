@@ -6,7 +6,7 @@
   gap: 10px;
   width: 100%;
   min-height: 50px;
-  padding: 0 14px;
+  padding: 6px 14px;
   border: 1.5px solid var(--borde);
   border-radius: 14px;
   background: var(--superficie);
@@ -22,7 +22,7 @@
 
 .compacto {
   min-height: 44px;
-  padding: 0 10px;
+  padding: 4px 10px;
   border-radius: 10px;
 }
 
@@ -58,6 +58,17 @@
   white-space: nowrap;
 }
 
+/* En un celular angosto, «Jueves, después de clases: 17:30 a 21:00» se cortaba justo en la hora: pasa a dos líneas. */
+.valor,
+.placeholder {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  white-space: normal;
+  line-height: 1.3;
+}
+
 .placeholder {
   color: var(--texto-tenue);
 }
@@ -69,6 +80,7 @@
 }
 
 .flecha {
+  flex-shrink: 0;
   transition: transform 200ms var(--curva-salida);
 }
 
