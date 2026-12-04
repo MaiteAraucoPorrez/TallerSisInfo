@@ -5,11 +5,12 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { ErrorApi } from "@/lib/api";
 import { Puente, duracionMin, tuTiempo } from "@/lib/puentes";
-import { RespuestaRecomendacion, pedirRecomendaciones } from "@/lib/recomendaciones";
+import { EnTuPuente, RespuestaRecomendacion, cuantosEnTuPuente, pedirRecomendaciones } from "@/lib/recomendaciones";
 import { IconoFlechaDerecha } from "./Iconos";
 import Mascota from "./Mascota";
 import { RESORTE_TOQUE, SALIDA } from "./Movimiento";
 import estilos from "./ChatRecomendaciones.module.css";
+import TambienEnTuPuente from "./TambienEnTuPuente";
 import TarjetaRecomendacion from "./TarjetaRecomendacion";
 
 const MAXIMO = 300;
@@ -27,7 +28,13 @@ type Mensaje =
   | { id: number; autor: "ia"; consulta: string; estado: "listo"; respuesta: RespuestaRecomendacion }
   | { id: number; autor: "ia"; consulta: string; estado: "error"; error: string; reintentable: boolean };
 
-export default function ChatRecomendaciones({ puente }: { puente?: Puente }) {
+type Props = {
+  puente?: Puente;
+  /** Eventos y grupos de hoy en el puente: si ningún lugar encaja, se ofrecen en la misma respuesta. */
+  enTuPuente?: EnTuPuente | null;
+};
+
+export default function ChatRecomendaciones({ puente, enTuPuente = null }: Props) {
   const reducir = useReducedMotion();
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [texto, setTexto] = useState("");
@@ -161,10 +168,14 @@ export default function ChatRecomendaciones({ puente }: { puente?: Puente }) {
                   {m.estado === "listo" && (
                     <>
                       <div className={estilos.burbujaIa}>
-                        {/* SIN_RESULTADOS y el plan B (HU19) traen su mensaje; si no, el saludo de siempre. */}
-                        {m.respuesta.mensaje ??
+                        {/* SIN_RESULTADOS y el plan B (HU19) traen su mensaje; si no, el saludo de siempre. Si ningún lugar
+                            encaja pero hay eventos o grupos en el puente, se dice claro y se muestran abajo. */}
+                        {m.respuesta.estado === "SIN_RESULTADOS" && cuantosEnTuPuente(enTuPuente) > 0
+                          ? `Ningún lugar del campus encaja con «${m.consulta}», pero hoy en tu puente hay esto:`
+                          : m.respuesta.mensaje ??
                           `Para "${m.consulta}" te recomiendo ${m.respuesta.recomendaciones.length === 1 ? "este lugar" : `estos ${m.respuesta.recomendaciones.length} lugares`}:`}
                       </div>
+                      {m.respuesta.estado === "SIN_RESULTADOS" && <TambienEnTuPuente datos={enTuPuente} enChat />}
                       {m.respuesta.estado === "SIN_ZONA" && (
                         <Link href="/configuracion/ubicacion" className={`hz-btn hz-btn-primary ${estilos.elegirCampus}`}>
                           Elegir mi campus
