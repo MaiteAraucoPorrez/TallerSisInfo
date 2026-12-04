@@ -51,6 +51,8 @@ public static class DependencyInjection
 
         // Admin y reportes
         services.AddScoped<AdminService>();
+        services.AddScoped(sp => new AdministradoresService(sp.GetRequiredService<IAdministradoresRepository>(),
+            sp.GetRequiredService<IHasherContrasenas>(), sp.GetRequiredService<IValidadorSesion>()));
         services.AddScoped<ReporteService>();
         services.AddScoped(sp => new EventoService(
             sp.GetRequiredService<IEventoRepository>(), TimeProvider.System, sp.GetRequiredService<IAvisosAdmin>()));

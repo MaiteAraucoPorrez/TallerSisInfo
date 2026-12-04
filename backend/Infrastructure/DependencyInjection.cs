@@ -56,6 +56,7 @@ public static class DependencyInjection
         services.AddScoped<IAvisosAdminRepository, AvisosAdminRepository>();
         services.AddScoped<IRecomendacionRepository, RecomendacionRepository>();
         services.AddScoped<IAdminRepository, AdminRepository>();
+        services.AddScoped<IAdministradoresRepository, AdministradoresRepository>();
         services.AddScoped<IEtiquetaRepository, EtiquetaRepository>();
 
         services.AddScoped<ILugarRepository, LugarRepository>();

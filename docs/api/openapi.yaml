@@ -625,6 +625,137 @@ paths:
           $ref: '#/components/responses/NoAutorizado'
         '404':
           description: La zona o el estudiante no existe.
+  /api/admin/administradores:
+    get:
+      tags: [Administración · Administradores]
+      operationId: listarAdministradores
+      summary: Cuentas de administración (una por persona), activas primero, con quién las agregó.
+      security:
+        - Bearer: []
+      responses:
+        '200':
+          description: Las cuentas ADMIN.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/AdministradorDto' }
+        '401': { description: Falta el token o no es válido. }
+        '403': { description: No es administrador. }
+    post:
+      tags: [Administración · Administradores]
+      operationId: agregarAdministrador
+      summary: Agrega una cuenta de administración y devuelve una contraseña temporal (se muestra una sola vez).
+      description: |
+        Cada persona del equipo tiene su propia cuenta: así cada aprobación, rechazo o sanción queda a su nombre. Solo correos
+        @ucb.edu.bo que todavía no tengan cuenta en BREAKU. La contraseña temporal (14 caracteres, letras y números) se guarda
+        cifrada y la persona la cambia al entrar (`GET /api/perfil` trae `contrasenaTemporal: true` hasta entonces). El alta
+        queda en `historial_cambio` con quién la hizo. Sin migraciones.
+      security:
+        - Bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre, correo]
+              properties:
+                nombre: { type: string, minLength: 3, maxLength: 100, example: Ana Quiroga }
+                correo: { type: string, maxLength: 120, example: ana.quiroga@ucb.edu.bo }
+      responses:
+        '201':
+          description: Cuenta creada.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  administrador: { $ref: '#/components/schemas/AdministradorDto' }
+                  contrasenaTemporal: { type: string, example: k7RmQx2pTzN4ab }
+        '400': { description: Nombre o correo inválidos (`VALIDACION`). }
+        '409': { description: 'Ese correo ya tiene una cuenta (`YA_EXISTE`).' }
+  /api/admin/administradores/{id}:
+    patch:
+      tags: [Administración · Administradores]
+      operationId: cambiarEstadoAdministrador
+      summary: Desactiva o reactiva una cuenta de administración (no se borra; su historial queda).
+      description: |
+        No puedes desactivar tu propia cuenta (400 `A_TI_MISMO`) ni al último admin activo (409 `ULTIMO_ADMIN`). Al
+        desactivar, la sesión de esa persona deja de valer enseguida y el login responde 403 («Tu cuenta está desactivada.»).
+      security:
+        - Bearer: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [activo]
+              properties:
+                activo: { type: boolean, example: false }
+      responses:
+        '200':
+          description: La cuenta con su estado nuevo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AdministradorDto' }
+        '400': { description: Intentaste desactivar tu propia cuenta (`A_TI_MISMO`). }
+        '404': { description: No es una cuenta de administración. }
+        '409': { description: Es el último administrador activo (`ULTIMO_ADMIN`). }
+  /api/admin/administradores/{id}/contrasena-temporal:
+    post:
+      tags: [Administración · Administradores]
+      operationId: contrasenaTemporalAdministrador
+      summary: Genera una contraseña temporal nueva para un colega que olvidó la suya.
+      description: La propia se cambia en «Mi cuenta» (400 `A_TI_MISMO`). Queda en la actividad.
+      security:
+        - Bearer: []
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        '200':
+          description: La contraseña temporal (se muestra una sola vez).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  contrasenaTemporal: { type: string }
+        '400': { description: Es tu propia cuenta (`A_TI_MISMO`). }
+        '404': { description: No es una cuenta de administración. }
+  /api/admin/actividad:
+    get:
+      tags: [Administración · Administradores]
+      operationId: actividadAdministradores
+      summary: Quién hizo qué, lo más reciente primero.
+      description: |
+        Junta lo que ya se guardaba: `historial_cambio` hecho por admins (lugares, eventos, cuentas de administración),
+        reportes resueltos (`revisor_id`) y sanciones aplicadas o levantadas (`creado_por`, `levantada_por`). Cada movimiento
+        trae una frase («Aprobó el evento «Feria»», «Aplicó una suspensión a «Diego M.»»).
+      security:
+        - Bearer: []
+      parameters:
+        - { name: adminId, in: query, required: false, description: Solo lo de este administrador., schema: { type: integer } }
+        - { name: limite, in: query, required: false, description: '60 por defecto, máximo 200.', schema: { type: integer } }
+      responses:
+        '200':
+          description: Los movimientos.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    fecha: { type: string, format: date-time }
+                    adminId: { type: integer }
+                    adminNombre: { type: string }
+                    tipo: { type: string, enum: [LUGAR, EVENTO, ADMINISTRADOR, CUENTA, CAMPUS, REPORTE, SANCION] }
+                    objetoId: { type: integer, nullable: true }
+                    descripcion: { type: string, example: 'Aprobó el evento «Feria de Ciencias de la Salud»' }
   /api/admin/resumen:
     get:
       tags: [Administración]
@@ -3419,6 +3550,16 @@ components:
               indice: { type: integer, format: int32, example: 1 }
               materia: { type: string, example: Física II }
               motivo: { type: string, example: 'Ya registraste «Cálculo II» a esa hora ese día.' }
+    AdministradorDto:
+      type: object
+      properties:
+        id: { type: integer }
+        nombre: { type: string }
+        correo: { type: string }
+        activo: { type: boolean }
+        esTu: { type: boolean, description: Es la cuenta de quien hace el pedido. }
+        creadoEn: { type: string, format: date-time }
+        agregadoPor: { type: string, nullable: true, description: 'Quién la agregó (null para las cuentas creadas antes, por semilla).' }
     PerfilDto:
       type: object
       properties:
@@ -3430,6 +3571,7 @@ components:
         tieneContrasena: { type: boolean, example: true, description: False si la cuenta no tiene contraseña. }
         conGoogle: { type: boolean, example: false, description: Si la cuenta está enlazada con Google. }
         usaContrasena: { type: boolean, example: false, description: False para estudiantes (entran solo con Google y Seguridad no muestra la contraseña). }
+        contrasenaTemporal: { type: boolean, example: false, description: 'Admin con contraseña puesta por otro admin (alta o «olvidé»): tiene que cambiarla antes de seguir.' }
     CambiarContrasenaRequest:
       type: object
       required: [nueva, confirmacion]
