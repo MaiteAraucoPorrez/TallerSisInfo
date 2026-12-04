@@ -1382,6 +1382,64 @@ paths:
                 mensaje: El puente no existe.
         '429':
           $ref: '#/components/responses/DemasiadasSolicitudes'
+  /api/recomendaciones/en-tu-puente:
+    get:
+      tags: [Recomendaciones]
+      operationId: listarEnTuPuente
+      summary: Eventos y comunidades de hoy que caben en el puente elegido («También en tu puente» de «Para ti»).
+      description: |
+        El RAG de `POST /api/recomendaciones` solo recomienda lugares del catálogo. Este endpoint completa «Para ti» con
+        los eventos publicados (los mismos de `GET /api/eventos/en-puente`, HU25) y las comunidades abiertas (las de
+        Descubrir, `GET /api/comunidades`) que se cruzan **15 min o más** con el puente elegido. No llama a la IA ni escribe nada.
+        Solo el puente de hoy: si el puente es de otro día, responde `esHoy` = `false` y las listas vacías. Las comunidades que
+        el estudiante rechazó no salen.
+      security:
+        - Bearer: []
+      parameters:
+        - name: puenteId
+          in: query
+          required: true
+          description: Id de un puente del estudiante (de `GET /api/puentes`).
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Lo que cae en el puente (listas vacías si no hay nada).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnTuPuenteDto'
+              example:
+                esHoy: true
+                eventos:
+                  - id: 4
+                    titulo: Feria de Ciencias de la Salud
+                    inicio: '08:00'
+                    fin: '19:00'
+                    lugar: PB bloque A
+                    asistencia: LIBRE
+                    minutosPuedeQuedarse: 60
+                    explicacion: 'Sigue hasta las 19:00; puedes quedarte unos 60 min, hasta las 18:30 (límite del puente: 19:00).'
+                comunidades:
+                  - id: 12
+                    actividad: jugar cartas
+                    horaInicio: '18:00'
+                    horaFin: '19:00'
+                    maxParticipantes: 7
+                    confirmados: 1
+                    creador: Tú
+                    esMia: true
+                    miEstado: null
+        '401':
+          description: Falta el token o no es válido.
+        '404':
+          description: El puente no existe o no es del estudiante.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorNegocioDto'
+              example:
+                codigo: NO_ENCONTRADO
+                mensaje: El puente no existe.
   /api/recomendaciones/{id}/feedback:
     patch:
       tags: [Recomendaciones]
@@ -3683,6 +3741,33 @@ components:
         libreDesde: { type: string, example: '10:30', description: Desde cuándo comparte la actividad (`HH:mm`, hora de Bolivia). }
         libreHasta: { type: string, example: '11:30' }
         minutosEnComun: { type: integer, format: int32, example: 60 }
+    EnTuPuenteDto:
+      type: object
+      required: [esHoy, eventos, comunidades]
+      properties:
+        esHoy:
+          type: boolean
+          description: Falso si el puente elegido es de otro día (los eventos y las comunidades son de hoy).
+        eventos:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventoEnPuenteDto'
+        comunidades:
+          type: array
+          items:
+            $ref: '#/components/schemas/ComunidadDescubrirDto'
+    EventoEnPuenteDto:
+      type: object
+      description: Evento publicado de hoy que cabe en un puente (HU25). Horas en Bolivia, «HH:mm».
+      properties:
+        id: { type: integer }
+        titulo: { type: string }
+        inicio: { type: string, example: '08:00' }
+        fin: { type: string, example: '19:00' }
+        lugar: { type: string }
+        asistencia: { type: string, enum: [FIJA, LIBRE] }
+        minutosPuedeQuedarse: { type: integer, nullable: true }
+        explicacion: { type: string }
     ComunidadDescubrirDto:
       type: object
       properties:

@@ -17,11 +17,13 @@ namespace Breaku.Api.Controllers;
 public class RecomendacionesController : ControllerBase
 {
     private readonly RecomendacionService _service;
+    private readonly EnTuPuenteService _enTuPuente;
     private readonly ILogger<RecomendacionesController> _logger;
 
-    public RecomendacionesController(RecomendacionService service, ILogger<RecomendacionesController> logger)
+    public RecomendacionesController(RecomendacionService service, EnTuPuenteService enTuPuente, ILogger<RecomendacionesController> logger)
     {
         _service = service;
+        _enTuPuente = enTuPuente;
         _logger = logger;
     }
 
@@ -39,6 +41,16 @@ public class RecomendacionesController : ControllerBase
     [ProducesResponseType(typeof(ErrorNegocioDto), StatusCodes.Status500InternalServerError)]
     public Task<IActionResult> Recomendar(SolicitudRecomendacionDto req, CancellationToken ct)
         => Ejecutar(async () => Ok(await _service.RecomendarAsync(UsuarioId, req, ct)));
+
+    /// <summary>Eventos y comunidades de hoy que caben en el puente elegido (sin IA): «También en tu puente» de «Para ti».</summary>
+    /// <response code="200">Las listas, vacías si no hay nada o si el puente es de otro día (`esHoy` en falso).</response>
+    /// <response code="404">El puente no existe o no es tuyo.</response>
+    [HttpGet("en-tu-puente")]
+    [ProducesResponseType(typeof(EnTuPuenteDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ErrorNegocioDto), StatusCodes.Status404NotFound)]
+    public Task<IActionResult> EnTuPuente([FromQuery] int puenteId, CancellationToken ct)
+        => Ejecutar(async () => Ok(await _enTuPuente.ListarAsync(UsuarioId, puenteId, ct)));
 
     [HttpPatch("{id:long}/feedback")]
     [ProducesResponseType(typeof(FeedbackGuardadoDto), StatusCodes.Status200OK)]

@@ -840,6 +840,18 @@ completo y el correo de quien saludó, y le avisa con `CONEXION_ACEPTADA`. El av
 | Errores | `500 ERROR_INESPERADO` con código de seguimiento | ✅ Definido |
 | Para el estudiante | Sin cambios en la respuesta ni pantallas nuevas en la v1 («Porque te gustó…» queda fuera) | ✅ Definido |
 
+### `GET /api/recomendaciones/en-tu-puente?puenteId=` («También en tu puente», Maite 2026-12-03)
+
+El RAG solo recomienda **lugares** del catálogo: «Quiero ir a una feria» o «Quiero jugar cartas» daban vacío aunque hubiera un evento o una comunidad a esa hora. «Para ti» ahora pide también este endpoint, que no usa la IA.
+
+| Tema | Decisión | Estado |
+|---|---|---|
+| Qué trae | `{ esHoy, eventos, comunidades }`: los eventos de `GET /api/eventos/en-puente` (HU25) y las comunidades de Descubrir (`GET /api/comunidades`) que se cruzan **15 min o más** con el puente elegido (`ReglasEnTuPuente`) | ✅ Definido |
+| Otro día | Si el puente no es de hoy: `esHoy` = `false` y listas vacías (los eventos y las comunidades son de una fecha) | ✅ Definido |
+| Visibilidad | La misma de cada fuente: eventos publicados, comunidades de la sede con matching (y las propias). Las comunidades que el estudiante rechazó no salen | ✅ Definido |
+| Errores | 404 `NO_ENCONTRADO` si el puente no existe o no es suyo | ✅ Definido |
+| IA | No llama a la IA ni escribe en la auditoría (no gasta tokens) | ✅ Definido |
+
 ### `PATCH /api/recomendaciones/{id}/feedback`
 
 Body: `{ "feedback": "LIKE" }`. Respuesta **200**:
