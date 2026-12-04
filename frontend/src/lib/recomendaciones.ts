@@ -1,4 +1,6 @@
 import { pedirApi } from "./api";
+import type { ComunidadActiva } from "./comunidades";
+import type { EventoEnPuente } from "./eventos";
 
 export type Recomendacion = {
   id: number;
@@ -59,3 +61,13 @@ export const guardarFeedback = (id: number, feedback: Valoracion) =>
     method: "PATCH",
     body: JSON.stringify({ feedback }),
   });
+
+/** «También en tu puente»: eventos y comunidades de hoy que caben en el puente (sin IA). `esHoy` es falso si el puente es de otro día. */
+export type EnTuPuente = { esHoy: boolean; eventos: EventoEnPuente[]; comunidades: ComunidadActiva[] };
+
+export const pedirEnTuPuente = (puenteId: number) =>
+  pedirApi<EnTuPuente>(`/api/recomendaciones/en-tu-puente?puenteId=${puenteId}`);
+
+/** Cuántas cosas hay en el puente además de los lugares. */
+export const cuantosEnTuPuente = (datos: EnTuPuente | null | undefined) =>
+  datos ? datos.eventos.length + datos.comunidades.length : 0;
