@@ -50,7 +50,7 @@ public class PerfilService
     }
 
     public async Task<PerfilDto> ObtenerAsync(int usuarioId, CancellationToken ct = default)
-        => ADto(await ObtenerUsuarioAsync(usuarioId, ct));
+        => await ADtoAsync(await ObtenerUsuarioAsync(usuarioId, ct), ct);
 
     public async Task<PerfilDto> ActualizarAsync(int usuarioId, ActualizarPerfilRequest req, CancellationToken ct = default)
     {
@@ -69,7 +69,7 @@ public class PerfilService
         var semestre = req.Semestre is null ? null : (byte?)req.Semestre;
 
         if (nombre == usuario.Nombre && carrera == usuario.Carrera && semestre == usuario.Semestre)
-            return ADto(usuario);
+            return await ADtoAsync(usuario, ct);
 
         var antes = Valores(usuario);
         usuario.Nombre = nombre;
@@ -79,7 +79,7 @@ public class PerfilService
         usuario.UpdatedBy = usuarioId;
 
         await _repo.GuardarConHistorialAsync(usuarioId, antes, Valores(usuario), ct);
-        return ADto(usuario);
+        return await ADtoAsync(usuario, ct);
     }
 
     private async Task<Usuario> ObtenerUsuarioAsync(int usuarioId, CancellationToken ct) =>
@@ -89,6 +89,14 @@ public class PerfilService
     private static string Valores(Usuario u) =>
         JsonSerializer.Serialize(new { nombre = u.Nombre, carrera = u.Carrera, semestre = u.Semestre });
 
-    private static PerfilDto ADto(Usuario u) => new(u.Nombre, u.Email, u.Rol, u.Carrera, u.Semestre, u.PasswordHash is not null,
-        u.GoogleSub is not null, ReglasCuenta.ContrasenaEnPerfil(u.Rol));
+    /// <summary>
+    /// Un admin al que otro admin le puso la contraseña (alta o «olvidé») la tiene temporal hasta cambiarla: el panel lo
+    /// lleva a «Mi cuenta» antes de dejarlo seguir.
+    /// </summary>
+    private async Task<PerfilDto> ADtoAsync(Usuario u, CancellationToken ct)
+    {
+        var temporal = u.Rol == "ADMIN" && ReglasAdministradores.EsTemporal(await _repo.UltimaMarcaDeContrasenaAsync(u.Id, ct));
+        return new(u.Nombre, u.Email, u.Rol, u.Carrera, u.Semestre, u.PasswordHash is not null,
+            u.GoogleSub is not null, ReglasCuenta.ContrasenaEnPerfil(u.Rol), temporal);
+    }
 }

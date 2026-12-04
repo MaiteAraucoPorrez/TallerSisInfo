@@ -12,6 +12,16 @@ public sealed class PerfilRepository : IPerfilRepository
     public Task<Usuario?> ObtenerUsuarioAsync(int usuarioId, CancellationToken ct = default)
         => _db.Usuarios.FirstOrDefaultAsync(u => u.Id == usuarioId && u.Activo, ct);
 
+    public async Task<string?> UltimaMarcaDeContrasenaAsync(int usuarioId, CancellationToken ct = default)
+        => (await _db.Database.SqlQuery<string>($"""
+                SELECT JSON_UNQUOTE(JSON_EXTRACT(valores_nuevos, '$.contrasena')) AS Value
+                FROM historial_cambio
+                WHERE entidad = 'USUARIO' AND entidad_id = {usuarioId}
+                  AND JSON_EXTRACT(valores_nuevos, '$.contrasena') IS NOT NULL
+                ORDER BY id DESC
+                LIMIT 1
+                """).ToListAsync(ct)).FirstOrDefault();
+
     public async Task GuardarConHistorialAsync(int usuarioId, string valoresAnteriores, string valoresNuevos, CancellationToken ct = default)
     {
         await using var tx = await _db.Database.BeginTransactionAsync(ct);

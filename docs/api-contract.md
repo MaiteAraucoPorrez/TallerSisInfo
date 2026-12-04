@@ -1372,6 +1372,19 @@ Todo bajo `/api/admin/comunidades`, solo `ADMIN` (`401` sin sesión, `403` si no
 - En vivo: las campanitas de los avisados se actualizan, las pantallas abiertas de esa comunidad reciben `comunidadActualizada` con estado `BAJADA` o `ACTIVA`, y Descubrir de su sede se refresca.
 - En el panel: pestaña **Comunidades** (Activas / Quitadas, con «Quitar comunidad» y «Restaurar»), y «Quitar comunidad» en cada reporte pendiente de una comunidad.
 
+## 7n. Cuentas de administración y «quién hizo qué» (Maite 2026-12-03)
+
+Antes había **una sola cuenta ADMIN** compartida: todo quedaba firmado por la misma persona. Ahora cada integrante tiene la suya y un admin da de alta a otro. Sin migraciones: `usuario` + `historial_cambio`.
+
+| Tema | Decisión | Estado |
+|---|---|---|
+| Alta | `POST /api/admin/administradores` `{nombre, correo}`: nombre de 3 a 100, correo @ucb.edu.bo sin cuenta en BREAKU (si no, 409 `YA_EXISTE`). Devuelve `{administrador, contrasenaTemporal}`; la contraseña se muestra **una sola vez** | ✅ Definido |
+| Contraseña temporal | 14 caracteres, letras y números, sin 0/O/1/l/I. Se guarda cifrada (BCrypt) y en el historial queda `contrasena: "temporal"`. `GET /api/perfil` trae `contrasenaTemporal: true` hasta que la persona la cambia con `PUT /api/perfil/contrasena` (el panel la lleva a «Mi cuenta» antes de dejarla seguir) | ✅ Definido |
+| Olvidé mi contraseña (admin) | Otro admin genera una temporal nueva: `POST /api/admin/administradores/{id}/contrasena-temporal`. La propia, no (400 `A_TI_MISMO`) | ✅ Definido |
+| Desactivar | `PATCH /api/admin/administradores/{id}` `{activo}`. No la propia (400 `A_TI_MISMO`), nunca el último admin activo (409 `ULTIMO_ADMIN`). No se borra: su historial queda. La sesión deja de valer enseguida y el login responde 403 «Tu cuenta está desactivada.» (el mismo bloqueo de HU28) | ✅ Definido |
+| Quién hizo qué | `GET /api/admin/actividad?adminId=&limite=` (60 por defecto, máximo 200): cambios del historial hechos por admins (lugares, eventos, cuentas), reportes resueltos y sanciones aplicadas o levantadas, con una frase por movimiento (`ReglasActividadAdmin`) | ✅ Definido |
+| Google | Sigue igual: el admin entra solo con contraseña y nadie se vuelve admin con Google | ✅ Definido |
+
 ## 8. Resumen de decisiones por responsable
 
 | Responsable | Tema | Valor por defecto | Estado |
