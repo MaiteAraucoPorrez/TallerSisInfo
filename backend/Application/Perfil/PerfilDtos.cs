@@ -9,7 +9,7 @@ namespace Breaku.Application.Perfil;
 /// <param name="ConGoogle">Si la cuenta está enlazada con Google.</param>
 /// <param name="UsaContrasena">False para estudiantes: entran solo con Google y Seguridad no muestra la contraseña.</param>
 public record PerfilDto(string Nombre, string Correo, string Rol, string? Carrera, int? Semestre, bool TieneContrasena = true,
-    bool ConGoogle = false, bool UsaContrasena = true);
+    bool ConGoogle = false, bool UsaContrasena = true, bool ContrasenaTemporal = false);
 
 /// <param name="Actual">La contraseña actual (no hace falta si la cuenta todavía no tiene, porque entra con Google).</param>
 /// <param name="Nueva">Al menos 8 caracteres, con una letra y un número.</param>
