@@ -11,6 +11,7 @@ import FormularioSancion from "@/components/admin/FormularioSancion";
 import Alertas from "@/components/admin/Alertas";
 import ComunidadesAdmin from "@/components/admin/ComunidadesAdmin";
 import RevisarReporte from "@/components/admin/RevisarReporte";
+import Administradores from "@/components/admin/Administradores";
 import Usuarios from "@/components/admin/Usuarios";
 import FormularioLugar from "@/components/admin/FormularioLugar";
 import { AvisoFlotante, useAviso } from "@/components/app/Aviso";
@@ -54,7 +55,7 @@ import { esAdmin } from "@/services/authService";
 import Puntuacion from "@/components/app/Puntuacion";
 import estilos from "./admin.module.css";
 
-type Pestana = "catalogo" | "reportes" | "alertas" | "comunidades" | "usuarios" | "metricas" | "auditoria";
+type Pestana = "catalogo" | "reportes" | "alertas" | "comunidades" | "usuarios" | "administradores" | "metricas" | "auditoria";
 
 const PESTANAS: { id: Pestana; nombre: string; Icono: ReturnType<typeof duo> }[] = [
   { id: "catalogo", nombre: "Catálogo", Icono: duo("catalogo") },
@@ -64,6 +65,8 @@ const PESTANAS: { id: Pestana; nombre: string; Icono: ReturnType<typeof duo> }[]
   // HU35: quitar y restaurar comunidades.
   { id: "comunidades", nombre: "Comunidades", Icono: duo("grupo") },
   { id: "usuarios", nombre: "Usuarios", Icono: duo("usuarios") },
+  // Una cuenta por persona del equipo y «Quién hizo qué».
+  { id: "administradores", nombre: "Administradores", Icono: duo("escudo") },
   { id: "metricas", nombre: "Métricas", Icono: duo("barras") },
   { id: "auditoria", nombre: "Auditoría RAG", Icono: duo("lupa") },
 ];
@@ -594,6 +597,8 @@ function PanelAdminContenido() {
             {pestana === "usuarios" && (
               <Usuarios key={usuarioDelEnlace ?? "lista"} onAviso={aviso.mostrar} usuarioInicial={usuarioDelEnlace} />
             )}
+
+            {pestana === "administradores" && <Administradores onAviso={aviso.mostrar} />}
 
             {pestana === "metricas" && metricas && (
               <div className={estilos.metricas}>

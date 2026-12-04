@@ -1,0 +1,189 @@
+/* «Mi cuenta» del administrador: la misma portada que el resto del panel y dos tarjetas (datos y contraseña). */
+
+.pagina {
+  box-sizing: border-box;
+  display: grid;
+  gap: 20px;
+  width: 100%;
+  max-width: 1480px;
+  margin: 0 auto;
+  padding: 20px 16px 120px;
+}
+
+.pagina > * {
+  min-width: 0;
+}
+
+.portada {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  justify-items: start;
+  align-content: end;
+  min-height: 220px;
+  padding: clamp(24px, 5vw, 42px);
+  border-radius: 28px;
+  background: var(--ucb-marino);
+  color: #fff;
+  box-shadow: var(--sombra-3);
+}
+
+.portada h1 {
+  max-width: 16ch;
+  margin: 14px 0 8px;
+  font-size: clamp(2rem, 5vw, 3.1rem);
+  line-height: 1.04;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+
+.portada p {
+  max-width: 50ch;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.82);
+  line-height: 1.65;
+}
+
+.etiqueta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.etiqueta svg {
+  color: var(--ucb-amarillo);
+}
+
+.temporal {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid color-mix(in srgb, var(--ucb-amarillo-oscuro) 35%, transparent);
+  border-radius: 18px;
+  background: var(--ucb-amarillo-suave);
+  color: var(--ucb-amarillo-oscuro);
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.temporal svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.tarjeta {
+  box-sizing: border-box;
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+  padding: clamp(18px, 3vw, 26px);
+  border: 1px solid var(--borde-suave);
+  border-radius: 24px;
+  background: var(--superficie);
+  box-shadow: var(--sombra-1);
+}
+
+.tarjeta h2 {
+  margin: 0;
+  color: var(--ucb-marino);
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.formulario {
+  display: grid;
+  gap: 14px;
+}
+
+.formulario > * {
+  min-width: 0;
+}
+
+.formulario button {
+  justify-self: start;
+}
+
+.campo {
+  display: grid;
+  gap: 6px;
+  color: var(--ucb-marino);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.campo input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--borde);
+  border-radius: 14px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.campo input:focus {
+  outline: none;
+  border-color: var(--ucb-celeste);
+  box-shadow: 0 0 0 4px rgba(47, 127, 209, 0.16);
+}
+
+.campo small {
+  color: var(--texto-tenue);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.dato {
+  display: grid;
+  gap: 2px;
+}
+
+.dato span {
+  color: var(--texto-tenue);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.dato strong {
+  color: var(--texto);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.nota {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.88rem;
+  line-height: 1.5;
+}
+
+.error {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--error-borde);
+  border-radius: 14px;
+  background: var(--error-fondo);
+  color: var(--error-texto);
+  font-weight: 600;
+}

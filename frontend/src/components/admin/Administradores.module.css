@@ -1,0 +1,398 @@
+/* Pestaña «Administradores» del Panel Admin: el equipo y «Quién hizo qué». Usa los botones hz-* de la app. */
+
+.contenedor {
+  display: grid;
+  gap: 22px;
+}
+
+.bloque {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cabecera > div {
+  min-width: 0;
+  max-width: 62ch;
+}
+
+.cabecera h2 {
+  margin: 0;
+  color: var(--ucb-marino);
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.cabecera p {
+  margin: 4px 0 0;
+  color: var(--texto-suave);
+  line-height: 1.5;
+}
+
+.filtro {
+  min-width: min(100%, 240px);
+}
+
+.error {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--error-borde);
+  border-radius: 14px;
+  background: var(--error-fondo);
+  color: var(--error-texto);
+  font-weight: 600;
+}
+
+/* ---------- Alta ---------- */
+
+.formulario {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 12px 14px;
+  padding: 18px;
+  border: 1px solid var(--borde-suave);
+  border-radius: 24px;
+  background: var(--superficie);
+  box-shadow: var(--sombra-1);
+}
+
+.formulario > * {
+  min-width: 0;
+}
+
+.formulario .nota,
+.formulario .error,
+.formulario .acciones {
+  grid-column: 1 / -1;
+}
+
+.campo {
+  display: grid;
+  gap: 6px;
+  color: var(--ucb-marino);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.campo input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--borde);
+  border-radius: 14px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.campo input:focus {
+  outline: none;
+  border-color: var(--ucb-celeste);
+  box-shadow: 0 0 0 4px rgba(47, 127, 209, 0.16);
+}
+
+.nota {
+  margin: 0;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* ---------- Contraseña temporal recién generada ---------- */
+
+.credencial {
+  display: flex;
+  gap: 14px;
+  padding: 18px;
+  border: 1px solid color-mix(in srgb, var(--ucb-amarillo-oscuro) 30%, transparent);
+  border-radius: 24px;
+  background: var(--ucb-amarillo-suave);
+}
+
+.credencialIcono {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--ucb-amarillo);
+  color: var(--ucb-marino);
+}
+
+.credencialTexto {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  color: var(--texto);
+  line-height: 1.5;
+}
+
+.credencialTexto strong {
+  color: var(--ucb-marino);
+  font-size: 1.05rem;
+}
+
+.credencialTexto b {
+  overflow-wrap: anywhere;
+}
+
+.clave {
+  width: fit-content;
+  max-width: 100%;
+  padding: 10px 14px;
+  border: 1.5px dashed var(--ucb-marino);
+  border-radius: 12px;
+  background: var(--superficie);
+  color: var(--ucb-marino);
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+/* ---------- Equipo ---------- */
+
+.lista {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fila {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--borde-suave);
+  border-radius: 20px;
+  background: var(--superficie);
+}
+
+.filaInactiva {
+  background: var(--fondo-app);
+}
+
+.filaInactiva .avatar,
+.filaInactiva .datos {
+  opacity: 0.6;
+}
+
+.avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--ucb-marino);
+  color: var(--ucb-amarillo);
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.datos {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nombre {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  color: var(--ucb-marino);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.tu {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ucb-amarillo);
+  color: var(--ucb-marino);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.dato {
+  color: var(--texto-suave);
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+
+.alta {
+  color: var(--texto-tenue);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.activo,
+.inactivo {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.activo {
+  background: #e3f6ea;
+  color: #17704a;
+}
+
+.inactivo {
+  background: var(--error-fondo);
+  color: var(--error-texto);
+}
+
+.accionesFila {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.pregunta {
+  margin-right: auto;
+  color: var(--texto);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+/* ---------- Quién hizo qué ---------- */
+
+.actividad {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--borde-suave);
+  border-radius: 24px;
+  background: var(--superficie);
+  list-style: none;
+  overflow: hidden;
+}
+
+.movimiento {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 14px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--borde-suave);
+}
+
+.movimiento:first-child {
+  border-top: 0;
+}
+
+.tipo {
+  justify-self: start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(5, 40, 69, 0.07);
+  color: var(--ucb-marino);
+  font-size: 0.75rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.tipo_EVENTO {
+  background: rgba(253, 213, 55, 0.3);
+  color: #6b5200;
+}
+
+.tipo_SANCION {
+  background: var(--error-fondo);
+  color: var(--error-texto);
+}
+
+.tipo_REPORTE {
+  background: rgba(47, 127, 209, 0.12);
+  color: #1d5ea3;
+}
+
+.tipo_ADMINISTRADOR,
+.tipo_CUENTA {
+  background: #e3f6ea;
+  color: #17704a;
+}
+
+.descripcion {
+  color: var(--texto);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.quien {
+  color: var(--texto-tenue);
+  font-size: 0.85rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.vacio {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 24px;
+  border: 1.5px dashed var(--borde);
+  border-radius: 20px;
+  color: var(--texto-suave);
+  text-align: center;
+}
+
+.vacio strong {
+  color: var(--ucb-marino);
+}
+
+.cargando {
+  display: grid;
+  gap: 10px;
+}
+
+.cargando > span {
+  height: 64px;
+  border-radius: 20px;
+}
+
+@media (max-width: 640px) {
+  .movimiento {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .quien {
+    white-space: normal;
+  }
+
+  .credencial {
+    flex-direction: column;
+  }
+}

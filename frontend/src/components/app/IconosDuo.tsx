@@ -20,7 +20,8 @@ export type NombreIconoDuo =
   | "barras"
   | "lupa"
   | "usuarios"
-  | "alerta";
+  | "alerta"
+  | "escudo";
 
 /** `vivo`: el acento se mece lento todo el tiempo (para tarjetas grandes de Inicio, no para listas). */
 type Props = { nombre: NombreIconoDuo; tamano?: number; vivo?: boolean };
@@ -177,6 +178,14 @@ const FORMAS: Record<NombreIconoDuo, React.ReactNode> = {
       <path d="M2.5 20a6.5 6.5 0 0 1 13 0Z" className={m} />
       <circle cx="17" cy="9.5" r="2.6" className={a} />
       <path d="M13.5 20a5 5 0 0 1 9 -2.8V20Z" className={a} />
+    </>
+  ),
+  // Cuentas de administración: escudo con una persona.
+  escudo: (
+    <>
+      <path d="M12 2.5 4 5.5v6c0 5 3.4 8.7 8 10 4.6-1.3 8-5 8-10v-6Z" className={a} />
+      <circle cx="12" cy="10" r="2.6" className={m} />
+      <path d="M7.6 17a4.6 4.6 0 0 1 8.8 0" className={l} />
     </>
   ),
 };

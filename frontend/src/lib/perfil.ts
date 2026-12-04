@@ -11,6 +11,8 @@ export type Perfil = {
   conGoogle?: boolean;
   /** False para estudiantes: entran solo con Google y Seguridad no muestra la contraseña. */
   usaContrasena?: boolean;
+  /** Admin con contraseña puesta por otro admin (alta u «olvidé»): tiene que cambiarla antes de seguir. */
+  contrasenaTemporal?: boolean;
 };
 
 export type CambiosPerfil = { nombre: string; carrera: string | null; semestre: number | null };
