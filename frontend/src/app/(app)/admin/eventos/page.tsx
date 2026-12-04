@@ -32,6 +32,7 @@ import {
   esMotivoDuplicado,
   validarFormularioEvento,
   validarMotivoModeracion,
+  ubicarEventoBuscado,
 } from "@/lib/reglasEventos";
 import { formatearFechaHora } from "@/lib/reglasFlyer";
 import { useRefrescoAutomatico } from "@/lib/useRefrescoAutomatico";
@@ -71,6 +72,9 @@ export default function EventosPendientesPage() {
   const [procesando, setProcesando] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
+  // El aviso «Evento por revisar» abre /admin/eventos?evento=ID: se resalta ese evento o se explica por qué ya no está.
+  const [destacado, setDestacado] = useState<number | null>(null);
+  const [aviso, setAviso] = useState("");
 
   // Sin botón «Actualizar»: un evento nuevo en revisión (aviso en vivo) o volver a la pestaña trae las listas al día, sin parpadeo.
   const refrescar = useCallback(() => {
@@ -101,6 +105,16 @@ export default function EventosPendientesPage() {
         if (l.status === "fulfilled") setLugares(l.value);
         const fallo = [p, pub].find((r) => r.status === "rejected");
         if (fallo) setError(textoError((fallo as PromiseRejectedResult).reason, "No se pudieron cargar los eventos."));
+        if (p.status === "fulfilled" && pub.status === "fulfilled") {
+          const buscado = Number(new URLSearchParams(window.location.search).get("evento")) || null;
+          const historial = rech.status === "fulfilled" ? rech.value : [];
+          const ubicacion = ubicarEventoBuscado(buscado, p.value, pub.value, historial);
+          if (ubicacion) {
+            setPestana(ubicacion.pestana);
+            setDestacado(ubicacion.destacar ? buscado : null);
+            setAviso(ubicacion.aviso);
+          }
+        }
         setCargando(false);
       },
     );
@@ -108,6 +122,12 @@ export default function EventosPendientesPage() {
       activo = false;
     };
   }, []);
+
+  // Lleva la vista al evento que abrió el aviso, una vez que la lista ya está en pantalla.
+  useEffect(() => {
+    if (cargando || !destacado) return;
+    document.getElementById(`evento-${destacado}`)?.scrollIntoView({ block: "center" });
+  }, [cargando, destacado]);
 
   function olvidarMotivo(id: number) {
     setMotivos((actuales) => {
@@ -235,6 +255,7 @@ export default function EventosPendientesPage() {
 
       {error && <p className={`hz-banner ${estilos.banner}`} role="alert">{error}</p>}
       {mensaje && <p className={estilos.mensaje} role="status"><IconoCheck tamano={16} /> {mensaje}</p>}
+      {aviso && <p className={estilos.aviso} role="status">{aviso}</p>}
 
       <Pieza as="section" className={estilos.lista}>
         <h2 className={estilos.tituloLista}>
@@ -265,7 +286,12 @@ export default function EventosPendientesPage() {
         ) : pestana === "rechazados" ? (
           rechazados.map((r) => <TarjetaRechazado key={r.evento.id} rechazado={r} />)
         ) : lista.map((evento) => (
-          <article key={evento.id} className={estilos.evento}>
+          <article
+            key={evento.id}
+            id={`evento-${evento.id}`}
+            className={estilos.evento}
+            data-destacado={evento.id === destacado ? "true" : undefined}
+          >
             {evento.fotoUrl && <FotoEvento ruta={evento.fotoUrl} titulo={evento.titulo} />}
             <div className={estilos.detalle}>
               <span className={evento.estado === "PUBLICADO" ? estilos.estadoPublicado : estilos.estado}>

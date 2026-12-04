@@ -30,6 +30,39 @@ export type CamposFormularioEvento = {
   visitaMax: string;
 };
 
+/** Igual que el backend: un evento que ya terminó no se guarda (si no, quedaba en revisión y el admin no podía abrirlo). */
+export const MENSAJE_EVENTO_TERMINADO =
+  "Ese horario ya pasó: el evento terminaría antes de publicarse. Elige una fecha y hora que todavía no hayan pasado.";
+
+/** `fin` en hora local («yyyy-MM-ddTHH:mm» o con zona). Una fecha que no se puede leer no cuenta como terminada. */
+export function eventoYaTermino(fin: string, ahora: Date): boolean {
+  const momento = new Date(fin).getTime();
+  return Number.isFinite(momento) && momento <= ahora.getTime();
+}
+
+/**
+ * El aviso «Evento por revisar» abre Moderación con `?evento=ID`. Dice en qué pestaña está ese evento y, si ya no está en
+ * revisión, por qué (antes la pantalla abría vacía y parecía un error). `null` si no se buscó ningún evento.
+ */
+export function ubicarEventoBuscado(
+  buscado: number | null,
+  pendientes: { id: number }[],
+  publicados: { id: number }[],
+  rechazados: { evento: { id: number } }[],
+): { pestana: "pendientes" | "publicados" | "rechazados"; destacar: boolean; aviso: string } | null {
+  if (!buscado) return null;
+  if (pendientes.some((e) => e.id === buscado)) return { pestana: "pendientes", destacar: true, aviso: "" };
+  if (publicados.some((e) => e.id === buscado))
+    return { pestana: "publicados", destacar: true, aviso: "Ese evento ya se revisó y está publicado." };
+  if (rechazados.some((r) => r.evento.id === buscado))
+    return { pestana: "rechazados", destacar: false, aviso: "Ese evento ya se revisó: fue rechazado o bajado." };
+  return {
+    pestana: "pendientes",
+    destacar: false,
+    aviso: "Ese evento ya no está en revisión: terminó antes de que alguien lo revisara o su autor lo canceló. No hace falta hacer nada.",
+  };
+}
+
 export function validarFormularioEvento(campos: CamposFormularioEvento): string | null {
   if (!campos.titulo.trim()) return "Escribe el título del evento.";
   if (campos.titulo.trim().length > 120) return "El título no puede superar 120 caracteres.";

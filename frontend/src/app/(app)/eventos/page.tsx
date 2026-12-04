@@ -57,6 +57,8 @@ import {
   presentacionEvento,
   validarFotoEvento,
   validarFormularioEvento,
+  MENSAJE_EVENTO_TERMINADO,
+  eventoYaTermino,
 } from "@/lib/reglasEventos";
 import { formatearFechaHora } from "@/lib/reglasFlyer";
 import {
@@ -212,7 +214,9 @@ function Eventos({ inicial }: { inicial: Pestana }) {
   /** HU34: un POST /api/eventos por fecha (origen FLYER). Cada uno pasa sus reglas y puede fallar o quedar en revisión solo. */
   async function guardarVarias() {
     for (const s of sesiones) {
-      const problema = validarFormularioEvento(camposDeSesion(campos, s));
+      const deSesion = camposDeSesion(campos, s);
+      const problema =
+        validarFormularioEvento(deSesion) ?? (eventoYaTermino(deSesion.fin, new Date()) ? MENSAJE_EVENTO_TERMINADO : null);
       if (problema) {
         setError(`${textoSesion(s)}: ${problema}`);
         return;
@@ -255,7 +259,8 @@ function Eventos({ inicial }: { inicial: Pestana }) {
   async function guardar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (guardando) return;
-    const problema = validarFormularioEvento(campos);
+    const problema =
+      validarFormularioEvento(campos) ?? (eventoYaTermino(campos.fin, new Date()) ? MENSAJE_EVENTO_TERMINADO : null);
     if (problema) {
       setError(problema);
       return;

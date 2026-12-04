@@ -19,6 +19,8 @@ import {
   formDataEvento,
   presentacionEvento,
   validarFormularioEvento,
+  eventoYaTermino,
+  ubicarEventoBuscado,
   validarFotoEvento,
 } from "./reglasEventos.ts";
 
@@ -210,4 +212,23 @@ test("HU33: el motivo de posible duplicado se reconoce como cualquier otro motiv
   assert.equal(esMotivoDuplicado("  Posible duplicado de «Concierto» (18/11/2026)."), true);
   assert.equal(esMotivoDuplicado("El lugar no figura en el catálogo."), false);
   assert.equal(esMotivoDuplicado(null), false);
+});
+
+test("un evento que ya terminó se detecta antes de enviarlo", () => {
+  const ahora = new Date("2026-12-03T17:30:00-04:00");
+  assert.equal(eventoYaTermino("2026-12-03T10:00:00-04:00", ahora), true);
+  assert.equal(eventoYaTermino("2026-12-03T17:30:00-04:00", ahora), true);
+  assert.equal(eventoYaTermino("2026-12-03T19:00:00-04:00", ahora), false);
+  assert.equal(eventoYaTermino("", ahora), false);
+});
+
+test("el aviso del admin abre el evento o explica por qué ya no está en revisión", () => {
+  const pendientes = [{ id: 1 }];
+  const publicados = [{ id: 2 }];
+  const rechazados = [{ evento: { id: 3 } }];
+  assert.equal(ubicarEventoBuscado(null, pendientes, publicados, rechazados), null);
+  assert.deepEqual(ubicarEventoBuscado(1, pendientes, publicados, rechazados), { pestana: "pendientes", destacar: true, aviso: "" });
+  assert.equal(ubicarEventoBuscado(2, pendientes, publicados, rechazados)?.pestana, "publicados");
+  assert.equal(ubicarEventoBuscado(3, pendientes, publicados, rechazados)?.pestana, "rechazados");
+  assert.match(ubicarEventoBuscado(19, pendientes, publicados, rechazados)?.aviso ?? "", /terminó antes de que alguien lo revisara/);
 });
