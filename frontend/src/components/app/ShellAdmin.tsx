@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Logo } from "@/components/auth/Iconos";
 import Notificaciones from "@/components/notificaciones/Notificaciones";
 import { iniciales } from "@/lib/iniciales";
+import { obtenerPerfil } from "@/lib/perfil";
+import { AVISO_PERFIL_ADMIN, RUTA_MI_CUENTA, debeCambiarContrasena } from "@/lib/reglasAdministradores";
 import { Sesion, cerrarSesion } from "@/services/authService";
 import { IconoAjustes, IconoCalendario, IconoInicio, IconoSalir } from "./Iconos";
 import estilos from "./ShellAdmin.module.css";
@@ -37,6 +39,26 @@ export default function ShellAdmin({ sesion, children }: { sesion: Sesion; child
   useEffect(() => {
     if (fueraDeAdmin) router.replace("/admin/inicio");
   }, [fueraDeAdmin, router]);
+
+  // Con una contraseña temporal (la puso otro admin), el panel lleva a «Mi cuenta» hasta que la persona cree la suya.
+  const [contrasenaTemporal, setContrasenaTemporal] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    let activo = true;
+    const consultar = () =>
+      obtenerPerfil()
+        .then((p) => activo && setContrasenaTemporal(p.contrasenaTemporal === true))
+        .catch(() => undefined);
+    void consultar();
+    window.addEventListener(AVISO_PERFIL_ADMIN, consultar);
+    return () => {
+      activo = false;
+      window.removeEventListener(AVISO_PERFIL_ADMIN, consultar);
+    };
+  }, []);
+  const irAMiCuenta = !fueraDeAdmin && debeCambiarContrasena(contrasenaTemporal, pathname);
+  useEffect(() => {
+    if (irAMiCuenta) router.replace(RUTA_MI_CUENTA);
+  }, [irAMiCuenta, router]);
 
   function salir() {
     cerrarSesion();
@@ -77,13 +99,20 @@ export default function ShellAdmin({ sesion, children }: { sesion: Sesion; child
             <span>Notificaciones</span>
           </div>
           <div className={estilos.usuario}>
-            <span className={estilos.avatar} aria-hidden="true">
-              {iniciales(sesion.usuario.nombre)}
-            </span>
-            <span className={estilos.usuarioTexto}>
-              <strong>{sesion.usuario.nombre}</strong>
-              <small>Administrador</small>
-            </span>
+            <Link
+              href={RUTA_MI_CUENTA}
+              className={estilos.miCuenta}
+              aria-current={pathname === RUTA_MI_CUENTA ? "page" : undefined}
+              title="Mi cuenta"
+            >
+              <span className={estilos.avatar} aria-hidden="true">
+                {iniciales(sesion.usuario.nombre)}
+              </span>
+              <span className={estilos.usuarioTexto}>
+                <strong>{sesion.usuario.nombre}</strong>
+                <small>Mi cuenta</small>
+              </span>
+            </Link>
             <button type="button" className={estilos.salir} onClick={salir} aria-label="Cerrar sesión" title="Cerrar sesión">
               <IconoSalir tamano={18} />
             </button>
@@ -104,6 +133,9 @@ export default function ShellAdmin({ sesion, children }: { sesion: Sesion; child
         </Link>
         <div className={estilos.acciones}>
           {!escritorio && <Notificaciones recarga={0} admin />}
+          <Link href={RUTA_MI_CUENTA} className={estilos.avatarMovil} aria-label="Mi cuenta" title="Mi cuenta">
+            {iniciales(sesion.usuario.nombre)}
+          </Link>
           <button type="button" className={estilos.salirMovil} onClick={salir} aria-label="Cerrar sesión">
             <IconoSalir tamano={18} />
           </button>
@@ -111,7 +143,7 @@ export default function ShellAdmin({ sesion, children }: { sesion: Sesion; child
       </header>
 
       <div className={estilos.contenido} aria-busy={fueraDeAdmin || undefined}>
-        {fueraDeAdmin ? null : children}
+        {fueraDeAdmin || irAMiCuenta ? null : children}
       </div>
 
       <nav className={estilos.navInferior} aria-label="Administración">
