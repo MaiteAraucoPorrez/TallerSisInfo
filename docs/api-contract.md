@@ -1281,6 +1281,8 @@ Errores `400`: `VALIDACION` (vacío, los dos campos, más de 8 MB), `ARCHIVO_NO_
 
 ## 7i-bis. Evitar eventos duplicados (HU33)
 
+**Evento que ya terminó (Maite 2026-12-03):** `POST /api/eventos` y `PUT /api/eventos/{id}` responden `400 VALIDACION` («Ese horario ya pasó: el evento terminaría antes de publicarse. Elige una fecha y hora que todavía no hayan pasado.») si `fin` ya pasó, también para el admin. Antes se guardaba `PENDIENTE` y le llegaba el aviso al admin, pero la lista de pendientes solo muestra los que no terminaron, así que «Revisar» no abría nada. Un evento que ya empezó pero sigue (fin futuro) se guarda `PENDIENTE`, como antes.
+
 `POST /api/eventos` y `PUT /api/eventos/{id}` comparan el evento con los que ya están **PUBLICADOS o PENDIENTES**. Se ignoran los RECHAZADOS y CANCELADOS. Al editar, el evento no se compara consigo mismo. Las sesiones de un mismo afiche en días distintos (HU34) no son duplicados entre sí.
 
 Se considera **posible duplicado** cuando coinciden las tres cosas a la vez:

@@ -47,6 +47,8 @@ public sealed class EventoService
             throw new ReglaNegocioException("VALIDACION", "Selecciona un lugar o escribe dónde será el evento.");
 
         var ahora = _reloj.GetUtcNow();
+        if (ReglasEvento.YaTermino(request.Fin!.Value, ahora))
+            throw new ReglaNegocioException("VALIDACION", ReglasEvento.MensajeEventoTerminado);
         var duplicado = await BuscarDuplicadoAsync(
             titulo, request.LugarId, nombreLugar, request.Inicio!.Value, request.Fin!.Value, null, usuarioId, ct);
         if (duplicado is not null && duplicado.CreadorId == usuarioId)
@@ -140,6 +142,8 @@ public sealed class EventoService
 
         var (titulo, descripcion, lugarTexto, asistencia, error) = NormalizarYValidar(request);
         if (error is not null) throw new ReglaNegocioException("VALIDACION", error);
+        if (ReglasEvento.YaTermino(request.Fin!.Value, ahora))
+            throw new ReglaNegocioException("VALIDACION", ReglasEvento.MensajeEventoTerminado);
         var (tipoMime, errorImagen) = ValidarImagen(imagen);
         if (errorImagen is not null) throw new ReglaNegocioException("VALIDACION", errorImagen);
         if (request.QuitarFoto && imagen is not null)

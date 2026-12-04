@@ -190,6 +190,49 @@ public sealed class EventoServiceTests
         return (new EventoService(repo, new RelojFijo(Ahora)), repo);
     }
 
+    // Ahora = 17/11, 12:00 en Bolivia. Un evento de 07:00 a 10:00 de ese día ya terminó.
+    private static readonly DateTimeOffset InicioPasado = new(2026, 11, 17, 7, 0, 0, TimeSpan.FromHours(-4));
+    private static readonly DateTimeOffset FinPasado = new(2026, 11, 17, 10, 0, 0, TimeSpan.FromHours(-4));
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Un_evento_que_ya_termino_no_se_guarda_ni_le_llega_al_admin(bool esAdmin)
+    {
+        var (servicio, repo) = CrearServicio();
+
+        var ex = await Assert.ThrowsAsync<ReglaNegocioException>(() =>
+            servicio.CrearAsync(esAdmin ? Admin : Usuario, esAdmin, Solicitud(inicio: InicioPasado, fin: FinPasado), null));
+
+        Assert.Equal("VALIDACION", ex.Codigo);
+        Assert.Equal(ReglasEvento.MensajeEventoTerminado, ex.Message);
+        Assert.Empty(repo.Eventos);
+    }
+
+    [Fact]
+    public async Task Un_evento_que_ya_empezo_pero_sigue_va_a_revision()
+    {
+        var (servicio, _) = CrearServicio();
+
+        var creado = await servicio.CrearAsync(Usuario, false,
+            Solicitud(inicio: InicioPasado, fin: new DateTimeOffset(2026, 11, 17, 15, 0, 0, TimeSpan.FromHours(-4))), null);
+
+        Assert.Equal(Evento.EstadoPendiente, creado.Estado);
+    }
+
+    [Fact]
+    public async Task No_se_puede_editar_un_evento_para_que_termine_en_el_pasado()
+    {
+        var (servicio, _) = CrearServicio();
+        var creado = await servicio.CrearAsync(Usuario, false,
+            Solicitud(inicio: Ahora.AddDays(1), fin: Ahora.AddDays(1).AddHours(1)), null);
+
+        var ex = await Assert.ThrowsAsync<ReglaNegocioException>(() =>
+            servicio.ActualizarAsync(creado.Id, Usuario, Solicitud(inicio: InicioPasado, fin: FinPasado), null));
+
+        Assert.Equal(ReglasEvento.MensajeEventoTerminado, ex.Message);
+    }
+
     [Fact]
     public async Task Evento_valido_se_publica_y_guarda_solo_el_id_del_lugar()
     {
