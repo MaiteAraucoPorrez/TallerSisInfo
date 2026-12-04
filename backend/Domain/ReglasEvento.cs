@@ -20,6 +20,15 @@ public static class ReglasEvento
     public const string MensajeHorarioPendiente = "El horario está fuera del horario del campus (07:15 a 21:00) y requiere revisión.";
     public const string MensajeLimiteDiario = "Ya alcanzaste el máximo de 3 eventos creados por día.";
     public const string MensajeInicioPasado = "No se puede editar ni cancelar un evento que ya empezó.";
+
+    /// <summary>
+    /// Un evento que ya terminó no se guarda: antes quedaba «en revisión» y le llegaba el aviso al admin, pero la lista de
+    /// pendientes solo muestra los que no terminaron, así que «Revisar» no abría nada.
+    /// </summary>
+    public const string MensajeEventoTerminado =
+        "Ese horario ya pasó: el evento terminaría antes de publicarse. Elige una fecha y hora que todavía no hayan pasado.";
+
+    public static bool YaTermino(DateTimeOffset fin, DateTimeOffset ahora) => fin <= ahora;
     public const string MensajeEventoNoPendiente = "El evento ya fue revisado.";
     public const string MensajeFotoNuevaYQuitar = "No puedes subir una foto nueva y quitar la actual a la vez.";
     public const string MensajeOrigenInvalido = "El origen del evento no es válido.";
