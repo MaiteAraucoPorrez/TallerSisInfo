@@ -74,7 +74,8 @@ export function rutaNotificacion(n: AvisoConDestino): string | null {
     case "REPORTE_NUEVO":
       return "/admin?pestana=reportes";
     case "EVENTO_POR_REVISAR":
-      return "/admin/eventos";
+      // Abre ese evento en Moderación (si ya no está en revisión, la pantalla lo explica).
+      return n.eventoId ? `/admin/eventos?evento=${n.eventoId}` : "/admin/eventos";
     case "ALERTA_USUARIO_SOSPECHOSO":
     case "ALERTA_REPORTES_ACUMULADOS":
       return n.usuarioObjetivoId ? `/admin?pestana=usuarios&usuario=${n.usuarioObjetivoId}` : "/admin?pestana=alertas";

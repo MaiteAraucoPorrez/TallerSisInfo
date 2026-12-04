@@ -7,6 +7,7 @@ test("los avisos del admin tienen su presentación y llevan a donde se resuelven
   assert.equal(presentacionNotificacion("EVENTO_POR_REVISAR").icono, "calendario");
   assert.equal(rutaNotificacion({ tipo: "REPORTE_NUEVO", reporteId: 4 }), "/admin?pestana=reportes");
   assert.equal(rutaNotificacion({ tipo: "EVENTO_POR_REVISAR" }), "/admin/eventos");
+  assert.equal(rutaNotificacion({ tipo: "EVENTO_POR_REVISAR", eventoId: 19 }), "/admin/eventos?evento=19");
 });
 
 test("los avisos del estudiante conservan su destino", () => {
