@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ESTADOS_ANIMO, EstadoAnimo } from "@/lib/maqueta";
 import { Puente, duracionMin, esDespuesDeClases, hhmm, listarPuentes } from "@/lib/puentes";
-import { RespuestaRecomendacion, pedirRecomendaciones } from "@/lib/recomendaciones";
+import { EnTuPuente, RespuestaRecomendacion, cuantosEnTuPuente, pedirEnTuPuente, pedirRecomendaciones } from "@/lib/recomendaciones";
 import { useSesion } from "@/lib/useSesion";
 import fotoGradas from "@/components/onboarding/fotos/estudiantes.webp";
 import FondoVivo from "./FondoVivo";
@@ -16,6 +16,7 @@ import { Selector } from "./Selectores";
 import estilos from "./Recomendaciones.module.css";
 import ChatRecomendaciones from "./ChatRecomendaciones";
 import SelectorAnimo from "./SelectorAnimo";
+import TambienEnTuPuente from "./TambienEnTuPuente";
 import TarjetaRecomendacion from "./TarjetaRecomendacion";
 
 const ICONO_ESTADO = {
@@ -56,6 +57,8 @@ export default function Recomendaciones({ estadoInicial, minutosLibres, puenteIn
   const [error, setError] = useState("");
   const [intento, setIntento] = useState(0);
   const pedido = useRef<string | null>(null);
+  // Eventos y grupos de hoy en el puente elegido (sin IA). Se guarda con su puente para no mostrar los de otro.
+  const [enTuPuente, setEnTuPuente] = useState<{ puenteId: number; datos: EnTuPuente | null } | null>(null);
 
   useEffect(() => {
     if (!sesion) return;
@@ -69,6 +72,20 @@ export default function Recomendaciones({ estadoInicial, minutosLibres, puenteIn
 
   const puente = useMemo(() => puentes?.find((p) => p.id === puenteId), [puentes, puenteId]);
   const minutos = minutosLibres ?? (puente ? duracionMin(puente) : undefined);
+  const puenteActual = puente?.id;
+  const extras = enTuPuente && enTuPuente.puenteId === puenteActual ? enTuPuente.datos : null;
+
+  useEffect(() => {
+    if (!puenteActual) return;
+    let activo = true;
+    pedirEnTuPuente(puenteActual)
+      .then((datos) => activo && setEnTuPuente({ puenteId: puenteActual, datos }))
+      // Es un complemento: si falla, «Para ti» sigue con los lugares de siempre.
+      .catch(() => activo && setEnTuPuente({ puenteId: puenteActual, datos: null }));
+    return () => {
+      activo = false;
+    };
+  }, [puenteActual]);
 
   useEffect(() => {
     if (!estado || !puente) return;
@@ -170,7 +187,7 @@ export default function Recomendaciones({ estadoInicial, minutosLibres, puenteIn
                 exit={reducir ? undefined : { opacity: 0, y: -8, filter: "blur(4px)" }}
                 transition={{ duration: 0.25, ease: SALIDA }}
               >
-                {modo === "animo" ? <SelectorAnimo onElegir={setEstado} /> : <ChatRecomendaciones puente={puente} />}
+                {modo === "animo" ? <SelectorAnimo onElegir={setEstado} /> : <ChatRecomendaciones puente={puente} enTuPuente={extras} />}
               </motion.div>
             </AnimatePresence>
           </Pieza>
@@ -253,7 +270,11 @@ export default function Recomendaciones({ estadoInicial, minutosLibres, puenteIn
           <span className={estilos.sinResultadosIcono} aria-hidden="true">
             <IconoDestello tamano={26} />
           </span>
-          <p>{respuesta.mensaje}</p>
+          <p>
+            {cuantosEnTuPuente(extras) > 0
+              ? "Ningún lugar del campus encaja con tu ánimo, pero hoy en tu puente hay eventos o grupos: míralos abajo."
+              : respuesta.mensaje}
+          </p>
           <button type="button" className={estilos.volverAnimo} onClick={() => setEstado(null)}>
             Probar con otro ánimo
           </button>
@@ -290,6 +311,8 @@ export default function Recomendaciones({ estadoInicial, minutosLibres, puenteIn
           </p>
         </>
       )}
+
+      {respuesta && respuesta.estado !== "SIN_ZONA" && <TambienEnTuPuente datos={extras} />}
     </Entrada>
   );
 }
