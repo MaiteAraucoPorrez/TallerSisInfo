@@ -477,7 +477,7 @@ function Perfil() {
             )}
 
             {pestana === "seguridad" && perfil?.usaContrasena === false && (
-              // Los estudiantes entran solo con Google: no hay contraseña de BREAKU que cambiar ni recuperar.
+              // Cuenta solo-Google: no hay contraseña de BREAKU que cambiar ni recuperar.
               <section className={estilos.formulario}>
                 <h2 className={estilos.seccion}>Seguridad</h2>
                 {avisoCuentaVisible}

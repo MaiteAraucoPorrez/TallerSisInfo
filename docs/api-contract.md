@@ -211,7 +211,7 @@ despliegue) en «Orígenes de JavaScript autorizados». El Client ID va en `GOOG
 ### Registro con correo y verificación (HU31)
 
 Requieren JWT: **no**. Estado: ✅ Definido. Los tres comparten con el login el límite de **30 intentos por minuto por IP** (→ **429**
-`ProblemDetails`). Los errores de estos tres endpoints son `ProblemDetails` (`application/problem+json`): el frontend muestra
+`{ "codigo": "DEMASIADAS_SOLICITUDES", "mensaje" }`). Los demás errores de estos tres endpoints son `ProblemDetails` (`application/problem+json`): el frontend muestra
 `detail` y decide por `codigo`.
 
 **Flujo:** el estudiante se registra → la cuenta se crea con `correo_verificado = 0` y llega un correo con el enlace

@@ -1,4 +1,5 @@
 import { API_URL } from "@/lib/config";
+import { MENSAJE_VERIFICA_TU_CORREO } from "@/lib/reglasRegistro";
 import { mensajeDeLoginBloqueado } from "@/lib/reglasUsuarios";
 
 export type Rol = "ESTUDIANTE" | "ADMIN";
@@ -95,6 +96,9 @@ export function cerrarSesion() {
 
 export class ErrorAuth extends Error {}
 
+/** HU31: la contraseña es correcta pero el correo no está verificado (403 CORREO_SIN_VERIFICAR). */
+export class ErrorCorreoSinVerificar extends ErrorAuth {}
+
 // HU28: si el servidor corta la sesión por una sanción, el motivo se guarda aquí para mostrarlo una sola vez en el login.
 const CLAVE_AVISO_LOGIN = "breaku.aviso_login";
 
@@ -178,6 +182,9 @@ async function autenticar(ruta: "login" | "google", cuerpo: object, rolRequerido
     throw new ErrorAuth("Correo o contraseña incorrectos");
   }
   const datos = await res.json().catch(() => null);
+  if (res.status === 403 && datos?.codigo === "CORREO_SIN_VERIFICAR") {
+    throw new ErrorCorreoSinVerificar(MENSAJE_VERIFICA_TU_CORREO);
+  }
   // HU28: cuenta suspendida o dada de baja (403): el backend manda el motivo y la fecha de fin ya redactados.
   const bloqueada = mensajeDeLoginBloqueado(res.status, datos);
   if (bloqueada) throw new ErrorAuth(bloqueada);
