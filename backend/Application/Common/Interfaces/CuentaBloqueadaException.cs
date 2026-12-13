@@ -9,3 +9,10 @@ public sealed class CuentaBloqueadaException : Exception
 
     public CuentaBloqueadaException(ReglasSancion.BloqueoCuenta bloqueo) : base(ReglasSancion.MensajeBloqueo(bloqueo)) => Bloqueo = bloqueo;
 }
+
+
+/// <summary>HU31: la contraseña es correcta pero el correo todavía no se verificó (el login responde 403).</summary>
+public sealed class CorreoSinVerificarException : Exception
+{
+    public CorreoSinVerificarException() : base(Breaku.Domain.Rules.ReglasRegistro.MensajeVerificaParaEntrar) { }
+}

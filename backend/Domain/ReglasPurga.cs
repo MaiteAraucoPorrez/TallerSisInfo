@@ -31,6 +31,8 @@ public static class ReglasPurga
         Puentes,
         Horarios,
         HistorialCambio,
+        /// <summary>HU31: sus enlaces de verificación del correo; la baja conserva la fila de <c>usuario</c>.</summary>
+        VerificacionesCorreo,
         /// <summary>Solo en la eliminación de cuenta: las notificaciones que apuntaban a ellas ya se borraron.</summary>
         Sanciones,
         /// <summary>La baja anonimiza la fila de <c>usuario</c>; la eliminación de cuenta la borra.</summary>

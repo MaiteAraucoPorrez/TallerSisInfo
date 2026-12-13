@@ -131,6 +131,9 @@ public sealed class PurgaRepository : IPurgaRepository
     public Task EliminarSancionesAsync(int usuarioId, CancellationToken ct = default)
         => _db.Database.ExecuteSqlAsync($"DELETE FROM sancion WHERE usuario_id = {usuarioId}", ct);
 
+    public Task EliminarVerificacionesCorreoAsync(int usuarioId, CancellationToken ct = default)
+        => _db.Database.ExecuteSqlAsync($"DELETE FROM verificacion_correo WHERE usuario_id = {usuarioId}", ct);
+
     public Task AnonimizarUsuarioAsync(int usuarioId, string hashInutilizable, DateTime ahoraUtc, CancellationToken ct = default)
         // Se conservan correo, google_sub, rol y created_at. ck_usuario_credencial exige password_hash o google_sub:
         // el hash inutilizable cubre las cuentas que solo entraban con contraseña.

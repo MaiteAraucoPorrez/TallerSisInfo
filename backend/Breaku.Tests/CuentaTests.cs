@@ -148,42 +148,40 @@ public class CuentaTests
         return (new PerfilService(repo, new HasherFalso()), repo);
     }
 
-    // ---------- los estudiantes entran solo con Google
+    // ---------- contraseña en el perfil (HU31: el estudiante que se registró con contraseña la cambia)
 
     [Theory]
-    [InlineData("ADMIN", false, true)]
     [InlineData("ADMIN", true, true)]
-    [InlineData("ESTUDIANTE", false, false)]
+    [InlineData("ADMIN", false, true)]
     [InlineData("ESTUDIANTE", true, true)]
-    public void Solo_el_admin_entra_con_contrasena_salvo_en_desarrollo(string rol, bool estudiantesConContrasena, bool esperado)
-        => Assert.Equal(esperado, UsaContrasena(rol, estudiantesConContrasena));
+    [InlineData("ESTUDIANTE", false, false)]
+    public void La_contrasena_en_el_perfil_es_del_admin_o_de_quien_ya_la_tiene(string rol, bool tieneContrasena, bool esperado)
+        => Assert.Equal(esperado, ContrasenaEnPerfil(rol, tieneContrasena));
 
     [Fact]
-    public void Por_defecto_los_estudiantes_no_usan_contrasena()
-        => Assert.False(new OpcionesCuenta().EstudiantesConContrasena);
-
-    [Theory]
-    [InlineData("ADMIN", true)]
-    [InlineData("ESTUDIANTE", false)]
-    public void Solo_el_admin_tiene_contrasena_en_el_perfil_en_cualquier_entorno(string rol, bool esperado)
-        => Assert.Equal(esperado, ContrasenaEnPerfil(rol));
-
-    [Fact]
-    public async Task Un_estudiante_no_puede_crear_ni_cambiar_contrasena()
+    public async Task Un_estudiante_solo_google_no_puede_crear_contrasena()
     {
-        var (conContrasena, repo) = Armar(googleSub: "g-mateo", rol: "ESTUDIANTE");
         var (soloGoogle, repoGoogle) = Armar(hash: null, googleSub: "g-mateo", rol: "ESTUDIANTE");
 
         var ex = await Assert.ThrowsAsync<ReglaNegocioException>(
-            () => conContrasena.CambiarContrasenaAsync(7, new CambiarContrasenaRequest("Breaku-Dev-2026!", "nueva2026", "nueva2026")));
-        var ex2 = await Assert.ThrowsAsync<ReglaNegocioException>(
             () => soloGoogle.CambiarContrasenaAsync(7, new CambiarContrasenaRequest(null, "nueva2026", "nueva2026")));
 
         Assert.Equal("SOLO_GOOGLE", ex.Codigo);
-        Assert.Equal(MensajeEstudianteSoloGoogle, ex2.Message);
-        Assert.Equal("h:Breaku-Dev-2026!", repo.Usuario!.PasswordHash);
+        Assert.Equal(MensajeEstudianteSoloGoogle, ex.Message);
         Assert.Null(repoGoogle.Usuario!.PasswordHash);
-        Assert.Empty(repo.Historial);
+        Assert.Empty(repoGoogle.Historial);
+    }
+
+    [Fact]
+    public async Task Un_estudiante_registrado_con_contrasena_la_cambia_pidiendo_la_actual()
+    {
+        var (estudiante, repo) = Armar(rol: "ESTUDIANTE");
+
+        await Assert.ThrowsAsync<ReglaNegocioException>(
+            () => estudiante.CambiarContrasenaAsync(7, new CambiarContrasenaRequest("otra-contrasena1", "nueva2026", "nueva2026")));
+        await estudiante.CambiarContrasenaAsync(7, new CambiarContrasenaRequest("Breaku-Dev-2026!", "nueva2026", "nueva2026"));
+
+        Assert.Equal("h:nueva2026", repo.Usuario!.PasswordHash);
     }
 
     [Fact]
@@ -197,12 +195,14 @@ public class CuentaTests
     }
 
     [Fact]
-    public async Task El_perfil_del_estudiante_nunca_muestra_la_contrasena()
+    public async Task El_perfil_solo_muestra_la_contrasena_a_quien_la_tiene_o_es_admin()
     {
-        var (estudiante, _) = Armar(googleSub: "g-mateo", rol: "ESTUDIANTE");
+        var (soloGoogle, _) = Armar(hash: null, googleSub: "g-mateo", rol: "ESTUDIANTE");
+        var (conContrasena, _) = Armar(rol: "ESTUDIANTE");
         var (admin, _) = Armar();
 
-        Assert.False((await estudiante.ObtenerAsync(7)).UsaContrasena);
+        Assert.False((await soloGoogle.ObtenerAsync(7)).UsaContrasena);
+        Assert.True((await conContrasena.ObtenerAsync(7)).UsaContrasena);
         Assert.True((await admin.ObtenerAsync(7)).UsaContrasena);
     }
 

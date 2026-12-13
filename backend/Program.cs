@@ -131,10 +131,8 @@ builder.Services.AddSwaggerDocumentation();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddSingleton<ICanalEnVivo, CanalSignalR>();
-// Los estudiantes entran solo con Google. En desarrollo también con contraseña (los de prueba no son cuentas de Google);
-// LOGIN_ESTUDIANTES_CON_CONTRASENA=true|false lo fuerza en cualquier entorno.
-builder.Services.AddSingleton(new Breaku.Application.Common.Interfaces.OpcionesCuenta(
-    builder.Configuration.GetValue<bool?>("LOGIN_ESTUDIANTES_CON_CONTRASENA") ?? builder.Environment.IsDevelopment()));
+// HU31: el enlace del correo de verificación abre el primer origen de FRONTEND_ORIGIN (ya validado arriba).
+builder.Services.AddSingleton(new Breaku.Application.Auth.OpcionesVerificacion(frontendOrigins[0]));
 
 var app = builder.Build();
 

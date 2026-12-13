@@ -997,7 +997,8 @@ public class LectorEventoTests
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         {
-            ["DB_HOST"] = "localhost", ["DB_PORT"] = "3306", ["DB_NAME"] = "x", ["DB_USER"] = "x", ["DB_PASSWORD"] = "x"
+            ["DB_HOST"] = "localhost", ["DB_PORT"] = "3306", ["DB_NAME"] = "x", ["DB_USER"] = "x", ["DB_PASSWORD"] = "x",
+            ["BREVO_API_KEY"] = "x", ["EMAIL_FROM"] = "x@x.test", ["EMAIL_FROM_NAME"] = "x"
         }).Build();
         var servicios = new ServiceCollection();
         Breaku.Infrastructure.DependencyInjection.AddInfrastructure(servicios, config);

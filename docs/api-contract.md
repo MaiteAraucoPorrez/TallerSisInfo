@@ -12,7 +12,7 @@ Parte del issue #139 (ítem "Contrato de endpoints").
 > | Ruta de horarios | `/api/horarios` | `/api/horario` |
 > | Login: cuerpo | `correo` | `email` |
 > | Login: respuesta | `{ token, usuario: { id, nombre, correo, rol } }` | `{ token, userId, nombre, email }` |
-> | Registro | Sin endpoint en el sprint 1 | Solo con Google (`POST /api/auth/google` crea la cuenta). `POST /api/auth/register` existió y se quitó el 2026-11-29 |
+> | Registro | Sin endpoint en el sprint 1 | Con Google (`POST /api/auth/google`) o con correo y contraseña verificados por correo (HU31: `POST /api/auth/registro`, ver abajo). El `POST /api/auth/register` anterior se quitó el 2026-11-29 |
 > | Formato de errores | `ProblemDetails` con `detail` | Auth: `{ "message" }`. Horarios: `{ "codigo", "mensaje" }` |
 > | Mensaje de login incorrecto (401) | «Correo o contraseña incorrectos» | «Credenciales inválidas.» (el frontend muestra el texto de #9 por su cuenta) |
 > | Login con campos vacíos | 400 «Por favor, complete todos los campos» | ✅ Ahora igual en el frontend y en `POST /api/auth/login` (HU1) |
@@ -158,6 +158,7 @@ Orden de validación: campos vacíos → dominio → credenciales (🟡 Propuest
 | 401 | Contraseña incorrecta | `Correo o contraseña incorrectos` | ✅ Definido (texto y caso); código 🟡 Propuesta |
 | 401 | Correo no registrado | `Correo o contraseña incorrectos` (mismo mensaje) | ✅ Definido (mismo mensaje de #9 criterio 3; decisión de Ariana, base, según OWASP Authentication Cheat Sheet: no revelar qué correos existen) |
 | 401 | Usuario con `activo = 0` (el login exige `activo = 1`) | `Correo o contraseña incorrectos` (mismo mensaje) | ✅ Definido (decisión de Ariana, base; borrado lógico con `activo`) |
+| 403 | Contraseña correcta pero `correo_verificado = 0` (HU31) | `Verifica tu correo para entrar`, con `codigo: "CORREO_SIN_VERIFICAR"` (`ProblemDetails`) | ✅ Definido. Solo lo ve quien conoce la contraseña. El frontend ofrece «Reenviar correo» (`POST /api/auth/reenviar-verificacion`) |
 
 ### `POST /api/auth/google`
 
@@ -182,22 +183,21 @@ vencimiento; no hace falta client secret) y decide (`Domain/ReglasCuenta.Decidir
 | Cuenta desactivada, o el correo ya enlazado a otra cuenta de Google | **400** |
 | Token inválido, vencido o de otra app | **401** «No pudimos verificar tu cuenta de Google. Inténtalo de nuevo.» |
 
-**Registro solo con Google (desde el 2026-11-29):** ya no existe `POST /api/auth/register`; las cuentas nuevas se crean
-entrando con Google, que verifica que el correo @ucb.edu.bo es de la persona (BREAKU no envía correos).
+**Registro (HU31):** además de Google, un estudiante crea su cuenta con su correo `@ucb.edu.bo` y una contraseña
+(`POST /api/auth/registro`). La cuenta nace con `correo_verificado = 0` y no entra hasta abrir el enlace que llega a su
+correo (sección «Registro con correo y verificación»). Las cuentas de Google y las de `ADMIN` cuentan como verificadas.
+Con Google no hace falta nada de esto: Google ya verificó el correo.
 
-**Los estudiantes entran solo con Google (desde el 2026-12-01):** BREAKU no guarda ni recupera contraseñas de estudiantes;
-la recuperación es la de Google, como en las apps que usan la cuenta de la organización. Por eso no hay «¿Olvidaste tu
-contraseña?». La contraseña queda para el `ADMIN`. `POST /api/auth/login` con un estudiante responde **401**
-«Credenciales inválidas.» (el mismo mensaje de siempre, para no revelar qué cuentas existen) y
-`PUT /api/perfil/contrasena` responde **400** `SOLO_GOOGLE`.
+**Quién entra con contraseña (desde HU31):** quien tiene contraseña (`password_hash`) y el correo verificado. Antes (desde el
+2026-12-01) solo valía para el `ADMIN`; ya no hay distinción de entorno y se quitó `LOGIN_ESTUDIANTES_CON_CONTRASENA`.
+Una cuenta solo-Google no tiene contraseña de BREAKU: `POST /api/auth/login` responde **401** «Credenciales inválidas.»
+(el mismo mensaje de siempre, para no revelar qué cuentas existen). `PUT /api/perfil/contrasena` está permitido para quien
+tiene contraseña y responde **400** `SOLO_GOOGLE` a un estudiante solo-Google (no la puede crear).
 
-En **desarrollo** (`ASPNETCORE_ENVIRONMENT=Development`) los estudiantes sí entran con contraseña, porque los de prueba
-(`dev.estudiante@…`) no son cuentas reales de Google. `LOGIN_ESTUDIANTES_CON_CONTRASENA=true|false` lo fuerza en cualquier
-entorno; en Render no se pone (queda apagado).
-
-**Cuentas registradas con contraseña antes de ese cambio:** pueden tener `correo_verificado = 0`; su token lleva el claim
-`correo_sin_verificar: "true"`. Si el dueño real del correo entra con Google, la contraseña se descarta y esas sesiones
-dejan de valer (ver la fila de arriba).
+**Cuentas registradas con contraseña antes de HU31:** pueden tener `correo_verificado = 0`; ahora el login les responde 403 y
+se verifican con el reenvío. Si el dueño real del correo entra con Google, se enlaza, el correo queda verificado y **la
+contraseña se descarta** (pudo crearla otra persona con un correo ajeno); las sesiones abiertas antes con esa cuenta (claim
+`correo_sin_verificar: "true"`) dejan de valer.
 
 La respuesta 200 es la misma del login. Login y Google comparten un límite de **30 intentos por minuto por IP** (alto
 porque en el campus muchos salen por la misma IP) → **429**.
@@ -207,6 +207,69 @@ configurar la pantalla de consentimiento (Externo; mientras está en «Testing»
 agreguen, hasta 100) y crear un **ID de cliente de OAuth → Aplicación web** con `http://localhost:3000` (y la URL del
 despliegue) en «Orígenes de JavaScript autorizados». El Client ID va en `GOOGLE_CLIENT_ID` (backend) y en
 `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (frontend).
+
+### Registro con correo y verificación (HU31)
+
+Requieren JWT: **no**. Estado: ✅ Definido. Los tres comparten con el login el límite de **30 intentos por minuto por IP** (→ **429**
+`ProblemDetails`). Los errores de estos tres endpoints son `ProblemDetails` (`application/problem+json`): el frontend muestra
+`detail` y decide por `codigo`.
+
+**Flujo:** el estudiante se registra → la cuenta se crea con `correo_verificado = 0` y llega un correo con el enlace
+`{FRONTEND_ORIGIN}/verificar-correo?token=<token>` (se usa el primer origen de `FRONTEND_ORIGIN`) → la página del frontend
+llama a `POST /api/auth/verificar-correo` → el correo queda verificado y ya puede iniciar sesión.
+
+**El token:** 32 bytes aleatorios criptográficos (base64url). En la BD (`verificacion_correo`) solo se guarda su hash SHA-256;
+vence a las **24 h** y se usa **una sola vez**. Reenviar deja vencidos los anteriores. La contraseña se guarda con BCrypt.
+
+**El correo** sale por la API HTTP de Brevo (no SMTP: Render gratis lo bloquea). Claves obligatorias y sin valor por
+defecto: `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_FROM_NAME`. Si falta alguna, el backend no arranca.
+
+#### `POST /api/auth/registro`
+
+```json
+{ "nombre": "Ana Pérez", "correo": "ana@ucb.edu.bo", "contrasena": "breaku2026", "confirmacion": "breaku2026" }
+```
+
+La contraseña tiene al menos 8 caracteres, una letra y un número, no empieza ni termina con espacios y cabe en 72 bytes
+(la misma regla que `PUT /api/perfil/contrasena`).
+
+| Código | Caso | `detail` / `codigo` |
+|---|---|---|
+| **201** | Cuenta creada (o correo sin verificar que se vuelve a registrar: se reemplazan nombre y contraseña) y correo enviado | Cuerpo `{ "correo", "mensaje": "Revisa tu correo (y la carpeta de spam)" }` |
+| 400 | Falta el nombre, correo que no es `@ucb.edu.bo`, contraseña que no cumple o no coincide con `confirmacion` | `VALIDACION`. Correo: «Usa tu correo institucional @ucb.edu.bo» |
+| 409 | Ya hay una cuenta verificada con ese correo | `CUENTA_EXISTENTE`: «Ya existe una cuenta con este correo. Inicia sesión» |
+| 409 | La cuenta tiene baja, suspensión o está desactivada | `NO_DISPONIBLE`: «No pudimos crear la cuenta con este correo.» (no dice el motivo) |
+| 429 | Volvió a registrar un correo sin verificar y ya pidió demasiados correos | `DEMASIADOS_ENVIOS`, con `esperaSegundos` y el header `Retry-After` |
+| 503 | El proveedor de correo no respondió | `CORREO_NO_ENVIADO`. La cuenta queda creada: puede pedir el reenvío |
+
+#### `POST /api/auth/verificar-correo`
+
+```json
+{ "token": "<el token del enlace>" }
+```
+
+Es **POST** y no GET a propósito: los antivirus y los clientes de correo abren los enlaces por su cuenta y gastarían el único
+uso del token antes que la persona. La página del frontend `/verificar-correo` lee `token` de la URL y llama a este endpoint.
+
+| Código | Caso | `detail` / `codigo` |
+|---|---|---|
+| **200** | Correo verificado | `{ "mensaje": "Cuenta verificada, ya puedes iniciar sesión" }` |
+| 400 | Token inexistente, vencido, ya usado, o de una cuenta bloqueada (no se distingue cuál) | `ENLACE_INVALIDO`: «Enlace inválido o vencido» |
+
+#### `POST /api/auth/reenviar-verificacion`
+
+```json
+{ "correo": "ana@ucb.edu.bo" }
+```
+
+Manda un enlace nuevo y deja vencidos los anteriores. Límite por cuenta: **1 por minuto y 5 por hora** (el registro cuenta como el primero).
+
+| Código | Caso | `detail` / `codigo` |
+|---|---|---|
+| **200** | Siempre que el correo sea válido: exista o no la cuenta, esté ya verificada o bloqueada (en esos casos no se envía nada, para no revelar cuentas) | `{ "mensaje": "Si hay una cuenta pendiente de verificar con ese correo, te enviamos un enlace nuevo." }` |
+| 400 | Correo que no es `@ucb.edu.bo` | `VALIDACION` |
+| 429 | Pidió demasiados correos | `DEMASIADOS_ENVIOS`, con `esperaSegundos` y `Retry-After`: «Pediste el correo hace muy poco. Espera N segundos…» |
+| 503 | El proveedor de correo no respondió | `CORREO_NO_ENVIADO` |
 
 ### Decisiones de auth
 
@@ -558,7 +621,7 @@ Body de `POST` y `PUT`:
 
 ### `PUT /api/perfil/contrasena`
 
-Requiere JWT. Perfil → Seguridad. Solo para el `ADMIN`, en cualquier entorno: la excepción de desarrollo es solo para **entrar** con los estudiantes de prueba.
+Requiere JWT. Perfil → Seguridad. Para el `ADMIN` y para quien ya tiene contraseña (un estudiante que se registró con ella, HU31). Un estudiante solo-Google no la puede crear.
 
 ```json
 { "actual": "********", "nueva": "nueva2026", "confirmacion": "nueva2026" }
@@ -567,7 +630,7 @@ Requiere JWT. Perfil → Seguridad. Solo para el `ADMIN`, en cualquier entorno: 
 | Caso | Respuesta |
 |---|---|
 | Correcto | **204** (sin cuerpo). Queda en `historial_cambio` como `{"contrasena": "(oculta)"}` → `{"contrasena": "cambiada"}`, sin la contraseña |
-| Estudiante (fuera de desarrollo) | **400** `SOLO_GOOGLE` «Tu cuenta entra con Google institucional: no usa contraseña de BREAKU.» |
+| Estudiante solo-Google (sin contraseña) | **400** `SOLO_GOOGLE` «Tu cuenta entra con Google institucional: no usa contraseña de BREAKU.» |
 | La cuenta no tiene contraseña | `actual` no hace falta: la contraseña se **crea** (`"creada"` en el historial) |
 | Falta `actual` | **400** `VALIDACION` «Escribe tu contraseña actual.» |
 | `actual` incorrecta | **400** `CONTRASENA_INCORRECTA` «La contraseña actual no es correcta.» |

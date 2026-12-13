@@ -175,6 +175,7 @@ public class PurgaUsuarioServiceTests
         public Task EliminarHorariosAsync(int usuarioId, CancellationToken ct = default) => Anotar("Horarios");
         public Task EliminarHistorialAsync(int usuarioId, CancellationToken ct = default) => Anotar("Historial");
         public Task EliminarSancionesAsync(int usuarioId, CancellationToken ct = default) => Anotar("Sanciones");
+        public Task EliminarVerificacionesCorreoAsync(int usuarioId, CancellationToken ct = default) => Anotar("VerificacionesCorreo");
 
         public async Task AnonimizarUsuarioAsync(int usuarioId, string hashInutilizable, DateTime ahoraUtc, CancellationToken ct = default)
         {
@@ -229,10 +230,24 @@ public class PurgaUsuarioServiceTests
 
         Assert.Equal(
             ["Participaciones", "Notificaciones", "Conexiones", "Eventos", "Reportes", "Recomendaciones", "LugaresRecuperados", "Logs",
-             "Puentes", "Horarios", "Historial", "Anonimizar"],
+             "Puentes", "Horarios", "Historial", "VerificacionesCorreo", "Anonimizar"],
             Pasos(repo));
         Assert.DoesNotContain("Sanciones", repo.Llamadas);
         Assert.DoesNotContain("EliminarUsuario", repo.Llamadas);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task La_purga_borra_los_enlaces_de_verificacion_del_correo_antes_de_tocar_la_fila(bool eliminarCuenta)
+    {
+        var (servicio, repo, _, _) = Armar();
+
+        await servicio.PurgarAsync(Yo, eliminarCuenta);
+
+        var llamadas = Pasos(repo);
+        Assert.Contains("VerificacionesCorreo", llamadas);
+        Assert.True(llamadas.IndexOf("VerificacionesCorreo") < llamadas.IndexOf(eliminarCuenta ? "EliminarUsuario" : "Anonimizar"));
     }
 
     [Fact]
