@@ -134,6 +134,30 @@ public sealed class PurgaRepository : IPurgaRepository
     public Task EliminarVerificacionesCorreoAsync(int usuarioId, CancellationToken ct = default)
         => _db.Database.ExecuteSqlAsync($"DELETE FROM verificacion_correo WHERE usuario_id = {usuarioId}", ct);
 
+    public async Task SoltarReferenciasDeAutoriaAsync(int usuarioId, CancellationToken ct = default)
+    {
+        await _db.Database.ExecuteSqlAsync($"UPDATE usuario SET updated_by = NULL WHERE updated_by = {usuarioId}", ct);
+
+        // Las demás son NOT NULL o las exige un CHECK (un reporte revisado tiene revisor; una sanción levantada, quién la
+        // levantó). Solo existen si la cuenta fue administradora: pasan al administrador activo más antiguo. Si no hubiera
+        // otro, no se tocan y el DELETE falla, así que la transacción no borra nada.
+        var otroAdmin = await _db.Usuarios.AsNoTracking()
+            .Where(u => u.Rol == "ADMIN" && u.Activo && u.Id != usuarioId)
+            .OrderBy(u => u.Id).Select(u => (int?)u.Id).FirstOrDefaultAsync(ct);
+        if (otroAdmin is not { } admin) return;
+
+        await _db.Database.ExecuteSqlAsync($"UPDATE zona SET created_by = {admin} WHERE created_by = {usuarioId}", ct);
+        await _db.Database.ExecuteSqlAsync($"UPDATE zona SET updated_by = {admin} WHERE updated_by = {usuarioId}", ct);
+        await _db.Database.ExecuteSqlAsync($"UPDATE categoria SET created_by = {admin} WHERE created_by = {usuarioId}", ct);
+        await _db.Database.ExecuteSqlAsync($"UPDATE categoria SET updated_by = {admin} WHERE updated_by = {usuarioId}", ct);
+        await _db.Database.ExecuteSqlAsync($"UPDATE lugar SET created_by = {admin} WHERE created_by = {usuarioId}", ct);
+        await _db.Database.ExecuteSqlAsync($"UPDATE lugar SET updated_by = {admin} WHERE updated_by = {usuarioId}", ct);
+        await _db.Database.ExecuteSqlAsync($"UPDATE lugar_foto SET actualizada_por = {admin} WHERE actualizada_por = {usuarioId}", ct);
+        await _db.Database.ExecuteSqlAsync($"UPDATE reporte SET revisor_id = {admin} WHERE revisor_id = {usuarioId}", ct);
+        await _db.Database.ExecuteSqlAsync($"UPDATE sancion SET creado_por = {admin} WHERE creado_por = {usuarioId}", ct);
+        await _db.Database.ExecuteSqlAsync($"UPDATE sancion SET levantada_por = {admin} WHERE levantada_por = {usuarioId}", ct);
+    }
+
     public Task AnonimizarUsuarioAsync(int usuarioId, string hashInutilizable, DateTime ahoraUtc, CancellationToken ct = default)
         // Se conservan correo, google_sub, rol y created_at. ck_usuario_credencial exige password_hash o google_sub:
         // el hash inutilizable cubre las cuentas que solo entraban con contraseña.

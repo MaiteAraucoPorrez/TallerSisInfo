@@ -35,13 +35,17 @@ public static class ReglasPurga
         VerificacionesCorreo,
         /// <summary>Solo en la eliminación de cuenta: las notificaciones que apuntaban a ellas ya se borraron.</summary>
         Sanciones,
+        /// <summary>
+        /// Solo en la eliminación de cuenta: lo que otras filas guardan como «quién lo hizo» y bloquearía el DELETE.
+        /// </summary>
+        ReferenciasDeAutoria,
         /// <summary>La baja anonimiza la fila de <c>usuario</c>; la eliminación de cuenta la borra.</summary>
         Usuario
     }
 
-    /// <summary>Los pasos de la purga, ya en orden. La baja conserva las filas de <c>sancion</c>.</summary>
+    /// <summary>Los pasos de la purga, ya en orden. La baja conserva las filas de <c>sancion</c> y la de <c>usuario</c>.</summary>
     public static IReadOnlyList<Paso> Pasos(bool eliminarCuenta) =>
-        Enum.GetValues<Paso>().Where(p => eliminarCuenta || p != Paso.Sanciones).OrderBy(p => (int)p).ToList();
+        Enum.GetValues<Paso>().Where(p => eliminarCuenta || (p != Paso.Sanciones && p != Paso.ReferenciasDeAutoria)).OrderBy(p => (int)p).ToList();
 
     public sealed record ParticipanteComunidad(int UsuarioId, string Estado, DateTime? RespondidoEn);
 
