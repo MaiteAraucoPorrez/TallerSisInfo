@@ -124,6 +124,29 @@
   color: var(--ucb-marino);
 }
 
+/* Aviso de un solo uso, con botón para cerrarlo. */
+.avisoCerrable {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cerrarAviso {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  margin: -6px -8px -6px 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
 .boton {
   position: relative;
   overflow: hidden;

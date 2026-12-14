@@ -111,8 +111,26 @@ export function guardarAvisoLogin(mensaje: string) {
 }
 
 let avisoLeido: string | null = null;
+const oyentesAviso = new Set<() => void>();
 
-/** Lee (y borra del almacén) el aviso pendiente; mientras la página siga abierta devuelve siempre el mismo texto. */
+export function suscribirAvisoLogin(oyente: () => void): () => void {
+  oyentesAviso.add(oyente);
+  return () => {
+    oyentesAviso.delete(oyente);
+  };
+}
+
+/** El aviso ya se vio (o la persona pasó a otra cosa): se borra y no vuelve a salir. */
+export function descartarAvisoLogin() {
+  avisoLeido = "";
+  try {
+    window.sessionStorage.removeItem(CLAVE_AVISO_LOGIN);
+  } catch {
+  }
+  oyentesAviso.forEach((oyente) => oyente());
+}
+
+/** Lee (y borra del almacén) el aviso pendiente; devuelve el mismo texto hasta que se descarta. */
 export function tomarAvisoLogin(): string {
   if (avisoLeido !== null) return avisoLeido;
   try {

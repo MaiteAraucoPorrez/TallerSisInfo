@@ -8,23 +8,24 @@ import { RESORTE_TOQUE } from "@/components/app/Movimiento";
 import {
   ErrorAuth,
   ErrorCorreoSinVerificar,
+  descartarAvisoLogin,
   iniciarSesion,
   iniciarSesionAdmin,
   iniciarSesionConGoogle,
   obtenerSesion,
   rutaDeEntrada,
+  suscribirAvisoLogin,
   suscribirSesion,
   tomarAvisoLogin,
 } from "@/services/authService";
 import { validarLogin } from "@/lib/reglasLogin";
+import AvisoSesion from "./AvisoSesion";
 import BotonGoogle, { GOOGLE_CLIENT_ID } from "./BotonGoogle";
 import CampoPassword from "./CampoPassword";
 import CampoTexto from "./CampoTexto";
 import ReenviarCorreo from "./ReenviarCorreo";
 import RegistroForm from "./RegistroForm";
 import styles from "./LoginForm.module.css";
-
-const sinSuscripcion = () => () => {};
 
 const FORMATO_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DOMINIO_INSTITUCIONAL = "@ucb.edu.bo";
@@ -82,16 +83,18 @@ export default function LoginForm({ modoInicial = "login", sobreVideo = false }:
     if (sesion) router.replace(rutaDeEntrada(sesion));
   }, [sesion, router]);
 
-  // HU28: si el servidor cortó la sesión por una sanción, se explica aquí hasta que la persona vuelva a intentar.
-  const avisoSesion = useSyncExternalStore(sinSuscripcion, tomarAvisoLogin, () => "");
-  const [avisoSesionVisto, setAvisoSesionVisto] = useState(false);
-  const mensajeServidor = errorServidor || (avisoSesionVisto ? "" : avisoSesion);
+  // Aviso de un solo uso: cuenta eliminada (HU29) o sesión cortada por una sanción (HU28).
+  const avisoSesion = useSyncExternalStore(suscribirAvisoLogin, tomarAvisoLogin, () => "");
+  // En «Crear cuenta» no se muestra: llegar aquí ya lo descarta.
+  useEffect(() => {
+    if (esRegistro) descartarAvisoLogin();
+  }, [esRegistro]);
 
   async function alEnviar(evento: React.FormEvent) {
     evento.preventDefault();
     setErrorServidor("");
     setSinVerificar("");
-    setAvisoSesionVisto(true);
+    descartarAvisoLogin();
     const falta = validarLogin(correo, password);
     if (falta) {
       setErrores({});
@@ -117,7 +120,7 @@ export default function LoginForm({ modoInicial = "login", sobreVideo = false }:
 
   async function entrarConGoogle(credencial: string) {
     setErrorServidor("");
-    setAvisoSesionVisto(true);
+    descartarAvisoLogin();
     setEnviando(true);
     try {
       router.replace(rutaDeEntrada(await iniciarSesionConGoogle(credencial)));
@@ -128,16 +131,16 @@ export default function LoginForm({ modoInicial = "login", sobreVideo = false }:
   }
 
   const reducir = useReducedMotion();
-  const avisoServidor = mensajeServidor && (
+  const avisoServidor = errorServidor && (
     <motion.p
-      key={mensajeServidor}
+      key={errorServidor}
       className={styles.aviso}
       role="alert"
       initial={reducir ? false : { x: 0 }}
       animate={{ x: [0, -8, 8, -5, 5, 0] }}
       transition={{ duration: 0.42 }}
     >
-      {mensajeServidor}
+      {errorServidor}
     </motion.p>
   );
 
@@ -178,6 +181,8 @@ export default function LoginForm({ modoInicial = "login", sobreVideo = false }:
     </p>
   );
 
+  const aviso = avisoSesion && <AvisoSesion mensaje={avisoSesion} />;
+
   const google = GOOGLE_CLIENT_ID ? <BotonGoogle alEntrar={entrarConGoogle} /> : null;
 
   return (
@@ -200,6 +205,7 @@ export default function LoginForm({ modoInicial = "login", sobreVideo = false }:
           </motion.div>
 
           <form className={styles.formulario} onSubmit={alEnviar} noValidate>
+            {aviso}
             {avisoServidor}
 
             {campos}
@@ -230,6 +236,7 @@ export default function LoginForm({ modoInicial = "login", sobreVideo = false }:
           </div>
 
           <form className={styles.formulario} onSubmit={alEnviar} noValidate>
+            {aviso}
             {avisoServidor}
             {sinVerificar && <ReenviarCorreo key={sinVerificar} correo={sinVerificar} />}
             {campos}
@@ -261,6 +268,7 @@ export default function LoginForm({ modoInicial = "login", sobreVideo = false }:
         className={styles.cambiarAcceso}
         onClick={() => {
           setComoAdmin((v) => !v);
+          descartarAvisoLogin();
           setErrorServidor("");
           setSinVerificar("");
           setErrores({});
