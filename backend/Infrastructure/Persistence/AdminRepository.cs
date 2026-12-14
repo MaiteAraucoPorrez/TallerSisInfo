@@ -105,7 +105,8 @@ public class AdminRepository : IAdminRepository
 
     public async Task<List<CategoriaAdminDto>> ListarCategoriasAsync(CancellationToken ct = default)
     {
-        var filas = await _db.Database.SqlQuery<FilaCategoria>($"SELECT id AS Id, nombre AS Nombre FROM categoria ORDER BY nombre")
+        // HU39: los formularios nuevos solo ofrecen las categorías activas; las desactivadas siguen en el catálogo.
+        var filas = await _db.Database.SqlQuery<FilaCategoria>($"SELECT id AS Id, nombre AS Nombre FROM categoria WHERE activa = TRUE ORDER BY nombre")
             .ToListAsync(ct);
         return filas.Select(f => new CategoriaAdminDto(f.Id, f.Nombre)).ToList();
     }

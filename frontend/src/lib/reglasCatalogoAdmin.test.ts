@@ -1,0 +1,52 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  LARGO_MAXIMO_CATEGORIA,
+  LARGO_MAXIMO_ZONA,
+  codigoDeError,
+  esNombreRepetido,
+  limpiarNombre,
+  textoConfirmarDesactivar,
+  validarNombre,
+  validarZona,
+} from "./reglasCatalogoAdmin.ts";
+
+test("HU39: los nombres se limpian de espacios de más", () => {
+  assert.equal(limpiarNombre("  Campus   UCB  "), "Campus UCB");
+  assert.equal(limpiarNombre("   "), "");
+});
+
+test("HU39: el nombre de la zona va hasta 80 caracteres y el de la categoría hasta 50", () => {
+  assert.equal(validarNombre("zona", "a".repeat(LARGO_MAXIMO_ZONA)), null);
+  assert.ok(validarNombre("zona", "a".repeat(LARGO_MAXIMO_ZONA + 1)));
+  assert.equal(validarNombre("categoria", "a".repeat(LARGO_MAXIMO_CATEGORIA)), null);
+  assert.ok(validarNombre("categoria", "a".repeat(LARGO_MAXIMO_CATEGORIA + 1)));
+  assert.ok(validarNombre("categoria", "   "));
+});
+
+test("HU39: una zona válida no da error", () => {
+  assert.equal(validarZona("Campus UCB Cochabamba", -17.371672, -66.143916, 500), null);
+});
+
+test("HU39: coordenadas y radio fuera de rango dan error", () => {
+  assert.ok(validarZona("Campus", -91, -66, 500));
+  assert.ok(validarZona("Campus", -17, -181, 500));
+  assert.ok(validarZona("Campus", -17, -66, 49));
+  assert.ok(validarZona("Campus", -17, -66, 10001));
+});
+
+test("HU39: antes de desactivar se dice cuántos lugares tiene", () => {
+  const texto = textoConfirmarDesactivar("zona", "Campus UCB", 13);
+  assert.match(texto, /Campus UCB/);
+  assert.match(texto, /13 lugares asociados/);
+  assert.match(texto, /se conservan/);
+  assert.match(textoConfirmarDesactivar("categoria", "Estudio", 1), /1 lugar asociado/);
+  assert.doesNotMatch(textoConfirmarDesactivar("categoria", "Estudio", 0), /lugares asociados/);
+});
+
+test("HU39: el conflicto de nombre se reconoce por su código", () => {
+  assert.equal(codigoDeError({ codigo: "NOMBRE_REPETIDO" }), "NOMBRE_REPETIDO");
+  assert.equal(esNombreRepetido({ codigo: "NOMBRE_REPETIDO" }), true);
+  assert.equal(esNombreRepetido({ codigo: "VALIDACION" }), false);
+  assert.equal(esNombreRepetido(new Error("otro")), false);
+});

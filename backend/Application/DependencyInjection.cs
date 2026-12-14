@@ -51,6 +51,8 @@ public static class DependencyInjection
 
         // Admin y reportes
         services.AddScoped<AdminService>();
+        // HU39: alta, edición y desactivación de zonas y categorías del catálogo.
+        services.AddScoped<AdminCatalogoService>();
         services.AddScoped(sp => new AdministradoresService(sp.GetRequiredService<IAdministradoresRepository>(),
             sp.GetRequiredService<IHasherContrasenas>(), sp.GetRequiredService<IValidadorSesion>()));
         services.AddScoped<ReporteService>();

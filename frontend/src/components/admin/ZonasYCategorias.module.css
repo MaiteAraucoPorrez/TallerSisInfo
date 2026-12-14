@@ -1,0 +1,212 @@
+/* HU39: pestaña «Zonas y categorías» del Panel Admin. Usa los botones hz-* y las variables globales de la app. */
+
+.contenedor {
+  display: grid;
+  gap: 22px;
+}
+
+.bloque {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cabecera > div {
+  min-width: 0;
+  max-width: 68ch;
+}
+
+.cabecera h2 {
+  margin: 0;
+  color: var(--ucb-marino);
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.cabecera p {
+  margin: 4px 0 0;
+  color: var(--texto-suave);
+  line-height: 1.5;
+}
+
+.error {
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--error-borde);
+  border-radius: 14px;
+  background: var(--error-fondo);
+  color: var(--error-texto);
+  font-weight: 600;
+}
+
+.formulario {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px 14px;
+  padding: 18px;
+  border: 1px solid var(--borde-suave);
+  border-radius: 24px;
+  background: var(--superficie);
+  box-shadow: var(--sombra-1);
+}
+
+.formulario > * {
+  min-width: 0;
+}
+
+.formulario .error,
+.formulario .acciones,
+.formulario .campos {
+  grid-column: 1 / -1;
+}
+
+.campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 160px), 1fr));
+  gap: 12px 14px;
+}
+
+.campo {
+  display: grid;
+  gap: 6px;
+  color: var(--ucb-marino);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.campo input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1.5px solid var(--borde);
+  border-radius: 14px;
+  background: var(--superficie);
+  color: var(--texto);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.campo input:focus {
+  outline: none;
+  border-color: var(--ucb-celeste);
+  box-shadow: 0 0 0 4px rgba(47, 127, 209, 0.16);
+}
+
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.lista {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fila {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--borde-suave);
+  border-radius: 20px;
+  background: var(--superficie);
+}
+
+.filaInactiva {
+  background: var(--fondo-app);
+}
+
+.filaInactiva .datos {
+  opacity: 0.6;
+}
+
+.datos {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.nombre {
+  color: var(--ucb-marino);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.dato {
+  color: var(--texto-suave);
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+
+.activo,
+.inactivo {
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.activo {
+  background: #e3f6ea;
+  color: #17704a;
+}
+
+.inactivo {
+  background: var(--error-fondo);
+  color: var(--error-texto);
+}
+
+.accionesFila {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.pregunta {
+  margin-right: auto;
+  color: var(--texto);
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.cargando {
+  display: grid;
+  gap: 10px;
+}
+
+.vacio {
+  margin: 0;
+  padding: 18px;
+  border: 1px dashed var(--borde-suave);
+  border-radius: 20px;
+  color: var(--texto-suave);
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .pregunta {
+    flex-basis: 100%;
+  }
+}

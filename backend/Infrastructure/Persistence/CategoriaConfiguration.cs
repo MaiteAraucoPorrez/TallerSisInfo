@@ -13,5 +13,6 @@ public class CategoriaConfiguration : IEntityTypeConfiguration<Categoria>
 
         builder.Property(c => c.Id).HasColumnName("id");
         builder.Property(c => c.Nombre).HasColumnName("nombre").HasMaxLength(50).IsRequired();
+        builder.Property(c => c.Activa).HasColumnName("activa").IsRequired();
     }
 }
