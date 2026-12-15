@@ -57,7 +57,9 @@ public class PurgaUsuarioService
                     case ReglasPurga.Paso.Puentes: await _repo.EliminarPuentesAsync(usuarioId, ct); break;
                     case ReglasPurga.Paso.Horarios: await _repo.EliminarHorariosAsync(usuarioId, ct); break;
                     case ReglasPurga.Paso.HistorialCambio: await _repo.EliminarHistorialAsync(usuarioId, ct); break;
+                    case ReglasPurga.Paso.VerificacionesCorreo: await _repo.EliminarVerificacionesCorreoAsync(usuarioId, ct); break;
                     case ReglasPurga.Paso.Sanciones: await _repo.EliminarSancionesAsync(usuarioId, ct); break;
+                    case ReglasPurga.Paso.ReferenciasDeAutoria: await _repo.SoltarReferenciasDeAutoriaAsync(usuarioId, ct); break;
                     case ReglasPurga.Paso.Usuario:
                         if (eliminarCuenta) await _repo.EliminarUsuarioAsync(usuarioId, ct);
                         else await _repo.AnonimizarUsuarioAsync(usuarioId, ReglasSancion.HashInutilizable(), ahora, ct);

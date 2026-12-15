@@ -25,22 +25,18 @@ public static class ReglasCuenta
         => string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password) ? MensajeCamposLogin : null;
 
     // ---------- quién entra con contraseña
-    // Los estudiantes entran solo con Google: BREAKU no guarda ni recupera sus contraseñas (de eso se encarga Google,
-    // como en las apps que usan la cuenta de la organización). La contraseña queda para el administrador.
-    // En desarrollo se permite a los estudiantes de prueba, que no son cuentas reales de Google.
+    // HU31: los estudiantes se registran con su correo @ucb.edu.bo y una contraseña, y entran con ella una vez verificado el
+    // correo (también pueden entrar con Google). Entra con contraseña quien la tiene (password_hash); el login responde 403 si
+    // el correo no está verificado. Las cuentas que entran solo con Google no tienen contraseña de BREAKU.
 
     public const string MensajeEstudianteSoloGoogle =
         "Tu cuenta entra con Google institucional: no usa contraseña de BREAKU.";
 
-    /// <summary>True si esta cuenta puede entrar (o cambiar su contraseña) con correo y contraseña.</summary>
-    public static bool UsaContrasena(string rol, bool estudiantesConContrasena)
-        => rol == "ADMIN" || estudiantesConContrasena;
-
     /// <summary>
-    /// Perfil › Seguridad: solo el admin crea o cambia su contraseña. La excepción de desarrollo es solo para ENTRAR con los
-    /// estudiantes de prueba; si no, un estudiante que entró con Google veía el formulario de contraseña en su compu.
+    /// Perfil › Seguridad: el admin crea o cambia su contraseña; un estudiante solo la cambia si ya la tiene (se registró con
+    /// contraseña). Las cuentas de estudiante solo-Google no la crean: siguen entrando con Google.
     /// </summary>
-    public static bool ContrasenaEnPerfil(string rol) => rol == "ADMIN";
+    public static bool ContrasenaEnPerfil(string rol, bool tieneContrasena) => rol == "ADMIN" || tieneContrasena;
 
     // ---------- contraseñas
 
@@ -100,8 +96,8 @@ public static class ReglasCuenta
     // El frontend muestra este aviso en Perfil › Seguridad.
 
     // ---------- correo verificado
-    // BREAKU no envía correos: quien se registra con contraseña queda sin verificar, y la verificación la da Google
-    // (que ya comprobó que el correo @ucb.edu.bo es de esa persona).
+    // Quien se registra con contraseña queda sin verificar hasta abrir el enlace que le llega al correo (HU31, ReglasRegistro),
+    // o hasta entrar con Google (que ya comprobó que el correo @ucb.edu.bo es de esa persona).
 
     /// <summary>Claim del JWT que marca una sesión abierta cuando el correo todavía no estaba verificado.</summary>
     public const string ClaimCorreoSinVerificar = "correo_sin_verificar";

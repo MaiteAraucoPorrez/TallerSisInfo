@@ -124,6 +124,29 @@
   color: var(--ucb-marino);
 }
 
+/* Aviso de un solo uso, con botón para cerrarlo. */
+.avisoCerrable {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cerrarAviso {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  margin: -6px -8px -6px 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
 .boton {
   position: relative;
   overflow: hidden;
@@ -266,6 +289,38 @@
   }
 }
 
+/* HU31: regla de la contraseña, «Reenviar correo» y verificación del enlace. */
+.ayuda {
+  color: var(--texto-tenue);
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.reenvio {
+  display: grid;
+  gap: 10px;
+}
+
+.secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1.5px solid var(--ucb-azul-medio);
+  border-radius: 14px;
+  background: var(--superficie);
+  color: var(--ucb-marino);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.secundario:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
 /* «Continuar con Google»: el botón lo dibuja Google (exige su diseño); acá solo el separador y el espacio. */
 .google {
   display: grid;
@@ -299,6 +354,10 @@
   .sobreVideo .titulo,
   .sobreVideo .campo label {
     color: #fff;
+  }
+
+  .sobreVideo .ayuda {
+    color: rgba(255, 255, 255, 0.72);
   }
 
   .sobreVideo .explicacion {

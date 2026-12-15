@@ -37,6 +37,15 @@ public interface IPurgaRepository
     Task EliminarHistorialAsync(int usuarioId, CancellationToken ct = default);
     Task EliminarSancionesAsync(int usuarioId, CancellationToken ct = default);
 
+    /// <summary>HU31: sus enlaces de verificación del correo (la baja conserva la fila de usuario, así que no basta el ON DELETE CASCADE).</summary>
+    Task EliminarVerificacionesCorreoAsync(int usuarioId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Suelta las claves foráneas de «quién lo hizo» que apuntan al usuario desde filas que se conservan:
+    /// <c>usuario.updated_by</c> queda en NULL; las que no admiten NULL pasan a otro administrador.
+    /// </summary>
+    Task SoltarReferenciasDeAutoriaAsync(int usuarioId, CancellationToken ct = default);
+
     /// <summary>La baja: conserva <c>correo</c> y <c>google_sub</c> y anonimiza el resto de la fila.</summary>
     Task AnonimizarUsuarioAsync(int usuarioId, string hashInutilizable, DateTime ahoraUtc, CancellationToken ct = default);
 

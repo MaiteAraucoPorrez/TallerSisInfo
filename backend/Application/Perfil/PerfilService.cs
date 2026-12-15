@@ -19,13 +19,13 @@ public class PerfilService
 
     /// <summary>
     /// Cambia la contraseña (pide la actual) o la crea si no tiene. La nueva tiene al menos 8 caracteres, una letra y un
-    /// número, y es distinta de la actual. Queda en el historial sin la contraseña. Los estudiantes entran solo con Google:
-    /// no tienen contraseña de BREAKU (400 <c>SOLO_GOOGLE</c>), tampoco en desarrollo.
+    /// número, y es distinta de la actual. Queda en el historial sin la contraseña. Un estudiante solo-Google no tiene
+    /// contraseña de BREAKU y no puede crearla (400 <c>SOLO_GOOGLE</c>); el que se registró con contraseña (HU31) la cambia.
     /// </summary>
     public async Task CambiarContrasenaAsync(int usuarioId, CambiarContrasenaRequest req, CancellationToken ct = default)
     {
         var usuario = await ObtenerUsuarioAsync(usuarioId, ct);
-        if (!ReglasCuenta.ContrasenaEnPerfil(usuario.Rol))
+        if (!ReglasCuenta.ContrasenaEnPerfil(usuario.Rol, usuario.PasswordHash is not null))
             throw new ReglaNegocioException("SOLO_GOOGLE", ReglasCuenta.MensajeEstudianteSoloGoogle);
         var tenia = usuario.PasswordHash is not null;
 
@@ -97,6 +97,6 @@ public class PerfilService
     {
         var temporal = u.Rol == "ADMIN" && ReglasAdministradores.EsTemporal(await _repo.UltimaMarcaDeContrasenaAsync(u.Id, ct));
         return new(u.Nombre, u.Email, u.Rol, u.Carrera, u.Semestre, u.PasswordHash is not null,
-            u.GoogleSub is not null, ReglasCuenta.ContrasenaEnPerfil(u.Rol), temporal);
+            u.GoogleSub is not null, ReglasCuenta.ContrasenaEnPerfil(u.Rol, u.PasswordHash is not null), temporal);
     }
 }
