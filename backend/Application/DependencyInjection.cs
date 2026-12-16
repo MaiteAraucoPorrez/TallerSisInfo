@@ -39,6 +39,7 @@ public static class DependencyInjection
         services.AddScoped<UbicacionService>();
         services.AddScoped<PerfilService>();
         services.AddScoped<RegistroService>(); // HU31
+        services.AddScoped<RestablecimientoService>(); // HU40
         services.AddScoped<MatchingService>();
         services.AddScoped<AfinidadService>();
         services.AddScoped<ConexionService>();
