@@ -101,3 +101,11 @@ foreign key constraint fails ||| INSERT INTO lugar_etiqueta (lugar_id, etiqueta_
 foreign key constraint fails ||| INSERT INTO lugar_etiqueta (lugar_id, etiqueta_id) VALUES ({L}, 999999)
 OK ||| INSERT INTO etiqueta_actividad (nombre) VALUES ('Etiqueta nueva'); SET @e = LAST_INSERT_ID(); INSERT INTO lugar_etiqueta (lugar_id, etiqueta_id) VALUES ({L}, @e)
 OK ||| INSERT INTO lugar (nombre, categoria_id, latitud, longitud, duracion_estimada_min, created_by, updated_by) VALUES ('Lugar de prueba borrable', (SELECT id FROM categoria LIMIT 1), -17.37, -66.14, 20, {A}, {A}); SET @l2 = LAST_INSERT_ID(); INSERT INTO lugar_etiqueta (lugar_id, etiqueta_id) VALUES (@l2, (SELECT id FROM etiqueta_actividad LIMIT 1)); DELETE FROM lugar WHERE id = @l2; SELECT IF((SELECT COUNT(*) FROM lugar_etiqueta WHERE lugar_id = @l2) = 0, 1, (SELECT 1 UNION ALL SELECT 2))
+
+# ---------------------------------------------------------------- lugar: horario de atención (HU36). NULL/NULL = sin horario cargado
+OK ||| UPDATE lugar SET hora_apertura = '08:00', hora_cierre = '20:00' WHERE nombre = 'Biblioteca Central'
+OK ||| UPDATE lugar SET hora_apertura = NULL, hora_cierre = NULL WHERE nombre = 'Biblioteca Central'
+ck_lugar_horario ||| UPDATE lugar SET hora_apertura = '08:00', hora_cierre = NULL WHERE nombre = 'Biblioteca Central'
+ck_lugar_horario ||| UPDATE lugar SET hora_apertura = NULL, hora_cierre = '20:00' WHERE nombre = 'Biblioteca Central'
+ck_lugar_horario ||| UPDATE lugar SET hora_apertura = '08:00', hora_cierre = '08:00' WHERE nombre = 'Biblioteca Central'
+ck_lugar_horario ||| UPDATE lugar SET hora_apertura = '20:00', hora_cierre = '08:00' WHERE nombre = 'Biblioteca Central'
