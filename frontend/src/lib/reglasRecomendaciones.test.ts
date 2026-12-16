@@ -35,6 +35,10 @@ test("sin horario cargado dice que no está disponible, sin avisos", () => {
   assert.deepEqual(avisosHorario(null), []);
 });
 
+test("un parque sin horas de cierre dice que está abierto todo el día", () => {
+  assert.equal(textoHorario({ apertura: "00:00", cierre: "23:59" }), "Abierto todo el día");
+});
+
 test("si cierra antes de que termine el puente, avisa la hora de cierre", () => {
   assert.deepEqual(avisosHorario({ ...horario, cierraALas: "14:00" }), ["Cierra a las 14:00"]);
 });

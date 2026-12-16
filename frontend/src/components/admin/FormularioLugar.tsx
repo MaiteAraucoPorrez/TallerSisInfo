@@ -20,6 +20,7 @@ import {
   quitarFotoLugarAdmin,
   subirFotoLugarAdmin,
 } from "@/lib/admin";
+import { TODO_EL_DIA, esTodoElDia } from "@/lib/reglasHorarioLugar";
 import { errorEtiquetas, quedaActivoYRecomendable } from "@/lib/reglasEtiquetas";
 import CampoFoto, { CambioFoto } from "./CampoFoto";
 import SelectorEtiquetas from "./SelectorEtiquetas";
@@ -343,6 +344,19 @@ export default function FormularioLugar({ lugarId, activarAlGuardar = false, onC
               Tiene horario de atención
             </label>
             {campos.conHorario && (
+              <label className={estilos.casillaFila}>
+                <input
+                  type="checkbox"
+                  checked={esTodoElDia(campos)}
+                  onChange={(e) =>
+                    setCampos({ ...campos, ...(e.target.checked ? TODO_EL_DIA : { apertura: VACIO.apertura, cierre: VACIO.cierre }) })
+                  }
+                />
+                <span className={estilos.casilla} aria-hidden="true" />
+                Abierto todo el día (por ejemplo, un parque)
+              </label>
+            )}
+            {campos.conHorario && !esTodoElDia(campos) && (
               <div className={estilos.dos}>
                 <div className="hz-campo">
                   Abre
