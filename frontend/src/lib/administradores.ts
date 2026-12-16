@@ -14,7 +14,7 @@ export type Administrador = {
 
 export type AltaAdministrador = { administrador: Administrador; contrasenaTemporal: string };
 
-export type TipoMovimiento = "LUGAR" | "EVENTO" | "ADMINISTRADOR" | "CUENTA" | "CAMPUS" | "REPORTE" | "SANCION";
+export type TipoMovimiento = "LUGAR" | "EVENTO" | "ADMINISTRADOR" | "CUENTA" | "CAMPUS" | "CATEGORIA" | "REPORTE" | "SANCION";
 
 export type MovimientoAdmin = {
   fecha: string;

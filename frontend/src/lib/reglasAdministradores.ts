@@ -20,6 +20,7 @@ export const ETIQUETA_MOVIMIENTO: Record<TipoMovimiento, string> = {
   ADMINISTRADOR: "Administradores",
   CUENTA: "Su cuenta",
   CAMPUS: "Campus",
+  CATEGORIA: "Categorías",
   REPORTE: "Reportes",
   SANCION: "Sanciones",
 };
