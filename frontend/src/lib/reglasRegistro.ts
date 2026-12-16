@@ -29,6 +29,29 @@ export function errorContrasena(contrasena: string): string | null {
   return null;
 }
 
+// HU40: «Olvidé mi contraseña».
+export const MENSAJE_ENLACE_ENVIADO = "Si el correo está registrado, te enviamos un enlace (revisa también el spam)";
+export const MENSAJE_CONTRASENA_ACTUALIZADA = "Contraseña actualizada, inicia sesión";
+
+/** Para pedir el enlace basta el formato: un administrador puede tener un correo que no es institucional. */
+export function errorCorreoRecuperacion(correo: string): string | null {
+  const valor = correo.trim();
+  if (!valor) return "Ingresa tu correo.";
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor) ? null : "Escribe un correo con formato válido.";
+}
+
+export type ErroresContrasena = { contrasena?: string; confirmacion?: string };
+
+/** La contraseña nueva y su repetición (registro y restablecimiento). */
+export function validarContrasenaNueva(contrasena: string, confirmacion: string): ErroresContrasena {
+  const errores: ErroresContrasena = {};
+  const error = errorContrasena(contrasena);
+  if (error) errores.contrasena = error;
+  if (!confirmacion) errores.confirmacion = "Repite la contraseña.";
+  else if (confirmacion !== contrasena) errores.confirmacion = "Las contraseñas no coinciden.";
+  return errores;
+}
+
 export type DatosRegistro = { nombre: string; correo: string; contrasena: string; confirmacion: string };
 export type ErroresRegistro = Partial<Record<keyof DatosRegistro, string>>;
 
@@ -38,11 +61,7 @@ export function validarRegistro(datos: DatosRegistro): ErroresRegistro {
   else if (datos.nombre.trim().length > 100) errores.nombre = "El nombre no puede tener más de 100 caracteres.";
   const correo = errorCorreo(datos.correo);
   if (correo) errores.correo = correo;
-  const contrasena = errorContrasena(datos.contrasena);
-  if (contrasena) errores.contrasena = contrasena;
-  if (!datos.confirmacion) errores.confirmacion = "Repite la contraseña.";
-  else if (datos.confirmacion !== datos.contrasena) errores.confirmacion = "Las contraseñas no coinciden.";
-  return errores;
+  return { ...errores, ...validarContrasenaNueva(datos.contrasena, datos.confirmacion) };
 }
 
 /** «45 s» o «12 min 5 s»: lo que falta para poder pedir otro correo. */
