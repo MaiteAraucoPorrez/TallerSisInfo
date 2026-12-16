@@ -67,6 +67,8 @@ public static class DependencyInjection
         services.AddScoped<IAvisosAdminRepository, AvisosAdminRepository>();
         services.AddScoped<IRecomendacionRepository, RecomendacionRepository>();
         services.AddScoped<IAdminRepository, AdminRepository>();
+        // HU39: el catálogo de zonas y categorías que gestiona el admin.
+        services.AddScoped<IAdminCatalogoRepository, AdminCatalogoRepository>();
         services.AddScoped<IAdministradoresRepository, AdministradoresRepository>();
         services.AddScoped<IEtiquetaRepository, EtiquetaRepository>();
 

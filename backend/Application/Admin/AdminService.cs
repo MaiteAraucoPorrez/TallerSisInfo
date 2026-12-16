@@ -110,12 +110,18 @@ public class AdminService
         var datos = new DatosLugar(ReglasLugar.LimpiarNombre(req.Nombre), ReglasLugar.LimpiarDescripcion(req.Descripcion),
             req.CategoriaId, req.Latitud, req.Longitud, req.DuracionEstimadaMin, apertura, cierre, req.MinAPieDesdeBloqueA);
 
+        // HU39: una zona o categoría desactivada sigue siendo válida para el lugar que ya la usaba; solo se exige que esté
+        // activa si el admin la cambia por otra.
+        var anterior = lugarId is null ? null : await _repo.ObtenerLugarAsync(lugarId.Value, ct);
+        var conservaUbicacion = anterior is not null && anterior.Latitud == datos.Latitud && anterior.Longitud == datos.Longitud;
+        var conservaCategoria = anterior is not null && anterior.CategoriaId == datos.CategoriaId;
+
         var campus = (await _repo.ListarCampusActivosAsync(ct))
             .Select(c => new CampusRef(c.Nombre, c.Latitud, c.Longitud, c.RadioMaxM)).ToList();
-        var error = ReglasLugar.Validar(datos, campus);
+        var error = ReglasLugar.Validar(datos, campus, exigirCampusActivo: !conservaUbicacion);
         if (error is not null) throw new ReglaNegocioException("VALIDACION", error);
 
-        if (!(await _repo.ListarCategoriasAsync(ct)).Any(c => c.Id == datos.CategoriaId))
+        if (!conservaCategoria && !(await _repo.ListarCategoriasAsync(ct)).Any(c => c.Id == datos.CategoriaId))
             throw new ReglaNegocioException("VALIDACION", ReglasLugar.MensajeCategoria);
         if (await _repo.NombreEnUsoAsync(datos.Nombre!, lugarId, ct))
             throw new ReglaNegocioException("NOMBRE_REPETIDO", ReglasLugar.MensajeNombreRepetido);

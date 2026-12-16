@@ -51,8 +51,11 @@ public static class ReglasLugar
     public static string? LimpiarDescripcion(string? descripcion)
         => string.IsNullOrWhiteSpace(descripcion) ? null : descripcion.Trim();
 
-    /// <summary>El primer problema de los datos, o <c>null</c> si se pueden guardar.</summary>
-    public static string? Validar(DatosLugar d, IReadOnlyCollection<CampusRef> campusActivos)
+    /// <summary>
+    /// El primer problema de los datos, o <c>null</c> si se pueden guardar. Al editar un lugar que conserva su ubicación,
+    /// no se exige que su zona siga activa (si se desactivó, el lugar no por eso deja de ser editable).
+    /// </summary>
+    public static string? Validar(DatosLugar d, IReadOnlyCollection<CampusRef> campusActivos, bool exigirCampusActivo = true)
     {
         var nombre = LimpiarNombre(d.Nombre);
         if (nombre.Length is < LargoMinimoNombre or > LargoMaximoNombre) return MensajeNombre;
@@ -61,7 +64,7 @@ public static class ReglasLugar
 
         if (d.Latitud is not decimal lat || d.Longitud is not decimal lng || lat is < -90 or > 90 || lng is < -180 or > 180)
             return MensajeUbicacion;
-        if (!DentroDeAlgunCampus(lat, lng, campusActivos)) return MensajeFueraDelCampus;
+        if (exigirCampusActivo && !DentroDeAlgunCampus(lat, lng, campusActivos)) return MensajeFueraDelCampus;
 
         if (d.DuracionEstimadaMin is not int duracion || duracion is < DuracionMinima or > DuracionMaxima) return MensajeDuracion;
         if ((d.HoraApertura is null) != (d.HoraCierre is null)) return MensajeHorario;

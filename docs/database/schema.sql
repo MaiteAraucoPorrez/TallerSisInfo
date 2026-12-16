@@ -62,6 +62,7 @@ ALTER TABLE usuario
 CREATE TABLE categoria (
   id          INT         NOT NULL AUTO_INCREMENT,
   nombre      VARCHAR(50) NOT NULL,
+  activa      BOOLEAN     NOT NULL DEFAULT TRUE,
   created_at  DATETIME(6) NOT NULL DEFAULT (UTC_TIMESTAMP(6)),
   updated_at  DATETIME(6) NOT NULL DEFAULT (UTC_TIMESTAMP(6)),
   created_by  INT         NOT NULL,
@@ -524,7 +525,7 @@ CREATE TABLE historial_cambio (
   PRIMARY KEY (id),
   KEY ix_hist_entidad (entidad, entidad_id, created_at),
   KEY ix_hist_usuario (usuario_id, created_at),
-  CONSTRAINT ck_hist_entidad CHECK (entidad IN ('USUARIO','LUGAR','ZONA','EVENTO')),
+  CONSTRAINT ck_hist_entidad CHECK (entidad IN ('USUARIO','LUGAR','ZONA','EVENTO','CATEGORIA')),
   CONSTRAINT ck_hist_accion  CHECK (accion IN ('CREATE','UPDATE','DELETE')),
   CONSTRAINT ck_hist_valores CHECK (
         (accion = 'CREATE' AND valores_anteriores IS NULL     AND valores_nuevos IS NOT NULL)

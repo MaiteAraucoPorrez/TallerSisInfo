@@ -14,6 +14,7 @@ import RevisarReporte from "@/components/admin/RevisarReporte";
 import Administradores from "@/components/admin/Administradores";
 import Usuarios from "@/components/admin/Usuarios";
 import FormularioLugar from "@/components/admin/FormularioLugar";
+import ZonasYCategorias from "@/components/admin/ZonasYCategorias";
 import { AvisoFlotante, useAviso } from "@/components/app/Aviso";
 import FondoVivo from "@/components/app/FondoVivo";
 import fotoPanel from "@/components/app/fotos/admin-panel.webp";
@@ -55,10 +56,12 @@ import { esAdmin } from "@/services/authService";
 import Puntuacion from "@/components/app/Puntuacion";
 import estilos from "./admin.module.css";
 
-type Pestana = "catalogo" | "reportes" | "alertas" | "comunidades" | "usuarios" | "administradores" | "metricas" | "auditoria";
+type Pestana = "catalogo" | "zonas" | "reportes" | "alertas" | "comunidades" | "usuarios" | "administradores" | "metricas" | "auditoria";
 
 const PESTANAS: { id: Pestana; nombre: string; Icono: ReturnType<typeof duo> }[] = [
   { id: "catalogo", nombre: "Catálogo", Icono: duo("catalogo") },
+  // HU39: zonas (campus) y categorías del catálogo, sin tocar la base.
+  { id: "zonas", nombre: "Zonas y categorías", Icono: duo("mapa") },
   { id: "reportes", nombre: "Reportes", Icono: duo("bandera") },
   // HU32: estudiantes con intentos bloqueados por seguridad o reportes acumulados, para revisar y decidir.
   { id: "alertas", nombre: "Alertas", Icono: duo("alerta") },
@@ -516,6 +519,8 @@ function PanelAdminContenido() {
                 </div>
               </>
             )}
+
+            {pestana === "zonas" && <ZonasYCategorias onAviso={aviso.mostrar} />}
 
             {pestana === "reportes" &&
               (reportes && reportes.length > 0 ? (

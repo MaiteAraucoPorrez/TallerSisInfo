@@ -19,7 +19,7 @@ public class LugarRepository : ILugarRepository
     public Task<List<Lugar>> ListarActivosAsync(CancellationToken ct = default)
         => _db.Lugares.AsNoTracking()
             .Include(l => l.Categoria)
-            .Where(l => l.Estado == ReglasBusquedaLugares.EstadoActivo && l.Recomendable)
+            .Where(ReglasBusquedaLugares.CandidatoRecomendable)
             .ToListAsync(ct);
 
     public async Task<Dictionary<int, (int MeGusta, int NoMeSirve)>> ContarVotosAsync(IReadOnlyCollection<int> lugarIds, CancellationToken ct = default)

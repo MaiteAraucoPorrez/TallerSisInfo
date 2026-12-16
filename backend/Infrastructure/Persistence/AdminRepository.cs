@@ -105,7 +105,8 @@ public class AdminRepository : IAdminRepository
 
     public async Task<List<CategoriaAdminDto>> ListarCategoriasAsync(CancellationToken ct = default)
     {
-        var filas = await _db.Database.SqlQuery<FilaCategoria>($"SELECT id AS Id, nombre AS Nombre FROM categoria ORDER BY nombre")
+        // HU39: los formularios nuevos solo ofrecen las categorías activas; las desactivadas siguen en el catálogo.
+        var filas = await _db.Database.SqlQuery<FilaCategoria>($"SELECT id AS Id, nombre AS Nombre FROM categoria WHERE activa = TRUE ORDER BY nombre")
             .ToListAsync(ct);
         return filas.Select(f => new CategoriaAdminDto(f.Id, f.Nombre)).ToList();
     }
@@ -133,7 +134,7 @@ public class AdminRepository : IAdminRepository
         return new LugarDetalleAdminDto(f.Id, f.Nombre, f.Descripcion, f.CategoriaId, f.Latitud, f.Longitud,
             f.DuracionEstimadaMin, Hora(f.HoraApertura), Hora(f.HoraCierre), f.MinAPieDesdeBloqueA, f.Estado, f.Validado,
             ReglasFotoLugar.Url(f.Id, f.FotoActualizadaEn is { } v ? DateTime.SpecifyKind(v, DateTimeKind.Utc) : null),
-            etiquetas.Select(e => new EtiquetaDto(e.Id, e.Nombre)).ToList(), recomendable);
+            etiquetas.Select(e => new EtiquetaDto(e.Id, e.Nombre)).ToList(), recomendable, f.CategoriaNombre);
     }
 
     public async Task<bool> NombreEnUsoAsync(string nombre, int? excluirId, CancellationToken ct = default)
@@ -217,18 +218,18 @@ public class AdminRepository : IAdminRepository
     {
         var consulta = bloquear
             ? _db.Database.SqlQuery<FilaLugarDetalle>($"""
-                SELECT id AS Id, nombre AS Nombre, descripcion AS Descripcion, categoria_id AS CategoriaId, latitud AS Latitud,
-                       longitud AS Longitud, duracion_estimada_min AS DuracionEstimadaMin, hora_apertura AS HoraApertura,
-                       hora_cierre AS HoraCierre, min_a_pie_desde_bloque_a AS MinAPieDesdeBloqueA, estado AS Estado, validado AS Validado,
-                       foto_actualizada_en AS FotoActualizadaEn
-                FROM lugar WHERE id = {lugarId} FOR UPDATE
+                SELECT l.id AS Id, l.nombre AS Nombre, l.descripcion AS Descripcion, l.categoria_id AS CategoriaId, l.latitud AS Latitud,
+                       l.longitud AS Longitud, l.duracion_estimada_min AS DuracionEstimadaMin, l.hora_apertura AS HoraApertura,
+                       l.hora_cierre AS HoraCierre, l.min_a_pie_desde_bloque_a AS MinAPieDesdeBloqueA, l.estado AS Estado, l.validado AS Validado,
+                       l.foto_actualizada_en AS FotoActualizadaEn, c.nombre AS CategoriaNombre
+                FROM lugar l JOIN categoria c ON c.id = l.categoria_id WHERE l.id = {lugarId} FOR UPDATE
                 """)
             : _db.Database.SqlQuery<FilaLugarDetalle>($"""
-                SELECT id AS Id, nombre AS Nombre, descripcion AS Descripcion, categoria_id AS CategoriaId, latitud AS Latitud,
-                       longitud AS Longitud, duracion_estimada_min AS DuracionEstimadaMin, hora_apertura AS HoraApertura,
-                       hora_cierre AS HoraCierre, min_a_pie_desde_bloque_a AS MinAPieDesdeBloqueA, estado AS Estado, validado AS Validado,
-                       foto_actualizada_en AS FotoActualizadaEn
-                FROM lugar WHERE id = {lugarId}
+                SELECT l.id AS Id, l.nombre AS Nombre, l.descripcion AS Descripcion, l.categoria_id AS CategoriaId, l.latitud AS Latitud,
+                       l.longitud AS Longitud, l.duracion_estimada_min AS DuracionEstimadaMin, l.hora_apertura AS HoraApertura,
+                       l.hora_cierre AS HoraCierre, l.min_a_pie_desde_bloque_a AS MinAPieDesdeBloqueA, l.estado AS Estado, l.validado AS Validado,
+                       l.foto_actualizada_en AS FotoActualizadaEn, c.nombre AS CategoriaNombre
+                FROM lugar l JOIN categoria c ON c.id = l.categoria_id WHERE l.id = {lugarId}
                 """);
         return (await consulta.ToListAsync(ct)).FirstOrDefault();
     }
@@ -448,6 +449,7 @@ public class AdminRepository : IAdminRepository
         public string Nombre { get; set; } = "";
         public string? Descripcion { get; set; }
         public int CategoriaId { get; set; }
+        public string CategoriaNombre { get; set; } = "";
         public decimal Latitud { get; set; }
         public decimal Longitud { get; set; }
         public short DuracionEstimadaMin { get; set; }
