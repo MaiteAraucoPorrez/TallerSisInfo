@@ -17,7 +17,8 @@ public record LugarViableDto(
     List<string> ActividadesSugeridas,
     string? FotoUrl,
     decimal? Puntuacion = null,
-    int Votos = 0);
+    int Votos = 0,
+    HorarioLugarDto? Horario = null);
 
 public record ResultadoBusquedaLugaresDto(
     string Estado,
