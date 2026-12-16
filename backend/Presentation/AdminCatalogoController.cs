@@ -2,6 +2,7 @@ using System.Security.Claims;
 using Breaku.Application.Admin;
 using Breaku.Application.DTOs;
 using Breaku.Application.Horarios;
+using Breaku.Domain.Rules;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -48,7 +49,7 @@ public class AdminCatalogoController : ControllerBase
             return ex.Codigo switch
             {
                 "NO_ENCONTRADO" => NotFound(body),
-                "NOMBRE_REPETIDO" or "EN_USO" => Conflict(body),
+                "NOMBRE_REPETIDO" or "EN_USO" or ReglasZonaCategoria.ErrorUltimaZona => Conflict(body),
                 _ => BadRequest(body)
             };
         }
@@ -112,7 +113,9 @@ public class AdminCatalogoController : ControllerBase
     /// <response code="204">Zona actualizada.</response>
     /// <response code="400">Falta el campo <c>activa</c> (<c>VALIDACION</c>).</response>
     /// <response code="404">La zona no existe (<c>NO_ENCONTRADO</c>).</response>
+    /// <response code="409">Es la única zona activa (<c>ULTIMA_ZONA</c>).</response>
     [HttpPatch("zonas/{id:int}/activa")]
+    [ProducesResponseType(typeof(ErrorNegocioDto), StatusCodes.Status409Conflict)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ErrorNegocioDto), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

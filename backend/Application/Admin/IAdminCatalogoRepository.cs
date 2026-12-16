@@ -20,7 +20,10 @@ public interface IAdminCatalogoRepository
     /// <summary>Edita la zona y deja el antes y el después en historial_cambio. false si no existe.</summary>
     Task<bool> EditarZonaAsync(int zonaId, DatosZona datos, int adminId, CancellationToken ct = default);
 
-    /// <summary>Activa o desactiva la zona; devuelve el estado anterior, o null si no existe.</summary>
+    /// <summary>
+    /// Activa o desactiva la zona; devuelve el estado anterior, o null si no existe. No deja desactivar la última activa
+    /// (<c>ULTIMA_ZONA</c>).
+    /// </summary>
     Task<bool?> CambiarActivaZonaAsync(int zonaId, bool activa, int adminId, CancellationToken ct = default);
 
     /// <summary>Crea la categoría activa y deja el CREATE en historial_cambio. Devuelve el id.</summary>
