@@ -52,8 +52,8 @@ export type PlanCreado = { comunidadId: number; actividad: string; horaInicio: s
 export const obtenerOpcionesPlan = (conexionId: number) => pedirApi<OpcionesPlan>(`/api/conexiones/${conexionId}/plan`);
 
 /** Comunidad privada para los dos (cupo 2) en ese rato, en un lugar de las sugerencias. A la conexión le llega «Voy / No voy». */
-export const crearPlan = (conexionId: number, puenteId: number, lugarId: number) =>
-  pedirApi<PlanCreado>(`/api/conexiones/${conexionId}/plan`, { method: "POST", body: JSON.stringify({ puenteId, lugarId }) });
+export const crearPlan = (conexionId: number, { puenteId, horaInicio, horaFin }: TramoPlan, lugarId: number) =>
+  pedirApi<PlanCreado>(`/api/conexiones/${conexionId}/plan`, { method: "POST", body: JSON.stringify({ puenteId, lugarId, horaInicio, horaFin }) });
 
 /** Invita a la conexión a una comunidad tuya o a un evento de hoy (una de las dos cosas). */
 export const invitarConexion = (conexionId: number, destino: { comunidadId: number } | { eventoId: number }) =>

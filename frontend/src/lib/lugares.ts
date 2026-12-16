@@ -1,4 +1,5 @@
 import { pedirApi } from "./api";
+import type { HorarioLugar } from "./reglasHorarioLugar";
 
 export type LugarViable = {
   lugarId: number;
@@ -18,6 +19,8 @@ export type LugarViable = {
   /** De 1 a 5, a partir de los votos de los estudiantes; null si nadie votó. */
   puntuacion?: number | null;
   votos?: number;
+  /** HU36: horario de atención; null si el lugar no lo tiene cargado («Horario no disponible»). */
+  horario?: HorarioLugar | null;
 };
 
 export type ResultadoLugares = {
@@ -46,5 +49,8 @@ const soloConMetricas = (r: ResultadoLugares): ResultadoLugares => {
     : { ...r, estado: "SIN_RESULTADOS", mensaje: MENSAJE_SIN_RESULTADOS, lugares: [] };
 };
 
-export const buscarLugaresViables = (puenteId: number) =>
-  pedirApi<ResultadoLugares>(`/api/lugares/viables?puenteId=${puenteId}`).then(soloConMetricas);
+/** Con `rato` busca solo para esa parte del puente: el tiempo y el horario se miran en esas horas. */
+export const buscarLugaresViables = (puenteId: number, rato?: { horaInicio: string; horaFin: string }) =>
+  pedirApi<ResultadoLugares>(
+    `/api/lugares/viables?puenteId=${puenteId}${rato ? `&desde=${encodeURIComponent(rato.horaInicio)}&hasta=${encodeURIComponent(rato.horaFin)}` : ""}`,
+  ).then(soloConMetricas);

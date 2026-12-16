@@ -6,6 +6,7 @@ import ArteCategoria from "@/components/inicio/ArteCategoria";
 import { Recomendacion, Valoracion, guardarFeedback } from "@/lib/recomendaciones";
 import { estaEnElCampus } from "@/lib/reglasHoyCampus";
 import { textoPorQueTeGusta } from "@/lib/reglasRecomendaciones";
+import HorarioAtencion from "./HorarioAtencion";
 import { IconoCheck, IconoDestello, IconoPin, IconoPulgarAbajo, IconoPulgarArriba, IconoReloj } from "./Iconos";
 import { NumeroAnimado, RESORTE_TOQUE, SALIDA } from "./Movimiento";
 import Puntuacion, { SelloVerificado } from "./Puntuacion";
@@ -63,6 +64,8 @@ export default function TarjetaRecomendacion({ recomendacion: r, destacada = fal
             <span>{porQue}</span>
           </p>
         )}
+
+        <HorarioAtencion horario={r.horario} />
 
         <dl className={estilos.metricas}>
           <div>

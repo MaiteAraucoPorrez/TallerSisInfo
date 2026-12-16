@@ -6,12 +6,15 @@ import { createPortal } from "react-dom";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { IconoCalendario, IconoCheck, IconoPersonas, IconoPin, IconoReloj } from "@/components/app/Iconos";
 import { RESORTE_TOQUE, SALIDA } from "@/components/app/Movimiento";
-import { Conexion, OpcionesPlan, crearPlan, invitarConexion, obtenerOpcionesPlan } from "@/lib/conexiones";
+import { Conexion, OpcionesPlan, TramoPlan, crearPlan, invitarConexion, obtenerOpcionesPlan } from "@/lib/conexiones";
 import { LugarViable, buscarLugaresViables } from "@/lib/lugares";
+import { avisosHorario } from "@/lib/reglasHorarioLugar";
 import estilos from "./PlanConConexion.module.css";
 
 const sinSuscripcion = () => () => {};
 type Pestana = "plan" | "invitar";
+/** Un puente puede quedar partido en dos ratos: la hora también identifica al rato. */
+const claveTramo = (t: TramoPlan) => `${t.puenteId}-${t.horaInicio}`;
 type Hecho = { mensaje: string; comunidadId?: number; eventoId?: number };
 
 /**
@@ -25,8 +28,8 @@ export default function PlanConConexion({ conexion, onCerrar }: { conexion: Cone
   const [opciones, setOpciones] = useState<OpcionesPlan | null>(null);
   const [error, setError] = useState("");
   const [pestana, setPestana] = useState<Pestana>("plan");
-  const [tramo, setTramo] = useState<number | null>(null);
-  const [lugares, setLugares] = useState<{ puenteId: number; lista: LugarViable[] | null } | null>(null);
+  const [tramo, setTramo] = useState<TramoPlan | null>(null);
+  const [lugares, setLugares] = useState<{ rato: string; lista: LugarViable[] | null } | null>(null);
   const [lugar, setLugar] = useState<number | null>(null);
   const [enviando, setEnviando] = useState<string | null>(null);
   const [invitados, setInvitados] = useState<Set<string>>(new Set());
@@ -39,7 +42,7 @@ export default function PlanConConexion({ conexion, onCerrar }: { conexion: Cone
       .then((o) => {
         if (!activo) return;
         setOpciones(o);
-        setTramo(o.tramos[0]?.puenteId ?? null);
+        setTramo(o.tramos[0] ?? null);
         if (o.tramos.length === 0 && o.comunidades.length + o.eventos.length > 0) setPestana("invitar");
       })
       .catch((e: Error) => activo && setError(e.message));
@@ -48,13 +51,14 @@ export default function PlanConConexion({ conexion, onCerrar }: { conexion: Cone
     };
   }, [conexion.id]);
 
-  // Los lugares de las sugerencias para el rato elegido (los mismos de «Sugerencias rápidas»).
+  // Los lugares para el rato elegido (no para el puente entero): los que ya cerraron a esa hora no salen.
   useEffect(() => {
     if (tramo === null) return;
     let activo = true;
-    buscarLugaresViables(tramo)
-      .then((r) => activo && setLugares({ puenteId: tramo, lista: r.estado === "OK" ? r.lugares.slice(0, 6) : [] }))
-      .catch(() => activo && setLugares({ puenteId: tramo, lista: [] }));
+    const rato = claveTramo(tramo);
+    buscarLugaresViables(tramo.puenteId, tramo)
+      .then((r) => activo && setLugares({ rato, lista: r.estado === "OK" ? r.lugares.slice(0, 6) : [] }))
+      .catch(() => activo && setLugares({ rato, lista: [] }));
     return () => {
       activo = false;
     };
@@ -68,8 +72,7 @@ export default function PlanConConexion({ conexion, onCerrar }: { conexion: Cone
 
   if (!enCliente) return null;
 
-  const lugaresDelTramo = lugares && lugares.puenteId === tramo ? lugares.lista : null;
-  const elegido = opciones?.tramos.find((t) => t.puenteId === tramo);
+  const lugaresDelTramo = lugares && tramo && lugares.rato === claveTramo(tramo) ? lugares.lista : null;
   const invitables = (opciones?.comunidades.length ?? 0) + (opciones?.eventos.length ?? 0);
 
   async function proponer() {
@@ -208,12 +211,12 @@ export default function PlanConConexion({ conexion, onCerrar }: { conexion: Cone
                       <div className={estilos.tramos}>
                         {opciones.tramos.map((t) => (
                           <button
-                            key={`${t.puenteId}-${t.horaInicio}`}
+                            key={claveTramo(t)}
                             type="button"
-                            className={tramo === t.puenteId ? estilos.tramoActivo : estilos.tramo}
-                            aria-pressed={tramo === t.puenteId}
+                            className={tramo === t ? estilos.tramoActivo : estilos.tramo}
+                            aria-pressed={tramo === t}
                             onClick={() => {
-                              setTramo(t.puenteId);
+                              setTramo(t);
                               setLugar(null);
                             }}
                           >
@@ -247,6 +250,11 @@ export default function PlanConConexion({ conexion, onCerrar }: { conexion: Cone
                               <small>
                                 {l.categoria} · <IconoPin tamano={12} /> {l.distanciaM > 0 ? `${l.distanciaM} m` : "En el campus"}
                               </small>
+                              {avisosHorario(l.horario).map((aviso) => (
+                                <small key={aviso}>
+                                  <IconoReloj tamano={12} /> {aviso}
+                                </small>
+                              ))}
                               {lugar === l.lugarId && (
                                 <span className={estilos.marca} aria-hidden="true">
                                   <IconoCheck tamano={13} />
@@ -265,7 +273,7 @@ export default function PlanConConexion({ conexion, onCerrar }: { conexion: Cone
                           disabled={lugar === null || enviando !== null}
                           onClick={() => void proponer()}
                         >
-                          {enviando === "plan" ? "Proponiendo…" : elegido ? `Proponer · ${elegido.horaInicio}` : "Proponer plan"}
+                          {enviando === "plan" ? "Proponiendo…" : tramo ? `Proponer · ${tramo.horaInicio}` : "Proponer plan"}
                         </button>
                       </div>
                     </>

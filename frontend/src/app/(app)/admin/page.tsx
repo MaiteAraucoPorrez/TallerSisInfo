@@ -455,6 +455,7 @@ function PanelAdminContenido() {
                         {!l.validado && <span className={estilos.dato}>Por validar</span>}
                         {!l.recomendable && <span className={estilos.dato}>Solo referencia</span>}
                         {l.recomendable && !(l.etiquetas?.length) && <span className={estilos.datoAlerta}>Sin tipo de actividad</span>}
+                        {l.recomendable && !l.horaApertura && <span className={estilos.dato}>Sin horario</span>}
                         {(l.etiquetas?.length ?? 0) > 0 && <small className={estilos.etiquetasLugar}>{l.etiquetas!.join(" · ")}</small>}
                       </strong>
                       <span role="cell" data-etiqueta="Categoría">

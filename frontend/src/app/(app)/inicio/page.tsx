@@ -11,6 +11,7 @@ import {
   IconoPin,
   IconoReloj,
 } from "@/components/app/Iconos";
+import HorarioAtencion from "@/components/app/HorarioAtencion";
 import { Entrada, MotionLink, Pieza, RESORTE_TOQUE, SALIDA, seguirPuntero } from "@/components/app/Movimiento";
 import ArteCategoria from "@/components/inicio/ArteCategoria";
 import HeroePuente from "@/components/inicio/HeroePuente";
@@ -484,6 +485,7 @@ export default function Inicio() {
                     </>
                   )}
                 </p>
+                <HorarioAtencion horario={l.horario} />
               </motion.article>
             ))}
           </div>
