@@ -33,6 +33,8 @@ public static class ReglasPurga
         HistorialCambio,
         /// <summary>HU31: sus enlaces de verificación del correo; la baja conserva la fila de <c>usuario</c>.</summary>
         VerificacionesCorreo,
+        /// <summary>HU40: sus enlaces para restablecer la contraseña; la baja conserva la fila de <c>usuario</c>.</summary>
+        RestablecimientosContrasena,
         /// <summary>Solo en la eliminación de cuenta: las notificaciones que apuntaban a ellas ya se borraron.</summary>
         Sanciones,
         /// <summary>

@@ -153,6 +153,7 @@ public class SancionServiceTests
         public Task EliminarHistorialAsync(int usuarioId, CancellationToken ct = default) => Task.CompletedTask;
         public Task EliminarSancionesAsync(int usuarioId, CancellationToken ct = default) => Task.CompletedTask;
         public Task EliminarVerificacionesCorreoAsync(int usuarioId, CancellationToken ct = default) => Task.CompletedTask;
+        public Task EliminarRestablecimientosContrasenaAsync(int usuarioId, CancellationToken ct = default) => Task.CompletedTask;
         public Task SoltarReferenciasDeAutoriaAsync(int usuarioId, CancellationToken ct = default) => Task.CompletedTask;
         public Task EliminarUsuarioAsync(int usuarioId, CancellationToken ct = default) => Task.CompletedTask;
 
@@ -456,6 +457,7 @@ public class SancionServiceTests
         public Task EliminarHistorialAsync(int usuarioId, CancellationToken ct = default) => throw new NotSupportedException();
         public Task EliminarSancionesAsync(int usuarioId, CancellationToken ct = default) => throw new NotSupportedException();
         public Task EliminarVerificacionesCorreoAsync(int usuarioId, CancellationToken ct = default) => throw new NotSupportedException();
+        public Task EliminarRestablecimientosContrasenaAsync(int usuarioId, CancellationToken ct = default) => throw new NotSupportedException();
         public Task SoltarReferenciasDeAutoriaAsync(int usuarioId, CancellationToken ct = default) => throw new NotSupportedException();
         public Task AnonimizarUsuarioAsync(int usuarioId, string hashInutilizable, DateTime ahoraUtc, CancellationToken ct = default) => throw new NotSupportedException();
         public Task EliminarUsuarioAsync(int usuarioId, CancellationToken ct = default) => throw new NotSupportedException();

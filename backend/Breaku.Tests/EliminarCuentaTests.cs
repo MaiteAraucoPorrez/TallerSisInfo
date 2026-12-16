@@ -146,6 +146,7 @@ public class EliminarCuentaServiceTests
         public Task EliminarHistorialAsync(int usuarioId, CancellationToken ct = default) => Anotar("Historial");
         public Task EliminarSancionesAsync(int usuarioId, CancellationToken ct = default) => Anotar("Sanciones");
         public Task EliminarVerificacionesCorreoAsync(int usuarioId, CancellationToken ct = default) => Anotar("VerificacionesCorreo");
+        public Task EliminarRestablecimientosContrasenaAsync(int usuarioId, CancellationToken ct = default) => Anotar("RestablecimientosContrasena");
         public Task SoltarReferenciasDeAutoriaAsync(int usuarioId, CancellationToken ct = default) => Anotar("ReferenciasDeAutoria");
         public Task AnonimizarUsuarioAsync(int usuarioId, string hashInutilizable, DateTime ahoraUtc, CancellationToken ct = default) => Anotar("Anonimizar");
         public Task EliminarUsuarioAsync(int usuarioId, CancellationToken ct = default) => Anotar("EliminarUsuario");
