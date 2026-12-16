@@ -60,6 +60,7 @@ public static class DependencyInjection
             http.Timeout = TimeSpan.FromSeconds(15);
         });
         services.AddScoped<IVerificacionCorreoRepository, VerificacionCorreoRepository>();
+        services.AddScoped<IRestablecimientoRepository, RestablecimientoRepository>(); // HU40
 
         services.AddScoped<IHorarioRepository, HorarioRepository>();
         services.AddScoped<IPuenteRepository, PuenteRepository>();
