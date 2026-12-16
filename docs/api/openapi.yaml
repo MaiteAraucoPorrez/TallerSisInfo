@@ -265,6 +265,66 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/ProblemaAuth'
+  /api/auth/olvide-contrasena:
+    post:
+      tags: [Auth]
+      operationId: olvideContrasena
+      summary: Manda un enlace para restablecer la contraseña (HU40).
+      description: |
+        Responde siempre 200 con el mismo mensaje, exista o no la cuenta. Solo envía si la cuenta existe, no tiene baja ni
+        suspensión ni está desactivada, y no superó 1 correo por minuto y 5 por hora. El enlace vence en 1 hora, sirve una
+        sola vez e invalida los anteriores.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [correo]
+              properties:
+                correo: { type: string, example: ana@ucb.edu.bo }
+      responses:
+        '200':
+          description: Pedido recibido.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MensajeResponse'
+        '429':
+          description: Demasiados intentos desde la IP (`DEMASIADAS_SOLICITUDES`).
+  /api/auth/restablecer-contrasena:
+    post:
+      tags: [Auth]
+      operationId: restablecerContrasena
+      summary: Guarda la contraseña nueva con el token del correo (HU40).
+      description: |
+        Misma regla de contraseña que `PUT /api/perfil/contrasena` (8 a 72 bytes, con letra y número, sin espacios en los
+        extremos). Marca el token como usado y el correo como verificado. No inicia sesión.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, nueva]
+              properties:
+                token: { type: string }
+                nueva: { type: string, format: password, example: nueva2026 }
+      responses:
+        '200':
+          description: Contraseña actualizada.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MensajeResponse'
+        '400':
+          description: Enlace inválido, vencido o usado (`TOKEN_INVALIDO`) o contraseña que no cumple la regla (`VALIDACION`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaAuth'
+        '429':
+          description: Demasiados intentos desde la IP (`DEMASIADAS_SOLICITUDES`).
   /api/auth/google:
     post:
       tags: [Auth]
