@@ -18,7 +18,9 @@ public record EventoInvitableDto(int Id, string Titulo, string Lugar, string Hor
 public record OpcionesPlanDto(int ConexionId, string Nombre, List<TramoPlanDto> Tramos, List<ComunidadInvitableDto> Comunidades,
     List<EventoInvitableDto> Eventos);
 
-public record CrearPlanRequest(int? PuenteId, int? LugarId);
+/// <param name="HoraInicio" example="13:00">Opcional, junto con <c>horaFin</c>: cuál de los ratos de ese puente (los de <c>tramos</c>).</param>
+/// <param name="HoraFin" example="14:30">Opcional.</param>
+public record CrearPlanRequest(int? PuenteId, int? LugarId, TimeOnly? HoraInicio = null, TimeOnly? HoraFin = null);
 
 public record PlanCreadoDto(int ComunidadId, string Actividad, string HoraInicio, string HoraFin, string Mensaje);
 
@@ -110,11 +112,12 @@ public class PlanesService
             throw new ReglaNegocioException("VALIDACION", "Elige el rato (puenteId) y el lugar (lugarId) del plan.");
 
         var c = await ContextoAsync(usuarioId, conexionId, ct);
-        var tramo = c.Tramos.FirstOrDefault(t => t.MiPuenteId == puenteId);
-        if (tramo == default) throw new ReglaNegocioException(ReglasPlan.ErrorSinTramo, ReglasPlan.MensajeSinTramo);
+        var tramo = ReglasPlan.Elegir(c.Tramos, puenteId, req.HoraInicio, req.HoraFin)
+                    ?? throw new ReglaNegocioException(ReglasPlan.ErrorSinTramo, ReglasPlan.MensajeSinTramo);
 
-        // El lugar tiene que ser una de las opciones reales para ese rato (catálogo activo, dentro del radio y que quepa).
-        var viables = await _lugares.BuscarParaPuenteAsync(usuarioId, puenteId, ct);
+        // El lugar tiene que ser una de las opciones reales para ese rato (catálogo activo, dentro del radio, que quepa y
+        // esté abierto). Se busca con el rato que comparten, no con el puente entero: podría haber cerrado antes de que se junten.
+        var viables = await _lugares.BuscarParaPuenteAsync(usuarioId, puenteId, (tramo.Inicio, tramo.Fin), ct);
         var lugar = viables.Lugares.FirstOrDefault(l => l.LugarId == lugarId)
                     ?? throw new ReglaNegocioException(ReglasPlan.ErrorLugarNoViable, ReglasPlan.MensajeLugarNoViable);
 

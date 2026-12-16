@@ -27,6 +27,19 @@ public class ReglasPlanTests
     }
 
     [Fact]
+    public void Si_el_puente_quedo_partido_se_usa_el_rato_elegido_y_no_el_primero()
+    {
+        ReglasPlan.Tramo[] tramos = [new(1, new(13, 0), new(13, 30)), new(1, new(14, 0), new(15, 0)), new(2, new(17, 0), new(18, 0))];
+
+        Assert.Equal(tramos[1], ReglasPlan.Elegir(tramos, 1, new(14, 0), new(15, 0)));
+        // La pantalla se abrió a las 12:50: el inicio ya avanzó, pero es el mismo rato.
+        Assert.Equal(tramos[0], ReglasPlan.Elegir(tramos, 1, new(12, 50), new(13, 30)));
+        Assert.Equal(tramos[0], ReglasPlan.Elegir(tramos, 1, null, null));
+        Assert.Null(ReglasPlan.Elegir(tramos, 1, new(13, 30), new(14, 0)));
+        Assert.Null(ReglasPlan.Elegir(tramos, 9, null, null));
+    }
+
+    [Fact]
     public void Otro_dia_no_cuenta()
         => Assert.Empty(ReglasPlan.TramosDeHoy([(1, F(3, "10:00", "12:00"))], [F(3, "10:00", "12:00")], 2, new TimeOnly(9, 0)));
 
