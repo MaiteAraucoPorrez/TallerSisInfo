@@ -4,11 +4,14 @@ import {
   LARGO_MAXIMO_CATEGORIA,
   LARGO_MAXIMO_ZONA,
   codigoDeError,
+  datosZona,
   esNombreRepetido,
+  esUltimaZonaActiva,
   limpiarNombre,
   numero,
   opcionesCategoria,
   textoConfirmarDesactivar,
+  validarFormulario,
   validarNombre,
   validarZona,
 } from "./reglasCatalogoAdmin.ts";
@@ -46,6 +49,25 @@ test("HU39: un campo vacío no se convierte en la coordenada 0", () => {
   assert.ok(validarZona("Campus", numero(""), numero("-66"), numero("500")));
   assert.ok(validarZona("Campus", numero("-17"), numero(""), numero("500")));
   assert.ok(validarZona("Campus", numero("-17"), numero("-66"), numero("")));
+});
+
+test("HU39: una categoría se guarda solo con el nombre, sin pedir ubicación", () => {
+  const campos = { nombre: "Arte", latitud: "", longitud: "", radio: "" };
+  assert.equal(validarFormulario("categoria", campos), null);
+  assert.ok(validarFormulario("categoria", { ...campos, nombre: " " }));
+  assert.match(validarFormulario("zona", campos)!, /latitud/);
+});
+
+test("HU39: los datos de la zona salen limpios y como números", () => {
+  const campos = { nombre: "  Campus   UCB ", latitud: "-17,37", longitud: "-66.14", radio: "500" };
+  assert.equal(validarFormulario("zona", campos), null);
+  assert.deepEqual(datosZona(campos), { nombre: "Campus UCB", latitud: -17.37, longitud: -66.14, radioMaxM: 500 });
+});
+
+test("HU39: no se puede desactivar la única zona activa", () => {
+  const zonas = [{ id: 1, activa: false }, { id: 2, activa: true }];
+  assert.equal(esUltimaZonaActiva(zonas, 2), true);
+  assert.equal(esUltimaZonaActiva([...zonas, { id: 3, activa: true }], 2), false);
 });
 
 test("HU39: antes de desactivar se dice cuántos lugares tiene", () => {

@@ -12,7 +12,7 @@ import {
   editarZonaAdmin,
   listarCatalogoAdmin,
 } from "@/lib/catalogoAdmin";
-import { esNombreRepetido, limpiarNombre, numero, textoConfirmarDesactivar, validarZona, validarNombre } from "@/lib/reglasCatalogoAdmin";
+import { MENSAJE_ULTIMA_ZONA, datosZona, esNombreRepetido, esUltimaZonaActiva, limpiarNombre, textoConfirmarDesactivar, validarFormulario } from "@/lib/reglasCatalogoAdmin";
 import estilos from "./ZonasYCategorias.module.css";
 
 type Tipo = "zona" | "categoria";
@@ -83,21 +83,16 @@ export default function ZonasYCategorias({ vista, onAviso }: Props) {
     if (!forma || guardando) return;
 
     const limpio = limpiarNombre(nombre);
-    const lat = numero(latitud);
-    const lng = numero(longitud);
-    const radioM = numero(radio);
-    const problema = forma.tipo === "zona"
-      ? validarZona(nombre, lat, lng, radioM)
-      : validarNombre("categoria", nombre);
+    const campos = { nombre, latitud, longitud, radio };
+    const problema = validarFormulario(forma.tipo, campos);
     if (problema) return setErrorForma(problema);
-    if (lat === null || lng === null || radioM === null) return setErrorForma("Indica la latitud, la longitud y el radio.");
 
-    const datos = { nombre: limpio, latitud: lat, longitud: lng, radioMaxM: radioM };
     setGuardando(true);
     setErrorForma("");
     setError("");
     try {
       if (forma.tipo === "zona") {
+        const datos = datosZona(campos);
         if (forma.id === null) {
           const creada = await crearZonaAdmin(datos);
           setCatalogo((actual) => actual && ({
@@ -140,6 +135,8 @@ export default function ZonasYCategorias({ vista, onAviso }: Props) {
 
   async function cambiarActiva(tipo: Tipo, id: number, activa: boolean, nombre: string, lugares: number) {
     if (!activa) {
+      // El servidor también lo impide (409 ULTIMA_ZONA); aquí se explica antes de preguntar.
+      if (tipo === "zona" && catalogo && esUltimaZonaActiva(catalogo.zonas, id)) return onAviso(MENSAJE_ULTIMA_ZONA);
       setConfirmando({ tipo, id, nombre, lugares });
       return;
     }

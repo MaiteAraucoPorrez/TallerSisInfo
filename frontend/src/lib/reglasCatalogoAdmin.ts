@@ -38,6 +38,30 @@ export function validarZona(nombre: string, latitud: number | null, longitud: nu
   return null;
 }
 
+/** Los campos del formulario, tal como se escriben. Una categoría solo usa el nombre. */
+export type CamposCatalogo = { nombre: string; latitud: string; longitud: string; radio: string };
+
+/** El primer problema del formulario, o null. La ubicación solo se revisa en las zonas: una categoría no tiene. */
+export function validarFormulario(tipo: "zona" | "categoria", c: CamposCatalogo): string | null {
+  return tipo === "zona"
+    ? validarZona(c.nombre, numero(c.latitud), numero(c.longitud), numero(c.radio))
+    : validarNombre("categoria", c.nombre);
+}
+
+/** Lo que se envía de una zona que ya pasó `validarFormulario`. */
+export const datosZona = (c: CamposCatalogo) => ({
+  nombre: limpiarNombre(c.nombre),
+  latitud: numero(c.latitud)!,
+  longitud: numero(c.longitud)!,
+  radioMaxM: numero(c.radio)!,
+});
+
+export const MENSAJE_ULTIMA_ZONA = "Es la única zona activa. Activa otra antes de desactivarla.";
+
+/** Sin ninguna zona activa, los estudiantes no reciben recomendaciones. */
+export const esUltimaZonaActiva = (zonas: { id: number; activa: boolean }[], id: number) =>
+  zonas.every((z) => !z.activa || z.id === id);
+
 /** Pregunta que se hace antes de desactivar: dice cuántos lugares se quedan sin esta zona o categoría. */
 export function textoConfirmarDesactivar(tipo: "zona" | "categoria", nombre: string, lugares: number): string {
   const articulo = tipo === "zona" ? "la zona" : "la categoría";
