@@ -24,10 +24,21 @@ public class BusquedaLugaresService : IRecuperadorLugares
         _reloj = reloj ?? TimeProvider.System;
     }
 
-    public async Task<ResultadoBusquedaLugaresDto> BuscarParaPuenteAsync(int usuarioId, int puenteId, CancellationToken ct = default)
+    public Task<ResultadoBusquedaLugaresDto> BuscarParaPuenteAsync(int usuarioId, int puenteId, CancellationToken ct = default)
+        => BuscarParaPuenteAsync(usuarioId, puenteId, null, ct);
+
+    /// <param name="rato">
+    /// Solo una parte del puente (el rato que compartes con una conexión). El tiempo, el horario y los avisos se calculan con
+    /// ese rato: un lugar que cierra antes de que empiece no es viable aunque esté abierto al inicio del puente.
+    /// </param>
+    public async Task<ResultadoBusquedaLugaresDto> BuscarParaPuenteAsync(int usuarioId, int puenteId, (TimeOnly Desde, TimeOnly Hasta)? rato,
+        CancellationToken ct = default)
     {
         var puente = (await _puentes.ListarPorUsuarioAsync(usuarioId, ct)).FirstOrDefault(p => p.Id == puenteId)
                      ?? throw new ReglaNegocioException("NO_ENCONTRADO", "El puente no existe.");
+        if (rato is { } r)
+            puente = ReglasPuente.Recortar(puente, r.Desde, r.Hasta)
+                     ?? throw new ReglaNegocioException("VALIDACION", ReglasPuente.MensajeRatoFuera);
         var disponible = MinutosDelPuente(puente);
 
         // La lista de lugares viables (HU6) no se personaliza: muestra todo lo que cabe, por distancia.

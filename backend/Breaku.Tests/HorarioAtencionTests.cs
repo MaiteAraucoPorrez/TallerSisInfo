@@ -1,3 +1,4 @@
+using Breaku.Application.Horarios;
 using Breaku.Application.Lugares;
 using Breaku.Application.Puentes;
 using Breaku.Application.Recomendaciones;
@@ -208,5 +209,28 @@ public class HorarioEnRecomendacionesTests
         Assert.Equal([Abierto, CierraAntes, SinHorario, AbreDespues], r.Lugares.Select(l => l.LugarId).Order());
         Assert.Equal("14:00", r.Lugares.Single(l => l.LugarId == CierraAntes).Horario!.CierraALas);
         Assert.Null(r.Lugares.Single(l => l.LugarId == SinHorario).Horario);
+    }
+
+    [Fact]
+    public async Task Con_una_parte_del_puente_se_mira_el_horario_de_ese_rato()
+    {
+        // El puente es de 13:00 a 15:00, pero el rato en común empieza a las 14:00: 911 ya cerró.
+        var tarde = await Busqueda().BuscarParaPuenteAsync(1, 1, (new(14, 0), new(15, 0)));
+        Assert.DoesNotContain(tarde.Lugares, l => l.LugarId == CierraAntes);
+        Assert.Contains(tarde.Lugares, l => l.LugarId == AbreDespues && l.Horario!.AbreALas is null);
+        Assert.Equal(60, tarde.MinutosDisponibles);
+
+        // Y al revés: si el rato termina justo cuando cierra, sale sin aviso.
+        var temprano = await Busqueda().BuscarParaPuenteAsync(1, 1, (new(12, 0), new(14, 0)));
+        Assert.Null(temprano.Lugares.Single(l => l.LugarId == CierraAntes).Horario!.CierraALas);
+        Assert.DoesNotContain(temprano.Lugares, l => l.LugarId == Cerrado);
+        Assert.Equal(60, temprano.MinutosDisponibles);
+    }
+
+    [Fact]
+    public async Task Un_rato_fuera_del_puente_se_rechaza()
+    {
+        var ex = await Assert.ThrowsAsync<ReglaNegocioException>(() => Busqueda().BuscarParaPuenteAsync(1, 1, (new(16, 0), new(17, 0))));
+        Assert.Equal("VALIDACION", ex.Codigo);
     }
 }
