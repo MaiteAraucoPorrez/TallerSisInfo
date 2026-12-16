@@ -1,4 +1,5 @@
 import ArteCategoria from "@/components/inicio/ArteCategoria";
+import HorarioAtencion from "@/components/app/HorarioAtencion";
 import { IconoPin, IconoReloj } from "@/components/app/Iconos";
 import Puntuacion, { SelloVerificado } from "@/components/app/Puntuacion";
 import estilos from "@/components/app/TarjetaLugar.module.css";
@@ -51,6 +52,7 @@ export default function TarjetaLugarViable({ lugar, minutosDisponibles }: Props)
           )}
           <span>Actividad {lugar.duracionEstimadaMin} min</span>
         </p>
+        <HorarioAtencion horario={lugar.horario} />
         <p className={estilos.total}>
           Usas {total} de tus {minutosDisponibles} min
         </p>
