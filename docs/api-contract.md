@@ -580,8 +580,15 @@ Requiere JWT con rol **`ADMIN`** (claim `role`). Con otro rol responde `403`. El
 | `GET` | `/api/admin/lugares` | Catálogo completo (primero `EN_REVISION`) con cuántas veces se recomendó cada lugar y sus `etiquetas` (HU30) |
 | `PATCH` | `/api/admin/lugares/{id}/estado` | Cambia el estado a `ACTIVO`, `EN_REVISION` o `INACTIVO`; queda en `historial_cambio`. `204`, `400 VALIDACION` (también si se activa un lugar **recomendable sin ninguna etiqueta**, HU30) o `404 NO_ENCONTRADO` |
 | `PATCH` | `/api/admin/lugares/{id}/validacion` | Marca un lugar como validado (`{ "validado": true }`) o le quita la validación (`false`). Es independiente del estado: un lugar `ACTIVO` puede seguir «Por validar» hasta que el equipo revise sus datos. El panel ofrece «Validar» o «Desvalidar» según el estado actual. Queda en `historial_cambio`. `204`, `400 VALIDACION` o `404 NO_ENCONTRADO` |
-| `GET` | `/api/admin/categorias` | Categorías del catálogo (para el formulario de lugar) |
+| `GET` | `/api/admin/categorias` | Categorías **activas** (para el formulario de lugar; HU39) |
 | `GET` | `/api/admin/campus` | Campus activos con su centro (`latitud`, `longitud`) y su radio (`radioMaxM`): un lugar tiene que quedar dentro de alguno |
+| `GET` | `/api/admin/catalogo` | HU39: **todas** las zonas y categorías, también las desactivadas: `{ "zonas": [{ "id", "nombre", "latitud", "longitud", "radioMaxM", "activa", "lugares" }], "categorias": [{ "id", "nombre", "activa", "lugares" }] }`. `lugares` son los que están dentro del radio de la zona o usan la categoría |
+| `POST` | `/api/admin/zonas` | HU39: `{ "nombre", "latitud", "longitud", "radioMaxM" }` → **`201`** `{ "id" }`; `400 VALIDACION`; `409 NOMBRE_REPETIDO` |
+| `PUT` | `/api/admin/zonas/{id}` | HU39: edita nombre, centro y radio. **`204`**; `400`; `404 NO_ENCONTRADO`; `409 NOMBRE_REPETIDO` |
+| `PATCH` | `/api/admin/zonas/{id}/activa` | HU39: `{ "activa": false }` desactiva, `true` reactiva. **`204`**; `400`; `404`; **`409 ULTIMA_ZONA`** si es la única activa |
+| `POST` | `/api/admin/categorias` | HU39: `{ "nombre" }` → **`201`** `{ "id" }`; `400 VALIDACION`; `409 NOMBRE_REPETIDO` |
+| `PUT` | `/api/admin/categorias/{id}` | HU39: cambia el nombre. **`204`**; `400`; `404`; `409 NOMBRE_REPETIDO` |
+| `PATCH` | `/api/admin/categorias/{id}/activa` | HU39: `{ "activa" }`. **`204`**; `400`; `404` |
 | `GET` | `/api/admin/etiquetas` | HU30: catálogo de etiquetas de tipo de actividad `[{ "id", "nombre" }]`, por nombre |
 | `POST` | `/api/admin/etiquetas` | HU30: `{ "nombre": "Voluntariado" }` → **`201`** `{ "id", "nombre" }`; `400 VALIDACION` (vacío o > 50); `409 NOMBRE_REPETIDO` (sin distinguir mayúsculas ni tildes). Solo `ADMIN` (403 para estudiantes) |
 | `GET` | `/api/admin/lugares/{id}` | Un lugar con todos sus datos editables, sus `etiquetas` (`[{ "id", "nombre" }]`) y si es `recomendable`. `200` o `404 NO_ENCONTRADO` |
@@ -594,6 +601,14 @@ Requiere JWT con rol **`ADMIN`** (claim `role`). Con otro rol responde `403`. El
 | `PATCH` | `/api/admin/reportes/{id}` | Body `{ "estado": "RESUELTO", "respuesta": "…" }` (o `"DESCARTADO"`; `respuesta` opcional, hasta 500 caracteres). Cierra un reporte `PENDIENTE`, guarda al admin como `revisor_id`, la fecha en `revisado_en` y la respuesta, y crea el aviso `REPORTE_RESUELTO` para quien lo envió, **todo en la misma transacción**. **204**; 400 `VALIDACION` (otra decisión, incluida `PENDIENTE`, o respuesta de más de 500); 404 `NO_ENCONTRADO`; 409 `YA_REVISADO` (ya tenía decisión: no se cambia); 500 `ERROR_INESPERADO` con código de seguimiento (no se guarda nada) |
 | `GET` | `/api/admin/auditoria-rag?limite=50` | Últimas **conversaciones** con el asistente (1 a 200): los turnos de una misma conversación (crear una actividad: «jugar cartas» → «¿A qué hora?» → «5») vienen juntos, con `entrada` (el primero), `respuestas` (los siguientes) y `turnos`. Estado, modelo y latencia sumada. Un rechazo de seguridad en cualquier turno marca toda la conversación |
 | `GET` | `/api/admin/metricas` | Últimos 7 días: consultas por resultado, latencia promedio, los 5 lugares más recomendados y `rendimiento` de las recomendaciones (P50, P95, % por debajo de 3,5 s y respuestas del plan B, HU19) |
+
+**Zonas y categorías** (HU39, `ReglasZonaCategoria`; migración 036: `categoria.activa` y `CATEGORIA` en `historial_cambio`):
+
+- Nombre único, sin distinguir mayúsculas ni tildes: hasta 80 caracteres en una zona y 50 en una categoría. Radio de 50 a 10000 m.
+- Nada se borra: **desactivar** conserva los lugares. Una categoría desactivada sale de las recomendaciones y de los formularios nuevos; una zona desactivada deja de ofrecerse al elegir campus, y quien la tenía recibe `SIN_ZONA` hasta elegir otra.
+- Siempre queda al menos una zona activa (`409 ULTIMA_ZONA`), también si dos admins desactivan a la vez.
+- Un lugar que ya usaba una zona o categoría desactivada se puede seguir editando si no cambia de ubicación ni de categoría.
+- Cada cambio queda en `historial_cambio` y se lee en «Quién hizo qué».
 
 **Reglas del catálogo** (`ReglasLugar`, y en la base `uq_lugar_nombre` y `ck_lugar_horario`):
 
@@ -1454,7 +1469,7 @@ Antes había **una sola cuenta ADMIN** compartida: todo quedaba firmado por la m
 | Contraseña temporal | 14 caracteres, letras y números, sin 0/O/1/l/I. Se guarda cifrada (BCrypt) y en el historial queda `contrasena: "temporal"`. `GET /api/perfil` trae `contrasenaTemporal: true` hasta que la persona la cambia con `PUT /api/perfil/contrasena` (el panel la lleva a «Mi cuenta» antes de dejarla seguir) | ✅ Definido |
 | Olvidé mi contraseña (admin) | Otro admin genera una temporal nueva: `POST /api/admin/administradores/{id}/contrasena-temporal`. La propia, no (400 `A_TI_MISMO`) | ✅ Definido |
 | Desactivar | `PATCH /api/admin/administradores/{id}` `{activo}`. No la propia (400 `A_TI_MISMO`), nunca el último admin activo (409 `ULTIMO_ADMIN`). No se borra: su historial queda. La sesión deja de valer enseguida y el login responde 403 «Tu cuenta está desactivada.» (el mismo bloqueo de HU28) | ✅ Definido |
-| Quién hizo qué | `GET /api/admin/actividad?adminId=&limite=` (60 por defecto, máximo 200): cambios del historial hechos por admins (lugares, eventos, cuentas), reportes resueltos y sanciones aplicadas o levantadas, con una frase por movimiento (`ReglasActividadAdmin`) | ✅ Definido |
+| Quién hizo qué | `GET /api/admin/actividad?adminId=&limite=` (60 por defecto, máximo 200): cambios del historial hechos por admins (lugares, eventos, campus, categorías, cuentas), reportes resueltos y sanciones aplicadas o levantadas, con una frase por movimiento (`ReglasActividadAdmin`) | ✅ Definido |
 | Google | Sigue igual: el admin entra solo con contraseña y nadie se vuelve admin con Google | ✅ Definido |
 
 ## 8. Resumen de decisiones por responsable

@@ -1233,6 +1233,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorNegocioDto'
+        '409':
+          description: Es la única zona activa (`ULTIMA_ZONA`).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorNegocioDto'
         '500':
           description: Error inesperado (`ERROR_INESPERADO`).
           content:
