@@ -37,7 +37,7 @@ El `schema.sql` anterior sale de `origin/main` (`BASE_REF=<otra rama>` para camb
 para probar la API:
 
 ```bash
-DB_PORT=3307 DB_USER=<usuario con permisos sobre fase0_migrado> DB_PASSWORD=<su clave> docs/database/pruebas/smoke-api.sh
+DB_PORT=3307 DB_USER=<usuario con permisos sobre fase0_migrado> DB_PASSWORD=<su clave> ADMIN_PASSWORD=<la de dev.admin> docs/database/pruebas/smoke-api.sh
 ```
 
 `smoke-api.sh` necesita el SDK de .NET 10 y las cuentas de prueba de `seed-dev.sql`. Sin clave de LLM la API usa las versiones simuladas.
