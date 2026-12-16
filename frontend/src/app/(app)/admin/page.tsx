@@ -15,12 +15,13 @@ import Administradores from "@/components/admin/Administradores";
 import Usuarios from "@/components/admin/Usuarios";
 import FormularioLugar from "@/components/admin/FormularioLugar";
 import ZonasYCategorias from "@/components/admin/ZonasYCategorias";
+import { avisarPendientes, vistaDe } from "@/lib/navegacionAdmin";
 import { AvisoFlotante, useAviso } from "@/components/app/Aviso";
 import FondoVivo from "@/components/app/FondoVivo";
 import fotoPanel from "@/components/app/fotos/admin-panel.webp";
 import { IconoAjustes, IconoBandera, IconoMas, IconoPulgarAbajo, IconoPulgarArriba } from "@/components/app/Iconos";
 import { duo } from "@/components/app/IconosDuo";
-import { Entrada, Odometro, Pieza, RESORTE_TOQUE, SALIDA, seguirPuntero } from "@/components/app/Movimiento";
+import { Entrada, Odometro, Pieza, SALIDA, seguirPuntero } from "@/components/app/Movimiento";
 import {
   ConsultaRag,
   EstadoLugar,
@@ -56,24 +57,6 @@ import { esAdmin } from "@/services/authService";
 import Puntuacion from "@/components/app/Puntuacion";
 import estilos from "./admin.module.css";
 
-type Pestana = "catalogo" | "zonas" | "reportes" | "alertas" | "comunidades" | "usuarios" | "administradores" | "metricas" | "auditoria";
-
-const PESTANAS: { id: Pestana; nombre: string; Icono: ReturnType<typeof duo> }[] = [
-  { id: "catalogo", nombre: "Catálogo", Icono: duo("catalogo") },
-  // HU39: zonas (campus) y categorías del catálogo, sin tocar la base.
-  { id: "zonas", nombre: "Zonas y categorías", Icono: duo("mapa") },
-  { id: "reportes", nombre: "Reportes", Icono: duo("bandera") },
-  // HU32: estudiantes con intentos bloqueados por seguridad o reportes acumulados, para revisar y decidir.
-  { id: "alertas", nombre: "Alertas", Icono: duo("alerta") },
-  // HU35: quitar y restaurar comunidades.
-  { id: "comunidades", nombre: "Comunidades", Icono: duo("grupo") },
-  { id: "usuarios", nombre: "Usuarios", Icono: duo("usuarios") },
-  // Una cuenta por persona del equipo y «Quién hizo qué».
-  { id: "administradores", nombre: "Administradores", Icono: duo("escudo") },
-  { id: "metricas", nombre: "Métricas", Icono: duo("barras") },
-  { id: "auditoria", nombre: "Auditoría RAG", Icono: duo("lupa") },
-];
-
 const ETIQUETA_ESTADO: Record<EstadoLugar, string> = { ACTIVO: "Activo", EN_REVISION: "En revisión", INACTIVO: "Inactivo" };
 
 const ESTADO_REPORTE: Record<ReporteAdmin["estado"], { etiqueta: string; clase: string }> = {
@@ -107,11 +90,7 @@ const ETIQUETA_CONSULTA: Record<ConsultaRag["estado"], string> = {
   INCOMPLETO: "Incompleta",
 };
 
-// La pestaña vive en la URL (?pestana=…). Se lee con useSearchParams y no con window.location: al llegar desde
-// Inicio con un Link, la página se dibuja antes de que cambie la URL del navegador y window.location todavía
-// tenía la de Inicio, así que siempre abría Catálogo.
-const pestanaDe = (pedida: string | null): Pestana =>
-  PESTANAS.some((p) => p.id === pedida) ? (pedida as Pestana) : "catalogo";
+const avisarAlertas = (alertas: number) => avisarPendientes({ alertas });
 
 const segundos = (ms: number | null) => (ms === null ? "—" : `${(ms / 1000).toLocaleString("es-BO", { maximumFractionDigits: 1 })} s`);
 
@@ -162,9 +141,9 @@ function PanelAdminContenido() {
   const { sesion, listo } = useSesion();
   const reducir = useReducedMotion();
   const aviso = useAviso();
-  const pestana = pestanaDe(parametros.get("pestana"));
-  // Al cambiar de pestaña se actualiza la URL: así «Atrás», recargar o compartir el enlace abren la misma sección.
-  const setPestana = (id: Pestana) => router.replace(`/admin?pestana=${id}`, { scroll: false });
+  // La sección vive en la URL (?pestana=…): así «Atrás», recargar o compartir el enlace abren la misma. Se lee con
+  // useSearchParams y no con window.location, que al llegar con un Link todavía tiene la URL anterior.
+  const pestana = vistaDe(parametros.get("pestana"));
   const [resumen, setResumen] = useState<ResumenAdmin | null>(null);
   const [lugares, setLugares] = useState<LugarAdmin[] | null>(null);
   const [reportes, setReportes] = useState<ReporteAdmin[] | null>(null);
@@ -203,6 +182,11 @@ function PanelAdminContenido() {
   useEffect(() => {
     if (esAdmin(sesion)) cargar();
   }, [sesion, cargar]);
+
+  // El menú lateral muestra estas cifras: se le avisa cuando cambian al resolver algo aquí.
+  useEffect(() => {
+    if (resumen) avisarPendientes({ reportes: resumen.reportesPendientes, revision: resumen.lugaresEnRevision });
+  }, [resumen]);
 
   // Sin botón «Actualizar»: llega un reporte o un evento nuevo (aviso en vivo) o el admin vuelve a la pestaña → se recarga solo.
   useRefrescoAutomatico(useCallback(() => {
@@ -333,6 +317,82 @@ function PanelAdminContenido() {
 
   if (!esAdmin(sesion)) return <main className={estilos.pagina} aria-busy="true" />;
 
+  const listaReportes = (reportes && reportes.length > 0 ? (
+      <ul className={estilos.listaReportes}>
+        {reportes.map((r) => (
+          <li key={r.id} className={estilos.reporte}>
+            <span className={`${estilos.estado} ${estilos[ESTADO_REPORTE[r.estado].clase]}`}>{ESTADO_REPORTE[r.estado].etiqueta}</span>
+            <strong className={estilos.objetoReporte}>
+              {r.objetoTipo && <span className={estilos.tipoObjeto}>{TIPO_OBJETO_REPORTE[r.objetoTipo]}</span>}
+              {r.objeto}
+            </strong>
+            <p>
+              {MOTIVO_REPORTE[r.motivo] ?? r.motivo}
+              {r.descripcion ? ` · ${r.descripcion}` : ""}
+            </p>
+            <small>
+              {r.autor} · {fechaCorta(r.creadoEn)}
+            </small>
+            {(() => {
+              const reportado = usuarioParaSancionar(r);
+              if (reportado)
+                return (
+                  <span className={estilos.accionesLugar}>
+                    <button
+                      type="button"
+                      className={estilos.desactivar}
+                      onClick={() => setSancionDeReporte({ usuario: reportado, reporteId: r.id })}
+                      aria-label={`Sancionar a ${reportado.nombre} por el reporte de ${r.objeto}`}
+                    >
+                      Sancionar a {reportado.nombre}
+                    </button>
+                  </span>
+                );
+              return reporteDeUsuario(r.motivo) ? (
+                <small>No hay un usuario para sancionar: el objeto reportado ya no existe o lo creó un administrador.</small>
+              ) : null;
+            })()}
+            {r.estado === "PENDIENTE" ? (
+              <RevisarReporte
+                objeto={r.objeto}
+                ocupado={resolviendoReporte === r.id}
+                onRevisar={(decision, respuesta) => revisar(r, decision, respuesta)}
+                claseResolver={estilos.aprobar}
+                claseDescartar={estilos.desactivar}
+                onQuitarComunidad={
+                  accionModeracionDeReporte(r) === "quitar" ? (motivo) => quitarDesdeReporte(r, motivo) : undefined
+                }
+                onBajarEvento={accionModeracionDeReporte(r) === "bajar" ? (motivo) => bajarDesdeReporte(r, motivo) : undefined}
+              />
+            ) : (
+              r.respuesta && (
+                <div className={estilos.respuestaReporte}>
+                  <span>Tu respuesta</span>
+                  <p>{r.respuesta}</p>
+                </div>
+              )
+            )}
+          </li>
+        ))}
+      </ul>
+    ) : (
+      <div className={estilos.vacio}>
+        <span className={estilos.vacioIcono} aria-hidden="true">
+          <IconoBandera tamano={24} />
+        </span>
+        <strong>{reportes ? "Sin reportes por ahora" : "Cargando reportes…"}</strong>
+        <span>Cuando un estudiante reporte un lugar, una comunidad o un evento, aparecerá aquí.</span>
+      </div>
+    ));
+
+  const alertas = (
+    <Alertas
+      onAviso={aviso.mostrar}
+      onRevisar={(id) => router.replace(`/admin?pestana=usuarios&usuario=${id}`, { scroll: false })}
+      onCantidad={avisarAlertas}
+    />
+  );
+
   const cifras = [
     { valor: resumen?.lugaresActivos, etiqueta: "Lugares activos", extra: resumen?.lugaresEnRevision ? `${resumen.lugaresEnRevision} en revisión` : undefined, clase: estilos.cifraLugares, Icono: duo("lugar") },
     { valor: resumen?.estudiantes, etiqueta: "Estudiantes", clase: estilos.cifraEstudiantes, Icono: duo("birrete") },
@@ -374,34 +434,6 @@ function PanelAdminContenido() {
         ))}
       </Pieza>
 
-      <Pieza>
-        <div className={estilos.pestanas} role="tablist" aria-label="Secciones del panel">
-          {PESTANAS.map(({ id, nombre, Icono }) => (
-            <motion.button
-              key={id}
-              type="button"
-              role="tab"
-              aria-selected={pestana === id}
-              className={pestana === id ? estilos.pestanaActiva : estilos.pestana}
-              onClick={() => setPestana(id)}
-              whileTap={{ scale: 0.96 }}
-              transition={RESORTE_TOQUE}
-            >
-              {pestana === id && (
-                <motion.span
-                  layoutId="pestana-admin"
-                  className={estilos.pastilla}
-                  transition={reducir ? { duration: 0 } : { type: "spring", stiffness: 420, damping: 34 }}
-                />
-              )}
-              <span className={estilos.textoPestana}>
-                <Icono tamano={20} /> {nombre}
-              </span>
-            </motion.button>
-          ))}
-        </div>
-      </Pieza>
-
       {sancionDeReporte && (
         <FormularioSancion
           usuario={sancionDeReporte.usuario}
@@ -420,7 +452,6 @@ function PanelAdminContenido() {
         <AnimatePresence mode="wait" initial={false}>
           <motion.section
             key={pestana}
-            role="tabpanel"
             initial={reducir ? false : { opacity: 0, y: 12, filter: "blur(4px)" }}
             animate={{ opacity: 1, y: 0, filter: "blur(0px)" }}
             exit={reducir ? undefined : { opacity: 0, y: -8, filter: "blur(4px)" }}
@@ -520,83 +551,22 @@ function PanelAdminContenido() {
               </>
             )}
 
-            {pestana === "zonas" && <ZonasYCategorias onAviso={aviso.mostrar} />}
-
-            {pestana === "reportes" &&
-              (reportes && reportes.length > 0 ? (
-                <ul className={estilos.listaReportes}>
-                  {reportes.map((r) => (
-                    <li key={r.id} className={estilos.reporte}>
-                      <span className={`${estilos.estado} ${estilos[ESTADO_REPORTE[r.estado].clase]}`}>{ESTADO_REPORTE[r.estado].etiqueta}</span>
-                      <strong className={estilos.objetoReporte}>
-                        {r.objetoTipo && <span className={estilos.tipoObjeto}>{TIPO_OBJETO_REPORTE[r.objetoTipo]}</span>}
-                        {r.objeto}
-                      </strong>
-                      <p>
-                        {MOTIVO_REPORTE[r.motivo] ?? r.motivo}
-                        {r.descripcion ? ` · ${r.descripcion}` : ""}
-                      </p>
-                      <small>
-                        {r.autor} · {fechaCorta(r.creadoEn)}
-                      </small>
-                      {(() => {
-                        const reportado = usuarioParaSancionar(r);
-                        if (reportado)
-                          return (
-                            <span className={estilos.accionesLugar}>
-                              <button
-                                type="button"
-                                className={estilos.desactivar}
-                                onClick={() => setSancionDeReporte({ usuario: reportado, reporteId: r.id })}
-                                aria-label={`Sancionar a ${reportado.nombre} por el reporte de ${r.objeto}`}
-                              >
-                                Sancionar a {reportado.nombre}
-                              </button>
-                            </span>
-                          );
-                        return reporteDeUsuario(r.motivo) ? (
-                          <small>No hay un usuario para sancionar: el objeto reportado ya no existe o lo creó un administrador.</small>
-                        ) : null;
-                      })()}
-                      {r.estado === "PENDIENTE" ? (
-                        <RevisarReporte
-                          objeto={r.objeto}
-                          ocupado={resolviendoReporte === r.id}
-                          onRevisar={(decision, respuesta) => revisar(r, decision, respuesta)}
-                          claseResolver={estilos.aprobar}
-                          claseDescartar={estilos.desactivar}
-                          onQuitarComunidad={
-                            accionModeracionDeReporte(r) === "quitar" ? (motivo) => quitarDesdeReporte(r, motivo) : undefined
-                          }
-                          onBajarEvento={accionModeracionDeReporte(r) === "bajar" ? (motivo) => bajarDesdeReporte(r, motivo) : undefined}
-                        />
-                      ) : (
-                        r.respuesta && (
-                          <div className={estilos.respuestaReporte}>
-                            <span>Tu respuesta</span>
-                            <p>{r.respuesta}</p>
-                          </div>
-                        )
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <div className={estilos.vacio}>
-                  <span className={estilos.vacioIcono} aria-hidden="true">
-                    <IconoBandera tamano={24} />
-                  </span>
-                  <strong>{reportes ? "Sin reportes por ahora" : "Cargando reportes…"}</strong>
-                  <span>Cuando un estudiante reporte un lugar, una comunidad o un evento, aparecerá aquí.</span>
-                </div>
-              ))}
-
-            {pestana === "alertas" && (
-              <Alertas
-                onAviso={aviso.mostrar}
-                onRevisar={(id) => router.replace(`/admin?pestana=usuarios&usuario=${id}`, { scroll: false })}
-              />
+            {(pestana === "zonas" || pestana === "categorias") && (
+              <ZonasYCategorias vista={pestana} onAviso={aviso.mostrar} />
             )}
+
+            {pestana === "reportes" && listaReportes}
+
+            {pestana === "pendientes" && (
+              <div className={estilos.pendientes}>
+                <h2>Reportes</h2>
+                {listaReportes}
+                <h2>Alertas</h2>
+                {alertas}
+              </div>
+            )}
+
+            {pestana === "alertas" && alertas}
 
             {pestana === "comunidades" && <ComunidadesAdmin onAviso={aviso.mostrar} />}
 

@@ -19,7 +19,7 @@ type Tipo = "zona" | "categoria";
 type Forma = { tipo: Tipo; id: number | null };
 type Confirmacion = { tipo: Tipo; id: number; nombre: string; lugares: number };
 
-type Props = { onAviso: (texto: string) => void };
+type Props = { vista: "zonas" | "categorias"; onAviso: (texto: string) => void };
 
 const mensaje = (e: unknown, porDefecto: string) => (e instanceof Error && e.message ? e.message : porDefecto);
 
@@ -27,7 +27,7 @@ const ordenar = <T extends { nombre: string; activa: boolean }>(lista: T[]) =>
   [...lista].sort((a, b) => Number(b.activa) - Number(a.activa) || a.nombre.localeCompare(b.nombre, "es"));
 
 /** HU39: el admin gestiona zonas (campus) y categorías del catálogo sin tocar la base. */
-export default function ZonasYCategorias({ onAviso }: Props) {
+export default function ZonasYCategorias({ vista, onAviso }: Props) {
   const [catalogo, setCatalogo] = useState<CatalogoAdmin | null>(null);
   const [error, setError] = useState("");
   const [forma, setForma] = useState<Forma | null>(null);
@@ -222,121 +222,125 @@ export default function ZonasYCategorias({ onAviso }: Props) {
     <div className={estilos.contenedor}>
       {error && <p className={estilos.error} role="alert">{error}</p>}
 
-      <section className={estilos.bloque} aria-labelledby="titulo-zonas">
-        <div className={estilos.cabecera}>
-          <div>
-            <h2 id="titulo-zonas">Zonas (campus)</h2>
-            <p>Cada zona tiene un centro y un radio. Al desactivarla, los lugares se conservan pero deja de ofrecerse.</p>
+      {vista === "zonas" && (
+        <section className={estilos.bloque} aria-labelledby="titulo-zonas">
+          <div className={estilos.cabecera}>
+            <div>
+              <h2 id="titulo-zonas">Zonas (campus)</h2>
+              <p>Cada zona tiene un centro y un radio. Al desactivarla, los lugares se conservan pero deja de ofrecerse.</p>
+            </div>
+            {forma?.tipo !== "zona" && (
+              <button type="button" className="hz-btn hz-btn-primary" onClick={() => abrirNueva("zona")}>
+                <IconoMas tamano={18} /> Nueva zona
+              </button>
+            )}
           </div>
-          {forma?.tipo !== "zona" && (
-            <button type="button" className="hz-btn hz-btn-primary" onClick={() => abrirNueva("zona")}>
-              <IconoMas tamano={18} /> Nueva zona
-            </button>
-          )}
-        </div>
 
-        {formulario("zona")}
+          {formulario("zona")}
 
-        {catalogo === null ? (
-          <div className={estilos.cargando} role="status" aria-label="Cargando zonas">
-            <span className="hz-skeleton" /><span className="hz-skeleton" />
-          </div>
-        ) : catalogo.zonas.length === 0 ? (
-          <p className={estilos.vacio}>Todavía no hay zonas. Crea al menos una para que los estudiantes elijan su campus.</p>
-        ) : (
-          <ul className={estilos.lista}>
-            {catalogo.zonas.map((z) => (
-              <li key={z.id} className={z.activa ? estilos.fila : `${estilos.fila} ${estilos.filaInactiva}`}>
-                <div className={estilos.datos}>
-                  <span className={estilos.nombre}>{z.nombre}</span>
-                  <span className={estilos.dato}>
-                    {z.latitud}, {z.longitud} · {z.radioMaxM} m · {z.lugares} {z.lugares === 1 ? "lugar" : "lugares"}
-                  </span>
-                </div>
-                <span className={z.activa ? estilos.activo : estilos.inactivo}>{z.activa ? "Activa" : "Desactivada"}</span>
-                <div className={estilos.accionesFila}>
-                  <button type="button" className="hz-btn" onClick={() => abrirEditar("zona", z)}>Editar</button>
-                  {confirmando?.tipo === "zona" && confirmando.id === z.id ? (
-                    <>
-                      <span className={estilos.pregunta}>{textoConfirmarDesactivar("zona", z.nombre, z.lugares)}</span>
-                      <button type="button" className="hz-btn hz-btn-peligro" disabled={procesando === `zona-${z.id}`} onClick={() => void confirmarDesactivacion()}>
-                        Sí, desactivar
+          {catalogo === null ? (
+            <div className={estilos.cargando} role="status" aria-label="Cargando zonas">
+              <span className="hz-skeleton" /><span className="hz-skeleton" />
+            </div>
+          ) : catalogo.zonas.length === 0 ? (
+            <p className={estilos.vacio}>Todavía no hay zonas. Crea al menos una para que los estudiantes elijan su campus.</p>
+          ) : (
+            <ul className={estilos.lista}>
+              {catalogo.zonas.map((z) => (
+                <li key={z.id} className={z.activa ? estilos.fila : `${estilos.fila} ${estilos.filaInactiva}`}>
+                  <div className={estilos.datos}>
+                    <span className={estilos.nombre}>{z.nombre}</span>
+                    <span className={estilos.dato}>
+                      {z.latitud}, {z.longitud} · {z.radioMaxM} m · {z.lugares} {z.lugares === 1 ? "lugar" : "lugares"}
+                    </span>
+                  </div>
+                  <span className={z.activa ? estilos.activo : estilos.inactivo}>{z.activa ? "Activa" : "Desactivada"}</span>
+                  <div className={estilos.accionesFila}>
+                    <button type="button" className="hz-btn" onClick={() => abrirEditar("zona", z)}>Editar</button>
+                    {confirmando?.tipo === "zona" && confirmando.id === z.id ? (
+                      <>
+                        <span className={estilos.pregunta}>{textoConfirmarDesactivar("zona", z.nombre, z.lugares)}</span>
+                        <button type="button" className="hz-btn hz-btn-peligro" disabled={procesando === `zona-${z.id}`} onClick={() => void confirmarDesactivacion()}>
+                          Sí, desactivar
+                        </button>
+                        <button type="button" className="hz-btn" onClick={() => setConfirmando(null)}>No</button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        className={z.activa ? "hz-btn hz-btn-peligro" : "hz-btn"}
+                        disabled={procesando === `zona-${z.id}`}
+                        onClick={() => void cambiarActiva("zona", z.id, !z.activa, z.nombre, z.lugares)}
+                      >
+                        {z.activa ? "Desactivar" : "Reactivar"}
                       </button>
-                      <button type="button" className="hz-btn" onClick={() => setConfirmando(null)}>No</button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      className={z.activa ? "hz-btn hz-btn-peligro" : "hz-btn"}
-                      disabled={procesando === `zona-${z.id}`}
-                      onClick={() => void cambiarActiva("zona", z.id, !z.activa, z.nombre, z.lugares)}
-                    >
-                      {z.activa ? "Desactivar" : "Reactivar"}
-                    </button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className={estilos.bloque} aria-labelledby="titulo-categorias">
-        <div className={estilos.cabecera}>
-          <div>
-            <h2 id="titulo-categorias">Categorías</h2>
-            <p>Los tipos de lugar del catálogo. Una categoría desactivada no aparece en formularios nuevos.</p>
-          </div>
-          {forma?.tipo !== "categoria" && (
-            <button type="button" className="hz-btn hz-btn-primary" onClick={() => abrirNueva("categoria")}>
-              <IconoMas tamano={18} /> Nueva categoría
-            </button>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
           )}
-        </div>
+        </section>
+      )}
 
-        {formulario("categoria")}
-
-        {catalogo === null ? (
-          <div className={estilos.cargando} role="status" aria-label="Cargando categorías">
-            <span className="hz-skeleton" /><span className="hz-skeleton" />
+      {vista === "categorias" && (
+        <section className={estilos.bloque} aria-labelledby="titulo-categorias">
+          <div className={estilos.cabecera}>
+            <div>
+              <h2 id="titulo-categorias">Categorías</h2>
+              <p>Los tipos de lugar del catálogo. Una categoría desactivada no aparece en formularios nuevos.</p>
+            </div>
+            {forma?.tipo !== "categoria" && (
+              <button type="button" className="hz-btn hz-btn-primary" onClick={() => abrirNueva("categoria")}>
+                <IconoMas tamano={18} /> Nueva categoría
+              </button>
+            )}
           </div>
-        ) : catalogo.categorias.length === 0 ? (
-          <p className={estilos.vacio}>Todavía no hay categorías.</p>
-        ) : (
-          <ul className={estilos.lista}>
-            {catalogo.categorias.map((c) => (
-              <li key={c.id} className={c.activa ? estilos.fila : `${estilos.fila} ${estilos.filaInactiva}`}>
-                <div className={estilos.datos}>
-                  <span className={estilos.nombre}>{c.nombre}</span>
-                  <span className={estilos.dato}>{c.lugares} {c.lugares === 1 ? "lugar" : "lugares"}</span>
-                </div>
-                <span className={c.activa ? estilos.activo : estilos.inactivo}>{c.activa ? "Activa" : "Desactivada"}</span>
-                <div className={estilos.accionesFila}>
-                  <button type="button" className="hz-btn" onClick={() => abrirEditar("categoria", c)}>Editar</button>
-                  {confirmando?.tipo === "categoria" && confirmando.id === c.id ? (
-                    <>
-                      <span className={estilos.pregunta}>{textoConfirmarDesactivar("categoria", c.nombre, c.lugares)}</span>
-                      <button type="button" className="hz-btn hz-btn-peligro" disabled={procesando === `categoria-${c.id}`} onClick={() => void confirmarDesactivacion()}>
-                        Sí, desactivar
+
+          {formulario("categoria")}
+
+          {catalogo === null ? (
+            <div className={estilos.cargando} role="status" aria-label="Cargando categorías">
+              <span className="hz-skeleton" /><span className="hz-skeleton" />
+            </div>
+          ) : catalogo.categorias.length === 0 ? (
+            <p className={estilos.vacio}>Todavía no hay categorías.</p>
+          ) : (
+            <ul className={estilos.lista}>
+              {catalogo.categorias.map((c) => (
+                <li key={c.id} className={c.activa ? estilos.fila : `${estilos.fila} ${estilos.filaInactiva}`}>
+                  <div className={estilos.datos}>
+                    <span className={estilos.nombre}>{c.nombre}</span>
+                    <span className={estilos.dato}>{c.lugares} {c.lugares === 1 ? "lugar" : "lugares"}</span>
+                  </div>
+                  <span className={c.activa ? estilos.activo : estilos.inactivo}>{c.activa ? "Activa" : "Desactivada"}</span>
+                  <div className={estilos.accionesFila}>
+                    <button type="button" className="hz-btn" onClick={() => abrirEditar("categoria", c)}>Editar</button>
+                    {confirmando?.tipo === "categoria" && confirmando.id === c.id ? (
+                      <>
+                        <span className={estilos.pregunta}>{textoConfirmarDesactivar("categoria", c.nombre, c.lugares)}</span>
+                        <button type="button" className="hz-btn hz-btn-peligro" disabled={procesando === `categoria-${c.id}`} onClick={() => void confirmarDesactivacion()}>
+                          Sí, desactivar
+                        </button>
+                        <button type="button" className="hz-btn" onClick={() => setConfirmando(null)}>No</button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        className={c.activa ? "hz-btn hz-btn-peligro" : "hz-btn"}
+                        disabled={procesando === `categoria-${c.id}`}
+                        onClick={() => void cambiarActiva("categoria", c.id, !c.activa, c.nombre, c.lugares)}
+                      >
+                        {c.activa ? "Desactivar" : "Reactivar"}
                       </button>
-                      <button type="button" className="hz-btn" onClick={() => setConfirmando(null)}>No</button>
-                    </>
-                  ) : (
-                    <button
-                      type="button"
-                      className={c.activa ? "hz-btn hz-btn-peligro" : "hz-btn"}
-                      disabled={procesando === `categoria-${c.id}`}
-                      onClick={() => void cambiarActiva("categoria", c.id, !c.activa, c.nombre, c.lugares)}
-                    >
-                      {c.activa ? "Desactivar" : "Reactivar"}
-                    </button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
     </div>
   );
 }

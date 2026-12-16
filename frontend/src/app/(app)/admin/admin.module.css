@@ -131,50 +131,16 @@
   font-weight: 800;
 }
 
-.pestanas {
-  display: inline-flex;
-  max-width: 100%;
-  overflow-x: auto;
-  padding: 5px;
-  border-radius: 18px;
-  background: var(--fondo-suave);
-  scrollbar-width: none;
+/* Pantalla de entrada: reportes y alertas juntos. */
+.pendientes {
+  display: grid;
+  gap: 14px;
 }
 
-.pestana,
-.pestanaActiva {
-  position: relative;
-  flex-shrink: 0;
-  min-height: 44px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 14px;
-  background: none;
-  color: var(--texto-tenue);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.pestanaActiva {
+.pendientes h2 {
+  margin: 0;
   color: var(--ucb-marino);
-  font-weight: 800;
-}
-
-.pastilla {
-  position: absolute;
-  inset: 0;
-  border-radius: 14px;
-  background: var(--superficie);
-  box-shadow: var(--sombra-2);
-}
-
-.textoPestana {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
+  font-size: 1.15rem;
 }
 
 .conteo {
@@ -677,7 +643,6 @@
 
 @media (hover: hover) and (pointer: fine) {
   .filtro:hover { border-color: var(--ucb-azul-medio); color: var(--ucb-marino); }
-  .pestana:hover { color: var(--ucb-marino); }
 }
 
 @media (min-width: 900px) {
