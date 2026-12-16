@@ -16,11 +16,13 @@ public class AuthController : ControllerBase
 {
     private readonly IAuthService _authService;
     private readonly RegistroService _registro;
+    private readonly RestablecimientoService _restablecimiento;
 
-    public AuthController(IAuthService authService, RegistroService registro)
+    public AuthController(IAuthService authService, RegistroService registro, RestablecimientoService restablecimiento)
     {
         _authService = authService;
         _registro = registro;
+        _restablecimiento = restablecimiento;
     }
 
     /// <summary>HU31: crea la cuenta de estudiante (sin verificar) y manda el enlace de verificación al correo.</summary>
@@ -64,6 +66,28 @@ public class AuthController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status503ServiceUnavailable)]
     public Task<IActionResult> ReenviarVerificacion([FromBody] ReenviarVerificacionRequest request, CancellationToken ct)
         => Ejecutar(async () => Ok(await _registro.ReenviarAsync(request, ct)));
+
+    /// <summary>HU40: manda un enlace para restablecer la contraseña (1 h, un solo uso). Pedir otro invalida los anteriores.</summary>
+    /// <remarks>
+    /// Responde siempre 200 con el mismo mensaje, exista o no la cuenta. Solo envía si la cuenta existe, no tiene baja ni
+    /// suspensión ni está desactivada, y no superó 1 correo por minuto y 5 por hora.
+    /// </remarks>
+    /// <response code="200">Pedido recibido.</response>
+    [HttpPost("olvide-contrasena")]
+    [EnableRateLimiting(ReglasCuenta.PoliticaLogin)]
+    [ProducesResponseType(typeof(MensajeResponse), StatusCodes.Status200OK)]
+    public Task<IActionResult> OlvideContrasena([FromBody] OlvideContrasenaRequest request, CancellationToken ct)
+        => Ejecutar(async () => Ok(await _restablecimiento.PedirEnlaceAsync(request, ct)));
+
+    /// <summary>HU40: guarda la contraseña nueva con el token del correo. No inicia sesión.</summary>
+    /// <response code="200">Contraseña actualizada; si el correo no estaba verificado, queda verificado.</response>
+    /// <response code="400">Enlace inválido, vencido o usado (<c>TOKEN_INVALIDO</c>) o contraseña que no cumple la regla (<c>VALIDACION</c>).</response>
+    [HttpPost("restablecer-contrasena")]
+    [EnableRateLimiting(ReglasCuenta.PoliticaLogin)]
+    [ProducesResponseType(typeof(MensajeResponse), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    public Task<IActionResult> RestablecerContrasena([FromBody] RestablecerContrasenaRequest request, CancellationToken ct)
+        => Ejecutar(async () => Ok(await _restablecimiento.RestablecerAsync(request, ct)));
 
     private async Task<IActionResult> Ejecutar(Func<Task<IActionResult>> accion)
     {

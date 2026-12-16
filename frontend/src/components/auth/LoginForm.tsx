@@ -183,6 +183,12 @@ export default function LoginForm({ modoInicial = "login", sobreVideo = false }:
 
   const aviso = avisoSesion && <AvisoSesion mensaje={avisoSesion} />;
 
+  const olvide = (
+    <p className={styles.pie}>
+      <Link href="/olvide-contrasena">¿Olvidaste tu contraseña?</Link>
+    </p>
+  );
+
   const google = GOOGLE_CLIENT_ID ? <BotonGoogle alEntrar={entrarConGoogle} /> : null;
 
   return (
@@ -220,6 +226,7 @@ export default function LoginForm({ modoInicial = "login", sobreVideo = false }:
               {enviando && <span className={styles.girando} aria-hidden="true" />}
               {enviando ? "Ingresando…" : "Ingresar al panel"}
             </motion.button>
+            {olvide}
           </form>
         </>
       ) : esRegistro ? (
@@ -244,6 +251,7 @@ export default function LoginForm({ modoInicial = "login", sobreVideo = false }:
               {enviando && <span className={styles.girando} aria-hidden="true" />}
               {enviando ? "Ingresando…" : "Iniciar sesión"}
             </button>
+            {olvide}
           </form>
 
           {google}

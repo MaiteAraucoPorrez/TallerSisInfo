@@ -192,7 +192,8 @@ Con Google no hace falta nada de esto: Google ya verificó el correo.
 2026-12-01) solo valía para el `ADMIN`; ya no hay distinción de entorno y se quitó `LOGIN_ESTUDIANTES_CON_CONTRASENA`.
 Una cuenta solo-Google no tiene contraseña de BREAKU: `POST /api/auth/login` responde **401** «Credenciales inválidas.»
 (el mismo mensaje de siempre, para no revelar qué cuentas existen). `PUT /api/perfil/contrasena` está permitido para quien
-tiene contraseña y responde **400** `SOLO_GOOGLE` a un estudiante solo-Google (no la puede crear).
+tiene contraseña y responde **400** `SOLO_GOOGLE` a un estudiante solo-Google (desde el perfil no la puede crear; sí con
+«Olvidé mi contraseña», HU40).
 
 **Cuentas registradas con contraseña antes de HU31:** pueden tener `correo_verificado = 0`; ahora el login les responde 403 y
 se verifican con el reenvío. Si el dueño real del correo entra con Google, se enlaza, el correo queda verificado y **la
@@ -270,6 +271,41 @@ Manda un enlace nuevo y deja vencidos los anteriores. Límite por cuenta: **1 po
 | 400 | Correo que no es `@ucb.edu.bo` | `VALIDACION` |
 | 429 | Pidió demasiados correos | `DEMASIADOS_ENVIOS`, con `esperaSegundos` y `Retry-After`: «Pediste el correo hace muy poco. Espera N segundos…» |
 | 503 | El proveedor de correo no respondió | `CORREO_NO_ENVIADO` |
+
+### Olvidé mi contraseña (HU40)
+
+Login → «¿Olvidaste tu contraseña?» (`/olvide-contrasena`) → correo con `{FRONTEND_ORIGIN}/restablecer-contrasena?token=<token>`
+→ la persona elige la contraseña → vuelve al login. Token de 32 bytes aleatorios; en la base solo su hash SHA-256
+(`restablecimiento_contrasena`, migración 037). Vence en **1 hora**, sirve **una sola vez** y pedir otro invalida los
+anteriores. Abrir el enlace no lo consume. La recuperación de Google del login se mantiene.
+
+Elegibles: estudiantes, administradores con cualquier correo y cuentas solo-Google (crean así su primera contraseña). No:
+cuentas con baja, suspensión o desactivadas. Los dos endpoints comparten el límite de 30 por minuto por IP del login (429).
+
+#### `POST /api/auth/olvide-contrasena`
+
+```json
+{ "correo": "ana@ucb.edu.bo" }
+```
+
+Responde **siempre 200** con `{ "mensaje": "Si el correo está registrado, te enviamos un enlace (revisa también el spam)." }`:
+exista o no la cuenta, sea o no elegible, si superó el límite por cuenta (**1 por minuto y 5 por hora**; no se envía) o si
+el proveedor de correo falló.
+
+#### `POST /api/auth/restablecer-contrasena`
+
+```json
+{ "token": "…", "nueva": "nueva2026" }
+```
+
+| Código | Caso | `detail` / `codigo` |
+|---|---|---|
+| **200** | Contraseña guardada (BCrypt). El correo queda verificado. No inicia sesión | `{ "mensaje": "Contraseña actualizada, inicia sesión" }` |
+| 400 | Token inexistente, vencido, ya usado, o de una cuenta bloqueada (no se distingue cuál) | `TOKEN_INVALIDO`: «El enlace no es válido o ya venció. Pide uno nuevo.» |
+| 400 | La contraseña no cumple la regla de `PUT /api/perfil/contrasena` (no gasta el token) | `VALIDACION` con el motivo |
+
+El cambio queda en `historial_cambio` sin la contraseña. Las sesiones ya abiertas no se cierran. La purga de cuenta borra
+estos tokens.
 
 ### Decisiones de auth
 
@@ -636,7 +672,7 @@ Body de `POST` y `PUT`:
 
 ### `PUT /api/perfil/contrasena`
 
-Requiere JWT. Perfil → Seguridad. Para el `ADMIN` y para quien ya tiene contraseña (un estudiante que se registró con ella, HU31). Un estudiante solo-Google no la puede crear.
+Requiere JWT. Perfil → Seguridad. Para el `ADMIN` y para quien ya tiene contraseña (un estudiante que se registró con ella, HU31). Un estudiante solo-Google no la puede crear desde el perfil (sí con «Olvidé mi contraseña», HU40).
 
 ```json
 { "actual": "********", "nueva": "nueva2026", "confirmacion": "nueva2026" }
@@ -1467,7 +1503,7 @@ Antes había **una sola cuenta ADMIN** compartida: todo quedaba firmado por la m
 |---|---|---|
 | Alta | `POST /api/admin/administradores` `{nombre, correo}`: nombre de 3 a 100, correo @ucb.edu.bo sin cuenta en BREAKU (si no, 409 `YA_EXISTE`). Devuelve `{administrador, contrasenaTemporal}`; la contraseña se muestra **una sola vez** | ✅ Definido |
 | Contraseña temporal | 14 caracteres, letras y números, sin 0/O/1/l/I. Se guarda cifrada (BCrypt) y en el historial queda `contrasena: "temporal"`. `GET /api/perfil` trae `contrasenaTemporal: true` hasta que la persona la cambia con `PUT /api/perfil/contrasena` (el panel la lleva a «Mi cuenta» antes de dejarla seguir) | ✅ Definido |
-| Olvidé mi contraseña (admin) | Otro admin genera una temporal nueva: `POST /api/admin/administradores/{id}/contrasena-temporal`. La propia, no (400 `A_TI_MISMO`) | ✅ Definido |
+| Olvidé mi contraseña (admin) | Por correo (HU40: `POST /api/auth/olvide-contrasena`) u otro admin genera una temporal nueva: `POST /api/admin/administradores/{id}/contrasena-temporal`. La propia temporal, no (400 `A_TI_MISMO`) | ✅ Definido |
 | Desactivar | `PATCH /api/admin/administradores/{id}` `{activo}`. No la propia (400 `A_TI_MISMO`), nunca el último admin activo (409 `ULTIMO_ADMIN`). No se borra: su historial queda. La sesión deja de valer enseguida y el login responde 403 «Tu cuenta está desactivada.» (el mismo bloqueo de HU28) | ✅ Definido |
 | Quién hizo qué | `GET /api/admin/actividad?adminId=&limite=` (60 por defecto, máximo 200): cambios del historial hechos por admins (lugares, eventos, campus, categorías, cuentas), reportes resueltos y sanciones aplicadas o levantadas, con una frase por movimiento (`ReglasActividadAdmin`) | ✅ Definido |
 | Google | Sigue igual: el admin entra solo con contraseña y nadie se vuelve admin con Google | ✅ Definido |

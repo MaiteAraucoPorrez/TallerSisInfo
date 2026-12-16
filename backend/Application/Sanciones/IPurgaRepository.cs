@@ -40,6 +40,9 @@ public interface IPurgaRepository
     /// <summary>HU31: sus enlaces de verificación del correo (la baja conserva la fila de usuario, así que no basta el ON DELETE CASCADE).</summary>
     Task EliminarVerificacionesCorreoAsync(int usuarioId, CancellationToken ct = default);
 
+    /// <summary>HU40: sus enlaces para restablecer la contraseña (por la misma razón que los de verificación).</summary>
+    Task EliminarRestablecimientosContrasenaAsync(int usuarioId, CancellationToken ct = default);
+
     /// <summary>
     /// Suelta las claves foráneas de «quién lo hizo» que apuntan al usuario desde filas que se conservan:
     /// <c>usuario.updated_by</c> queda en NULL; las que no admiten NULL pasan a otro administrador.

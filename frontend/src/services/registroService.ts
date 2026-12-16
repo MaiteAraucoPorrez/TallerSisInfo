@@ -1,7 +1,7 @@
 import { API_URL } from "@/lib/config";
 import { MENSAJE_ENLACE_INVALIDO } from "@/lib/reglasRegistro";
 
-/** HU31: error de registro, verificación o reenvío. `codigo` es el del backend; `esperaSegundos` viene con el límite de envíos. */
+/** HU31 y HU40: error de registro, verificación, reenvío o restablecimiento. `codigo` es el del backend; `esperaSegundos` viene con el límite de envíos. */
 export class ErrorRegistro extends Error {
   constructor(
     mensaje: string,
@@ -12,7 +12,9 @@ export class ErrorRegistro extends Error {
   }
 }
 
-async function enviar(ruta: "registro" | "verificar-correo" | "reenviar-verificacion", cuerpo: object): Promise<void> {
+type Ruta = "registro" | "verificar-correo" | "reenviar-verificacion" | "olvide-contrasena" | "restablecer-contrasena";
+
+async function enviar(ruta: Ruta, cuerpo: object): Promise<void> {
   let res: Response;
   try {
     res = await fetch(`${API_URL}/api/auth/${ruta}`, {
@@ -38,6 +40,11 @@ export const registrar = (datos: { nombre: string; correo: string; contrasena: s
   enviar("registro", datos);
 
 export const reenviarVerificacion = (correo: string) => enviar("reenviar-verificacion", { correo });
+
+/** HU40: responde igual exista o no la cuenta. */
+export const pedirRestablecimiento = (correo: string) => enviar("olvide-contrasena", { correo });
+
+export const restablecerContrasena = (token: string, nueva: string) => enviar("restablecer-contrasena", { token, nueva });
 
 const verificaciones = new Map<string, Promise<void>>();
 

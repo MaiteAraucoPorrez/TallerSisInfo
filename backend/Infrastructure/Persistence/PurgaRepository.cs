@@ -134,6 +134,9 @@ public sealed class PurgaRepository : IPurgaRepository
     public Task EliminarVerificacionesCorreoAsync(int usuarioId, CancellationToken ct = default)
         => _db.Database.ExecuteSqlAsync($"DELETE FROM verificacion_correo WHERE usuario_id = {usuarioId}", ct);
 
+    public Task EliminarRestablecimientosContrasenaAsync(int usuarioId, CancellationToken ct = default)
+        => _db.Database.ExecuteSqlAsync($"DELETE FROM restablecimiento_contrasena WHERE usuario_id = {usuarioId}", ct);
+
     public async Task SoltarReferenciasDeAutoriaAsync(int usuarioId, CancellationToken ct = default)
     {
         await _db.Database.ExecuteSqlAsync($"UPDATE usuario SET updated_by = NULL WHERE updated_by = {usuarioId}", ct);

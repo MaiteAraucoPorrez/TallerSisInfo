@@ -178,6 +178,7 @@ public class PurgaUsuarioServiceTests
         public Task EliminarHistorialAsync(int usuarioId, CancellationToken ct = default) => Anotar("Historial");
         public Task EliminarSancionesAsync(int usuarioId, CancellationToken ct = default) => Anotar("Sanciones");
         public Task EliminarVerificacionesCorreoAsync(int usuarioId, CancellationToken ct = default) => Anotar("VerificacionesCorreo");
+        public Task EliminarRestablecimientosContrasenaAsync(int usuarioId, CancellationToken ct = default) => Anotar("RestablecimientosContrasena");
 
         public async Task AnonimizarUsuarioAsync(int usuarioId, string hashInutilizable, DateTime ahoraUtc, CancellationToken ct = default)
         {
@@ -242,7 +243,7 @@ public class PurgaUsuarioServiceTests
 
         Assert.Equal(
             ["Participaciones", "Notificaciones", "Conexiones", "Eventos", "Reportes", "Recomendaciones", "LugaresRecuperados", "Logs",
-             "Puentes", "Horarios", "Historial", "VerificacionesCorreo", "Anonimizar"],
+             "Puentes", "Horarios", "Historial", "VerificacionesCorreo", "RestablecimientosContrasena", "Anonimizar"],
             Pasos(repo));
         Assert.DoesNotContain("Sanciones", repo.Llamadas);
         Assert.DoesNotContain("EliminarUsuario", repo.Llamadas);
@@ -259,6 +260,7 @@ public class PurgaUsuarioServiceTests
 
         var llamadas = Pasos(repo);
         Assert.Contains("VerificacionesCorreo", llamadas);
+        Assert.Contains("RestablecimientosContrasena", llamadas);
         Assert.True(llamadas.IndexOf("VerificacionesCorreo") < llamadas.IndexOf(eliminarCuenta ? "EliminarUsuario" : "Anonimizar"));
     }
 
