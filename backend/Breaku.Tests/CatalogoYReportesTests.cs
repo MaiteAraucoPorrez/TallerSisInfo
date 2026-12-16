@@ -1,6 +1,7 @@
 using Breaku.Application.Admin;
 using Breaku.Application.Horarios;
 using Breaku.Application.Reportes;
+using Breaku.Domain;
 using Breaku.Domain.Rules;
 
 namespace Breaku.Tests;
@@ -62,6 +63,19 @@ public class ReglasLugarTests
     [Fact]
     public void La_descripcion_tiene_hasta_500_caracteres()
         => Assert.Equal(ReglasLugar.MensajeDescripcion, Validar(Lugar(descripcion: new string('a', 501))));
+
+    [Fact]
+    public void Un_lugar_con_categoria_desactivada_no_es_candidato_a_recomendacion()
+    {
+        var candidato = ReglasBusquedaLugares.CandidatoRecomendable.Compile();
+        var activa = new Categoria { Activa = true };
+        var desactivada = new Categoria { Activa = false };
+
+        Assert.True(candidato(new Lugar { Estado = "ACTIVO", Recomendable = true, Categoria = activa }));
+        Assert.False(candidato(new Lugar { Estado = "ACTIVO", Recomendable = true, Categoria = desactivada }));
+        Assert.False(candidato(new Lugar { Estado = "INACTIVO", Recomendable = true, Categoria = activa }));
+        Assert.False(candidato(new Lugar { Estado = "ACTIVO", Recomendable = false, Categoria = activa }));
+    }
 }
 
 /// <summary>Reportes del estudiante: qué se puede enviar.</summary>
@@ -98,10 +112,13 @@ public class CatalogoAdminServiceTests
         public HashSet<int> Existentes { get; } = [1, 2];
         public List<(string Accion, DatosLugar? Datos)> Llamadas { get; } = [];
 
+        public List<CategoriaAdminDto> CategoriasActivas { get; } = [new(1, "Comida"), new(2, "Estudio")];
+        public List<CampusAdminDto> CampusActivos { get; } = [new(3, "Campus UCB Cochabamba", -17.3716m, -66.1439m, 500)];
+
         public Task<List<CategoriaAdminDto>> ListarCategoriasAsync(CancellationToken ct = default)
-            => Task.FromResult(new List<CategoriaAdminDto> { new(1, "Comida"), new(2, "Estudio") });
+            => Task.FromResult(CategoriasActivas);
         public Task<List<CampusAdminDto>> ListarCampusActivosAsync(CancellationToken ct = default)
-            => Task.FromResult(new List<CampusAdminDto> { new(3, "Campus UCB Cochabamba", -17.3716m, -66.1439m, 500) });
+            => Task.FromResult(CampusActivos);
         public Task<LugarDetalleAdminDto?> ObtenerLugarAsync(int lugarId, CancellationToken ct = default)
             => Task.FromResult(Existentes.Contains(lugarId)
                 ? new LugarDetalleAdminDto(lugarId, "x", null, 2, -17.3716m, -66.1439m, 30, null, null, null, "ACTIVO", true) : null);
@@ -134,8 +151,9 @@ public class CatalogoAdminServiceTests
         public Task<MetricasAdminDto> MetricasAsync(CancellationToken ct = default) => throw new NotSupportedException();
     }
 
-    private static GuardarLugarDto Pedido(string nombre = "Cafetería del Bloque C", int categoria = 1, string? abre = "07:30", string? cierra = "20:00")
-        => new(nombre, "  Café y masitas  ", categoria, -17.3716m, -66.1439m, 20, abre, cierra, 3);
+    private static GuardarLugarDto Pedido(string nombre = "Cafetería del Bloque C", int categoria = 1, string? abre = "07:30",
+        string? cierra = "20:00", decimal lat = -17.3716m, decimal lng = -66.1439m)
+        => new(nombre, "  Café y masitas  ", categoria, lat, lng, 20, abre, cierra, 3);
 
     private static (AdminService Servicio, RepositorioFalso Repo) Crear()
     {
@@ -172,6 +190,34 @@ public class CatalogoAdminServiceTests
         var (servicio, repo) = Crear();
         await servicio.EditarLugarAsync(1, Pedido(nombre: "Biblioteca Central", categoria: 2), 7);
         Assert.Equal("editar", Assert.Single(repo.Llamadas).Accion);
+    }
+
+    [Fact]
+    public async Task Editar_un_lugar_con_categoria_y_zona_desactivadas_conserva_sus_datos()
+    {
+        var (servicio, repo) = Crear();
+        repo.CategoriasActivas.Clear();   // la categoría del lugar ya no se ofrece en formularios nuevos
+        repo.CampusActivos.Clear();       // la zona del lugar ya no está activa
+
+        await servicio.EditarLugarAsync(1, Pedido(nombre: "Biblioteca Central", categoria: 2), 7);
+
+        Assert.Equal("editar", Assert.Single(repo.Llamadas).Accion);
+    }
+
+    [Fact]
+    public async Task Editar_no_acepta_cambiar_a_una_categoria_o_zona_desactivada()
+    {
+        var (servicio, repo) = Crear();
+        repo.CategoriasActivas.RemoveAll(c => c.Id == 1);
+        var ex = await Assert.ThrowsAsync<ReglaNegocioException>(
+            () => servicio.EditarLugarAsync(1, Pedido(nombre: "Biblioteca Central", categoria: 1), 7));
+        Assert.Equal("VALIDACION", ex.Codigo);
+
+        repo.CampusActivos.Clear();
+        ex = await Assert.ThrowsAsync<ReglaNegocioException>(
+            () => servicio.EditarLugarAsync(1, Pedido(nombre: "Biblioteca Central", categoria: 2, lat: -17.36m), 7));
+        Assert.Equal("VALIDACION", ex.Codigo);
+        Assert.Empty(repo.Llamadas);
     }
 
     [Theory]

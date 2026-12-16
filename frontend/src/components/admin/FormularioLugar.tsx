@@ -21,6 +21,7 @@ import {
   subirFotoLugarAdmin,
 } from "@/lib/admin";
 import { errorEtiquetas, quedaActivoYRecomendable } from "@/lib/reglasEtiquetas";
+import { opcionesCategoria } from "@/lib/reglasCatalogoAdmin";
 import CampoFoto, { CambioFoto } from "./CampoFoto";
 import SelectorEtiquetas from "./SelectorEtiquetas";
 import estilos from "./FormularioLugar.module.css";
@@ -72,6 +73,7 @@ export default function FormularioLugar({ lugarId, activarAlGuardar = false, onC
   const enCliente = useSyncExternalStore(sinSuscripcion, () => true, () => false);
   const [campos, setCampos] = useState<Campos | null>(null);
   const [categorias, setCategorias] = useState<CategoriaAdmin[]>([]);
+  const [categoriaDesactivada, setCategoriaDesactivada] = useState<{ id: number; nombre: string } | null>(null);
   const [campus, setCampus] = useState<CampusAdmin[]>([]);
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(false);
@@ -96,6 +98,10 @@ export default function FormularioLugar({ lugarId, activarAlGuardar = false, onC
       .then(([cats, camps, etiqs, lugar]) => {
         if (!activo) return;
         setCategorias(cats);
+        // HU39: /categorias solo trae las activas; el lugar puede seguir usando una desactivada.
+        setCategoriaDesactivada(lugar && !cats.some((c) => c.id === lugar.categoriaId)
+          ? { id: lugar.categoriaId, nombre: lugar.categoriaNombre ?? "Desactivada" }
+          : null);
         setCampus(camps);
         setCatalogoEtiquetas(etiqs);
         setRequiereEtiqueta(activarAlGuardar || quedaActivoYRecomendable(lugar));
@@ -244,7 +250,7 @@ export default function FormularioLugar({ lugarId, activarAlGuardar = false, onC
               Categoría
               <Selector
                 valor={campos.categoriaId}
-                opciones={categorias.map((c) => ({ valor: String(c.id), etiqueta: c.nombre }))}
+                opciones={opcionesCategoria(categorias, categoriaDesactivada)}
                 onCambio={(v) => cambiar("categoriaId", v)}
                 etiqueta="Categoría"
               />
@@ -289,7 +295,10 @@ export default function FormularioLugar({ lugarId, activarAlGuardar = false, onC
 
             <CampoFoto
               fotoActual={fotoActual}
-              categoria={categorias.find((c) => String(c.id) === campos.categoriaId)?.nombre ?? "Descanso"}
+              categoria={categorias.find((c) => String(c.id) === campos.categoriaId)?.nombre
+                ?? (categoriaDesactivada && String(categoriaDesactivada.id) === campos.categoriaId
+                  ? categoriaDesactivada.nombre
+                  : "Descanso")}
               cambio={cambioFoto}
               onCambio={(c) => {
                 setCambioFoto(c);

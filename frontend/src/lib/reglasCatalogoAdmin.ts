@@ -18,9 +18,18 @@ export function validarNombre(tipo: "zona" | "categoria", nombre: string): strin
   return null;
 }
 
-export function validarZona(nombre: string, latitud: number, longitud: number, radioMaxM: number): string | null {
+/** Convierte un campo del formulario: vacío no es cero (evita crear una zona en (0, 0)). */
+export function numero(texto: string): number | null {
+  const limpio = texto.trim().replace(",", ".");
+  if (limpio === "") return null;
+  const valor = Number(limpio);
+  return Number.isFinite(valor) ? valor : null;
+}
+
+export function validarZona(nombre: string, latitud: number | null, longitud: number | null, radioMaxM: number | null): string | null {
   const problemaNombre = validarNombre("zona", nombre);
   if (problemaNombre) return problemaNombre;
+  if (latitud === null || longitud === null || radioMaxM === null) return "Indica la latitud, la longitud y el radio.";
   if (!Number.isFinite(latitud) || latitud < -90 || latitud > 90) return "La latitud tiene que estar entre -90 y 90.";
   if (!Number.isFinite(longitud) || longitud < -180 || longitud > 180) return "La longitud tiene que estar entre -180 y 180.";
   if (!Number.isFinite(radioMaxM) || radioMaxM < RADIO_MINIMO_M || radioMaxM > RADIO_MAXIMO_M) {
@@ -39,6 +48,18 @@ export function textoConfirmarDesactivar(tipo: "zona" | "categoria", nombre: str
     ? ` Tiene ${lugares} ${lugares === 1 ? "lugar asociado" : "lugares asociados"}.`
     : "";
   return `¿Desactivar ${articulo} «${nombre}»?${aviso} ${consecuencia}`;
+}
+
+/** HU39: /categorias solo trae las activas; al editar se ofrece además la categoría actual aunque esté desactivada. */
+export function opcionesCategoria(
+  categorias: { id: number; nombre: string }[],
+  actual?: { id: number; nombre?: string } | null,
+): { valor: string; etiqueta: string }[] {
+  const opciones = categorias.map((c) => ({ valor: String(c.id), etiqueta: c.nombre }));
+  if (actual && !categorias.some((c) => c.id === actual.id)) {
+    opciones.push({ valor: String(actual.id), etiqueta: `${actual.nombre ?? "Desactivada"} (desactivada)` });
+  }
+  return opciones;
 }
 
 export function codigoDeError(e: unknown): string | undefined {

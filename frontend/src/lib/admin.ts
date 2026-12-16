@@ -139,6 +139,8 @@ export type LugarDetalleAdmin = GuardarLugar & {
   fotoUrl: string | null;
   etiquetas?: EtiquetaAdmin[];
   recomendable?: boolean;
+  /** Nombre de la categoría actual, aunque esté desactivada (no viene en /categorias). */
+  categoriaNombre?: string;
 };
 
 export const listarEtiquetasAdmin = () => pedirApi<EtiquetaAdmin[]>("/api/admin/etiquetas");

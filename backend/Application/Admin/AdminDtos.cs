@@ -78,7 +78,9 @@ public record LugarDetalleAdminDto(
     string? FotoUrl = null,
     /// <summary>HU30: sus etiquetas del catálogo.</summary>
     List<EtiquetaDto>? Etiquetas = null,
-    bool Recomendable = true);
+    bool Recomendable = true,
+    /// <summary>HU39: nombre de su categoría, aunque esté desactivada (para el formulario de edición).</summary>
+    string? CategoriaNombre = null);
 
 /// <summary>Lugar recién creado.</summary>
 public record LugarCreadoDto(int Id);

@@ -6,6 +6,8 @@ import {
   codigoDeError,
   esNombreRepetido,
   limpiarNombre,
+  numero,
+  opcionesCategoria,
   textoConfirmarDesactivar,
   validarNombre,
   validarZona,
@@ -35,6 +37,17 @@ test("HU39: coordenadas y radio fuera de rango dan error", () => {
   assert.ok(validarZona("Campus", -17, -66, 10001));
 });
 
+test("HU39: un campo vacío no se convierte en la coordenada 0", () => {
+  assert.equal(numero(""), null);
+  assert.equal(numero("   "), null);
+  assert.equal(numero("abc"), null);
+  assert.equal(numero("0"), 0);
+  assert.equal(numero("-17,5"), -17.5);
+  assert.ok(validarZona("Campus", numero(""), numero("-66"), numero("500")));
+  assert.ok(validarZona("Campus", numero("-17"), numero(""), numero("500")));
+  assert.ok(validarZona("Campus", numero("-17"), numero("-66"), numero("")));
+});
+
 test("HU39: antes de desactivar se dice cuántos lugares tiene", () => {
   const texto = textoConfirmarDesactivar("zona", "Campus UCB", 13);
   assert.match(texto, /Campus UCB/);
@@ -42,6 +55,14 @@ test("HU39: antes de desactivar se dice cuántos lugares tiene", () => {
   assert.match(texto, /se conservan/);
   assert.match(textoConfirmarDesactivar("categoria", "Estudio", 1), /1 lugar asociado/);
   assert.doesNotMatch(textoConfirmarDesactivar("categoria", "Estudio", 0), /lugares asociados/);
+});
+
+test("HU39: al editar se ofrece la categoría actual aunque esté desactivada", () => {
+  assert.deepEqual(opcionesCategoria([{ id: 1, nombre: "Comida" }], { id: 2, nombre: "Estudio" }), [
+    { valor: "1", etiqueta: "Comida" },
+    { valor: "2", etiqueta: "Estudio (desactivada)" },
+  ]);
+  assert.equal(opcionesCategoria([{ id: 2, nombre: "Estudio" }], { id: 2, nombre: "Estudio" }).length, 1);
 });
 
 test("HU39: el conflicto de nombre se reconoce por su código", () => {

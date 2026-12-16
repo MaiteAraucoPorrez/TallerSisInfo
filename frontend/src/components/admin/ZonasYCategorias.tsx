@@ -12,7 +12,7 @@ import {
   editarZonaAdmin,
   listarCatalogoAdmin,
 } from "@/lib/catalogoAdmin";
-import { esNombreRepetido, limpiarNombre, textoConfirmarDesactivar, validarZona, validarNombre } from "@/lib/reglasCatalogoAdmin";
+import { esNombreRepetido, limpiarNombre, numero, textoConfirmarDesactivar, validarZona, validarNombre } from "@/lib/reglasCatalogoAdmin";
 import estilos from "./ZonasYCategorias.module.css";
 
 type Tipo = "zona" | "categoria";
@@ -83,18 +83,14 @@ export default function ZonasYCategorias({ onAviso }: Props) {
     if (!forma || guardando) return;
 
     const limpio = limpiarNombre(nombre);
-    let lat = 0;
-    let lng = 0;
-    let radioM = 0;
+    const lat = numero(latitud);
+    const lng = numero(longitud);
+    const radioM = numero(radio);
     const problema = forma.tipo === "zona"
-      ? validarZona(nombre, Number(latitud), Number(longitud), Number(radio))
+      ? validarZona(nombre, lat, lng, radioM)
       : validarNombre("categoria", nombre);
     if (problema) return setErrorForma(problema);
-    if (forma.tipo === "zona") {
-      lat = Number(latitud);
-      lng = Number(longitud);
-      radioM = Number(radio);
-    }
+    if (lat === null || lng === null || radioM === null) return setErrorForma("Indica la latitud, la longitud y el radio.");
 
     const datos = { nombre: limpio, latitud: lat, longitud: lng, radioMaxM: radioM };
     setGuardando(true);
