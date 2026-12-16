@@ -9,7 +9,7 @@ public sealed record OpcionesBrevo(string ApiKey, string From, string FromName);
 
 /// <summary>
 /// Envía por la API HTTP de Brevo (POST /v3/smtp/email), no por SMTP: Render gratis bloquea los puertos SMTP.
-/// Nunca registra la clave ni el contenido del correo (lleva el enlace de verificación).
+/// Nunca registra la clave ni el contenido del correo (lleva el enlace con el token).
 /// </summary>
 public sealed class BrevoEmailSender : IEmailSender
 {
@@ -45,7 +45,7 @@ public sealed class BrevoEmailSender : IEmailSender
             using var respuesta = await _http.SendAsync(pedido, ct);
             if (respuesta.IsSuccessStatusCode) return;
 
-            _log.LogError("Brevo rechazó el correo de verificación: HTTP {Estado}.", (int)respuesta.StatusCode);
+            _log.LogError("Brevo rechazó el correo: HTTP {Estado}.", (int)respuesta.StatusCode);
             throw new CorreoNoEnviadoException($"Brevo respondió {(int)respuesta.StatusCode}.");
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
