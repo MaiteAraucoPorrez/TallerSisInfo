@@ -16,6 +16,7 @@ public static class ReglasActividadAdmin
     public const string TipoAdministrador = "ADMINISTRADOR";
     public const string TipoCuenta = "CUENTA";
     public const string TipoCampus = "CAMPUS";
+    public const string TipoCategoria = "CATEGORIA";
     public const string TipoReporte = "REPORTE";
     public const string TipoSancion = "SANCION";
 
@@ -39,7 +40,8 @@ public static class ReglasActividadAdmin
             "LUGAR" => new(c.Fecha, c.AdminId, c.AdminNombre, TipoLugar, c.EntidadId, DescribirLugar(c.Accion, antes, despues, nombre)),
             "EVENTO" => new(c.Fecha, c.AdminId, c.AdminNombre, TipoEvento, c.EntidadId, DescribirEvento(antes, despues, nombre)),
             "USUARIO" => DescribirUsuario(c, antes, despues, nombre),
-            "ZONA" => new(c.Fecha, c.AdminId, c.AdminNombre, TipoCampus, c.EntidadId, $"Editó el campus «{nombre}»"),
+            "ZONA" => new(c.Fecha, c.AdminId, c.AdminNombre, TipoCampus, c.EntidadId, DescribirCatalogo(c.Accion, antes, despues, "el campus", nombre)),
+            "CATEGORIA" => new(c.Fecha, c.AdminId, c.AdminNombre, TipoCategoria, c.EntidadId, DescribirCatalogo(c.Accion, antes, despues, "la categoría", nombre)),
             _ => new(c.Fecha, c.AdminId, c.AdminNombre, c.Entidad, c.EntidadId, $"Cambió {c.Entidad.ToLowerInvariant()} #{c.EntidadId}")
         };
     }
@@ -78,6 +80,19 @@ public static class ReglasActividadAdmin
             return Valor(despues, "foto") is null ? $"Quitó la foto del lugar «{nombre}»" : $"Cambió la foto del lugar «{nombre}»";
         return $"Editó el lugar «{nombre}»";
     }
+
+    /// <summary>HU39: zonas y categorías. Solo cuenta como activar o desactivar si <c>activa</c> cambió (editar también la guarda).</summary>
+    private static string DescribirCatalogo(string accion, JsonElement? antes, JsonElement? despues, string que, string nombre)
+    {
+        if (accion == "CREATE") return $"Creó {que} «{nombre}»";
+        var estaba = EsVerdadero(Valor(antes, "activa"));
+        var queda = EsVerdadero(Valor(despues, "activa"));
+        if (Tiene(despues, "activa") && estaba != queda) return $"{(queda ? "Reactivó" : "Desactivó")} {que} «{nombre}»";
+        return $"Editó {que} «{nombre}»";
+    }
+
+    /// <summary>MySQL guarda el booleano de un parámetro como 1 o 0 dentro del JSON, y como true o false si es un literal.</summary>
+    private static bool EsVerdadero(string? valor) => valor is "true" or "1";
 
     private static string DescribirEvento(JsonElement? antes, JsonElement? despues, string nombre)
     {
