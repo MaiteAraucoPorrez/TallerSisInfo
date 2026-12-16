@@ -77,7 +77,7 @@ public class AdminCatalogoRepository : IAdminCatalogoRepository
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             var antes = (await _db.Database.SqlQuery<FilaZona>($"""
                     SELECT id AS Id, nombre AS Nombre, latitud AS Latitud, longitud AS Longitud,
-                           radio_max_m AS RadioMaxM, activa AS Activa
+                           radio_max_m AS RadioMaxM, activa AS Activa, 0 AS Lugares
                     FROM zona WHERE id = {zonaId} FOR UPDATE
                     """).ToListAsync(ct)).FirstOrDefault();
             if (antes is null) return false;
@@ -108,6 +108,9 @@ public class AdminCatalogoRepository : IAdminCatalogoRepository
     public async Task<bool?> CambiarActivaZonaAsync(int zonaId, bool activa, int adminId, CancellationToken ct = default)
     {
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
+        // Primero se bloquean todas las activas, siempre en el mismo orden: si dos admins desactivan zonas distintas a la vez,
+        // el segundo espera y ve lo que hizo el primero, sin quedarse ninguna activa ni bloquearse entre ellos.
+        var activas = await _db.Database.SqlQueryRaw<int>("SELECT id AS Value FROM zona WHERE activa = TRUE ORDER BY id FOR UPDATE").ToListAsync(ct);
         var filas = await _db.Database.SqlQuery<long>(
             $"SELECT CAST(activa AS SIGNED) AS Value FROM zona WHERE id = {zonaId} FOR UPDATE").ToListAsync(ct);
         if (filas.Count == 0) return null;
@@ -117,6 +120,9 @@ public class AdminCatalogoRepository : IAdminCatalogoRepository
             await tx.CommitAsync(ct);
             return anterior;
         }
+
+        if (!activa && ReglasZonaCategoria.EsUltimaActiva(zonaId, activas))
+            throw new ReglaNegocioException(ReglasZonaCategoria.ErrorUltimaZona, ReglasZonaCategoria.MensajeUltimaZona);
 
         await _db.Database.ExecuteSqlAsync(
             $"UPDATE zona SET activa = {activa}, updated_at = UTC_TIMESTAMP(6), updated_by = {adminId} WHERE id = {zonaId}", ct);

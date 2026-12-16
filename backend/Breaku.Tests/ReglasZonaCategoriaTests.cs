@@ -47,6 +47,13 @@ public class ReglasZonaCategoriaTests
     public void Un_radio_fuera_de_50_a_10000_metros_no_se_acepta(int radio)
         => Assert.Equal(ReglasZonaCategoria.MensajeRadio, ReglasZonaCategoria.ValidarZona(Zona(radio: radio)));
 
+    [Theory]
+    [InlineData(2, new[] { 2 }, true)]
+    [InlineData(2, new[] { 1, 2 }, false)]
+    [InlineData(2, new[] { 1 }, false)]
+    public void No_se_puede_quedar_sin_ninguna_zona_activa(int zonaId, int[] activas, bool esUltima)
+        => Assert.Equal(esUltima, ReglasZonaCategoria.EsUltimaActiva(zonaId, activas));
+
     [Fact]
     public void Una_categoria_valida_no_da_error() => Assert.Null(ReglasZonaCategoria.ValidarCategoria("Estudio"));
 

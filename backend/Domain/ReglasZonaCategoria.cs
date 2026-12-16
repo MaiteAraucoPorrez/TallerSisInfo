@@ -27,6 +27,13 @@ public static class ReglasZonaCategoria
     public const string MensajeZonaRepetida = "Ya existe una zona con ese nombre.";
     public const string MensajeCategoriaRepetida = "Ya existe una categoría con ese nombre.";
 
+    public const string ErrorUltimaZona = "ULTIMA_ZONA";
+    public const string MensajeUltimaZona =
+        "Es la única zona activa: sin ella, ningún estudiante recibiría recomendaciones. Activa otra antes de desactivarla.";
+
+    /// <summary>Si al desactivar esa zona no quedaría ninguna activa.</summary>
+    public static bool EsUltimaActiva(int zonaId, IReadOnlyCollection<int> zonasActivas) => zonasActivas.All(id => id == zonaId);
+
     /// <summary>Sin espacios de más: «  Campus   UCB » → «Campus UCB».</summary>
     public static string LimpiarNombre(string? nombre)
         => Regex.Replace(nombre ?? "", @"\s+", " ", RegexOptions.None, TimeSpan.FromSeconds(1)).Trim();

@@ -76,6 +76,16 @@ public sealed class AdministradoresTests
     public void Describe_los_cambios_de_lugares(string accion, string? antes, string? despues, string esperado)
         => Assert.Equal(esperado, ReglasActividadAdmin.DesdeHistorial(Cambio("LUGAR", 9, accion, antes, despues, accion == "DELETE" ? null : "Cafetería")).Descripcion);
 
+    [Theory]
+    [InlineData("ZONA", "CREATE", null, """{"nombre":"Tupuraya","activa":true}""", "Creó el campus «Tupuraya»")]
+    [InlineData("ZONA", "UPDATE", """{"nombre":"T","activa":1}""", """{"nombre":"Tupuraya","activa":1}""", "Editó el campus «Tupuraya»")]
+    [InlineData("ZONA", "UPDATE", """{"activa":1}""", """{"activa":0}""", "Desactivó el campus «Tupuraya»")]
+    [InlineData("CATEGORIA", "CREATE", null, """{"nombre":"Arte","activa":true}""", "Creó la categoría «Tupuraya»")]
+    [InlineData("CATEGORIA", "UPDATE", """{"nombre":"Arte"}""", """{"nombre":"Artes"}""", "Editó la categoría «Tupuraya»")]
+    [InlineData("CATEGORIA", "UPDATE", """{"activa":false}""", """{"activa":true}""", "Reactivó la categoría «Tupuraya»")]
+    public void Los_campus_y_las_categorias_se_describen_segun_lo_que_paso(string entidad, string accion, string? antes, string despues, string esperado)
+        => Assert.Equal(esperado, ReglasActividadAdmin.DesdeHistorial(Cambio(entidad, 3, accion, antes, despues, "Tupuraya")).Descripcion);
+
     [Fact]
     public void Describe_las_cuentas_de_administracion()
     {

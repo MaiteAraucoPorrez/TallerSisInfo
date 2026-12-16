@@ -84,6 +84,7 @@ public sealed class AdministradoresRepository : IAdministradoresRepository
                          WHEN 'EVENTO'  THEN (SELECT e.titulo FROM evento e WHERE e.id = h.entidad_id)
                          WHEN 'USUARIO' THEN (SELECT x.nombre FROM usuario x WHERE x.id = h.entidad_id)
                          WHEN 'ZONA'    THEN (SELECT z.nombre FROM zona z WHERE z.id = h.entidad_id)
+                         WHEN 'CATEGORIA' THEN (SELECT k.nombre FROM categoria k WHERE k.id = h.entidad_id)
                        END AS NombreActual
                 FROM historial_cambio h
                 JOIN usuario a ON a.id = h.usuario_id
