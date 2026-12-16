@@ -679,7 +679,8 @@ Requiere JWT. El usuario siempre sale del token. Los errores usan `{ "codigo", "
 - ✅ **Definido** (HU8, #16): un lugar sin nombre, categoría, distancia o duración válida no se devuelve, ni en `GET /api/lugares/viables` ni en las recomendaciones.
 - 🟡 **Propuesta:** el traslado se calcula con la distancia en línea recta desde el centro de la zona y una velocidad de 80 m por minuto (unos 4,8 km/h), redondeando hacia arriba. La actividad dura `duracion_estimada_min` (RN03).
 - 🟡 **Propuesta:** orden por distancia, del más cercano al más lejano. Máximo 50 lugares.
-- 🔴 **Pendiente:** si el catálogo debe considerar `hora_apertura` y `hora_cierre` (hoy están como [CONFIRMAR] en el esquema y no se usan).
+- ✅ **Definido** (HU36, datos): el horario de atención sale de `lugar.hora_apertura` y `lugar.hora_cierre` (`TIME`, hora de Bolivia), igual para todos los días. Las dos columnas en `NULL` = **horario no cargado**, que no es lo mismo que cerrado. `ck_lugar_horario` (migración 014) no deja cargar solo una ni un cierre igual o anterior a la apertura. No hace falta ninguna migración.
+- ✅ **Definido** (HU36): el horario lo carga el **administrador** desde el panel (Catálogo → editar lugar, `PUT /api/admin/lugares/{id}`). No va en los datos semilla, para no inventar horarios de lugares reales.
 
 ### `GET /api/lugares/viables?puenteId={id}`
 
