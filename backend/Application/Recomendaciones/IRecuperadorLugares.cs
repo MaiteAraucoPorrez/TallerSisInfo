@@ -31,5 +31,7 @@ public record LugarCandidato(
     int Votos = 0,
     // HU30: los tipos de actividad del lugar y su puntaje de afinidad con el estudiante (0 sin personalización).
     IReadOnlyList<string>? Etiquetas = null,
-    int Afinidad = 0
+    int Afinidad = 0,
+    // HU36: null si el lugar no tiene horario cargado.
+    ReglasHorarioAtencion.Horario? Horario = null
 );

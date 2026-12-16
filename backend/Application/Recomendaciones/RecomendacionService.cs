@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using Breaku.Application.Horarios;
+using Breaku.Application.Lugares;
 using Breaku.Application.Notificaciones;
 using Breaku.Application.Puentes;
 using Breaku.Domain;
@@ -116,7 +117,7 @@ public class RecomendacionService
         }
         catch (Exception) when (!ct.IsCancellationRequested)
         {
-            return await RespaldoAsync(log, candidatos, minutosDisponibles, contexto.Personalizado, leGustan, reloj, ct);
+            return await RespaldoAsync(log, candidatos, puente, minutosDisponibles, contexto.Personalizado, leGustan, reloj, ct);
         }
 
         log.Modelo = respuesta.Modelo;
@@ -149,11 +150,11 @@ public class RecomendacionService
 
         var porId = candidatos.ToDictionary(l => l.LugarId);
         return new RespuestaRecomendacionDto(log.Id, EstadoRespuestaOk, null,
-            recomendaciones.Select(r => ADto(r, porId[r.LugarId], leGustan)).ToList());
+            recomendaciones.Select(r => ADto(r, porId[r.LugarId], leGustan, puente)).ToList());
     }
 
-    private async Task<RespuestaRecomendacionDto> RespaldoAsync(LogAuditoriaRag log, List<LugarCandidato> candidatos, int minutosDisponibles,
-        bool personalizado, IReadOnlyList<string>? leGustan, Stopwatch reloj, CancellationToken ct)
+    private async Task<RespuestaRecomendacionDto> RespaldoAsync(LogAuditoriaRag log, List<LugarCandidato> candidatos, Puente puente,
+        int minutosDisponibles, bool personalizado, IReadOnlyList<string>? leGustan, Stopwatch reloj, CancellationToken ct)
     {
         // HU30: el plan B también respeta la afinidad (y los vetados ya no están entre los candidatos).
         var elegidos = ReglasRendimiento.Respaldo(
@@ -174,7 +175,7 @@ public class RecomendacionService
 
         var porId = candidatos.ToDictionary(l => l.LugarId);
         return new RespuestaRecomendacionDto(log.Id, EstadoRespuestaOk, ReglasRendimiento.MensajeRespaldo,
-            recomendaciones.Select(r => ADto(r, porId[r.LugarId], leGustan)).ToList());
+            recomendaciones.Select(r => ADto(r, porId[r.LugarId], leGustan, puente)).ToList());
     }
 
     private async Task<RespuestaRecomendacionDto> SinResultadosAsync(LogAuditoriaRag log, CancellationToken ct)
@@ -195,9 +196,10 @@ public class RecomendacionService
         return saneada.Length == 0 ? null : saneada;
     }
 
-    private static RecomendacionDto ADto(Recomendacion r, LugarCandidato l, IReadOnlyList<string>? leGustan) =>
+    private static RecomendacionDto ADto(Recomendacion r, LugarCandidato l, IReadOnlyList<string>? leGustan, Puente puente) =>
         new(r.Id, l.LugarId, l.Nombre, l.Categoria, l.DistanciaM, l.TiempoTrasladoMin, l.DuracionEstimadaMin, r.Explicacion, r.Feedback, l.FotoUrl,
-            l.Puntuacion, l.Votos, l.Validado, ReglasRecomendacion.MotivosDeGusto(l.Etiquetas, leGustan));
+            l.Puntuacion, l.Votos, l.Validado, ReglasRecomendacion.MotivosDeGusto(l.Etiquetas, leGustan),
+            HorarioLugarDto.Para(l.Horario, puente));
 
     public async Task<FeedbackGuardadoDto> GuardarFeedbackAsync(int usuarioId, long recomendacionId, string? feedback, CancellationToken ct = default)
     {

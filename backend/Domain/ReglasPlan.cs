@@ -104,6 +104,14 @@ public static class ReglasPlan
     public static bool CaeEnAlgunTramo(TimeOnly inicio, TimeOnly fin, IEnumerable<Tramo> tramos)
         => tramos.Any(t => SeSuperpone(inicio, fin, t));
 
+    /// <summary>
+    /// El rato que eligió el estudiante. Un puente puede quedar partido en dos ratos, así que además del puente se mira la hora;
+    /// basta con que se crucen, porque el inicio avanza mientras la pantalla está abierta. Sin horas, el primero del puente.
+    /// </summary>
+    public static Tramo? Elegir(IEnumerable<Tramo> tramos, int puenteId, TimeOnly? inicio, TimeOnly? fin)
+        => tramos.Where(t => t.MiPuenteId == puenteId && (inicio is not { } i || fin is not { } f || SeSuperpone(i, f, t)))
+            .Select(t => (Tramo?)t).FirstOrDefault();
+
     public static string ActividadDelPlan(string lugar) => Recortar($"Plan en {lugar.Trim()}", MaximoLargoActividad);
 
     /// <summary>

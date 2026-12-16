@@ -1501,11 +1501,12 @@ paths:
       operationId: buscarLugaresViables
       summary: Lista los lugares del catálogo viables para un puente del estudiante.
       description: |
-        Un lugar es viable si cumple las tres condiciones:
+        Un lugar es viable si cumple las cuatro condiciones:
 
         1. Está en estado `ACTIVO` (verificado y aprobado por el administrador).
         2. Queda dentro del radio de la zona (campus) del estudiante, definida en HU5.
         3. El traslado de ida y vuelta (caminando, unos 80 m por minuto) más la actividad no supera la duración del puente.
+        4. Está abierto el tiempo que dura la actividad (HU36). Si no tiene horario cargado, no se descarta.
 
         Los lugares salen ordenados del más cercano al más lejano. Si el estudiante todavía no eligió su campus se responde `200`
         con `estado` = `SIN_ZONA`; si ningún lugar cumple, `estado` = `SIN_RESULTADOS` y el mensaje
@@ -1522,6 +1523,18 @@ paths:
             format: int32
             minimum: 1
           example: 5
+        - name: desde
+          in: query
+          required: false
+          description: Junto con `hasta`, busca solo para esa parte del puente (el rato que compartes con una conexión).
+          schema: { type: string }
+          example: '13:00'
+        - name: hasta
+          in: query
+          required: false
+          description: Hora de Bolivia, `HH:mm`.
+          schema: { type: string }
+          example: '14:30'
       responses:
         '200':
           description: Resultado de la búsqueda (`OK`, `SIN_RESULTADOS` o `SIN_ZONA`).
@@ -1546,6 +1559,7 @@ paths:
                         distanciaM: 55
                         tiempoTrasladoMin: 2
                         duracionEstimadaMin: 45
+                        horario: { apertura: '08:00', cierre: '20:00', cierraALas: null, abreALas: null }
                 sinResultados:
                   summary: Ningún lugar cumple tiempo, cercanía y verificación
                   value:
@@ -1565,7 +1579,7 @@ paths:
                     minutosDisponibles: 120
                     lugares: []
         '400':
-          description: Falta `puenteId` o no es un número positivo (`codigo` = `VALIDACION`).
+          description: Falta `puenteId`, vino solo una de las dos horas o el rato no cae en el puente (`codigo` = `VALIDACION`).
           content:
             application/json:
               schema:
@@ -1598,6 +1612,9 @@ paths:
 
         **HU30:** con la búsqueda personalizada (3 votos o más), cada recomendación trae `porQueTeGusta`: los tipos de
         actividad del lugar que el estudiante suele valorar bien (máximo 2). Sin personalización, la lista va vacía.
+
+        **HU36:** un lugar cerrado durante el puente no llega al asistente. Cada recomendación trae `horario` (hora de
+        Bolivia), con `cierraALas` si cierra antes de que termine el puente; `null` si no tiene horario cargado.
 
         **HU19:** responde en menos de 3,5 s. Si el asistente no contesta en 2,8 s o falla, se recomiendan los lugares
         más cercanos de los ya recuperados (`estado` = `OK`, con `mensaje` explicándolo; en la auditoría, `modelo` =
@@ -1636,6 +1653,7 @@ paths:
                         tiempoTrasladoMin: 6
                         duracionEstimadaMin: 30
                         explicacion: Ideal para repasar en silencio antes de tu próxima clase.
+                        horario: { apertura: '08:00', cierre: '14:00', cierraALas: '14:00', abreALas: null }
                 sinResultados:
                   summary: Ningún lugar cumple tiempo, cercanía y seguridad
                   value:
@@ -2508,7 +2526,8 @@ paths:
       description: |
         Crea una comunidad **privada** (migración 032) con cupo 2: no aparece en Descubrir, nadie entra sin invitación y no
         busca invitados automáticos. Ocupa el rato completo elegido (`puenteId` = el tuyo, de las opciones) y el lugar tiene
-        que estar entre los lugares viables de ese puente (`GET /api/lugares/viables`). Quien la arma queda `CONFIRMADO`; la
+        que ser viable en ese rato (`GET /api/lugares/viables` con `desde` y `hasta`). Si el puente quedó partido en dos ratos,
+        `horaInicio` y `horaFin` dicen cuál; sin ellas, el primero. Quien la arma queda `CONFIRMADO`; la
         conexión, `PENDIENTE`, con el aviso `INVITACION_COMUNIDAD` («Ana Q. te propone un plan: Coffee Break, hoy de 10:30 a
         11:15. ¿Vas?») y responde con `PUT /api/comunidades/{id}/asistencia` como cualquier comunidad.
       security:
@@ -2519,7 +2538,7 @@ paths:
         required: true
         content:
           application/json:
-            example: { puenteId: 23, lugarId: 7 }
+            example: { puenteId: 23, lugarId: 7, horaInicio: '11:15', horaFin: '12:00' }
       responses:
         '201':
           description: Plan creado.
@@ -3298,10 +3317,24 @@ components:
           description: De la más a la menos adecuada (máximo 3). Vacía si `estado` = `SIN_RESULTADOS`.
           items:
             $ref: '#/components/schemas/RecomendacionDto'
+    HorarioLugarDto:
+      type: object
+      description: 'HU36: horario de atención de un lugar, igual para todos los días, y lo que conviene avisar para el puente consultado. Horas `HH:mm` de Bolivia.'
+      required: [apertura, cierre]
+      properties:
+        apertura: { type: string, example: '10:30' }
+        cierre: { type: string, example: '14:00' }
+        cierraALas: { type: string, nullable: true, example: '14:00', description: 'Hora de cierre si cierra antes de que termine el puente; si no, `null`.' }
+        abreALas: { type: string, nullable: true, example: null, description: 'Hora de apertura si todavía está cerrado cuando empieza el puente; si no, `null`.' }
     RecomendacionDto:
       type: object
       description: Una recomendación. Todos los datos salen del catálogo; del asistente solo sale `explicacion`.
       properties:
+        horario:
+          allOf:
+            - $ref: '#/components/schemas/HorarioLugarDto'
+          nullable: true
+          description: 'HU36: horario de atención. `null` = el lugar no lo tiene cargado («Horario no disponible»).'
         puntuacion: { type: number, format: double, nullable: true, minimum: 1, maximum: 5, example: 4.5, description: 'De 1 a 5 con un decimal, a partir de los votos de los estudiantes (me gusta / no me sirve, HU9): 1 + 4 × (me gusta + 1) / (votos + 2). null si nadie votó.' }
         votos: { type: integer, format: int32, minimum: 0, example: 22, description: Cuántos votos respaldan la puntuación. }
         verificado: { type: boolean, example: true, description: El lugar fue verificado por el equipo (`lugar.validado`). }
@@ -3423,6 +3456,11 @@ components:
       type: object
       required: [lugarId, nombre, categoria, distanciaM, tiempoTrasladoMin, duracionEstimadaMin]
       properties:
+        horario:
+          allOf:
+            - $ref: '#/components/schemas/HorarioLugarDto'
+          nullable: true
+          description: 'HU36: horario de atención. `null` = el lugar no lo tiene cargado («Horario no disponible»).'
         puntuacion: { type: number, format: double, nullable: true, minimum: 1, maximum: 5, example: 4.5, description: 'De 1 a 5 con un decimal, a partir de los votos de los estudiantes (me gusta / no me sirve, HU9): 1 + 4 × (me gusta + 1) / (votos + 2). null si nadie votó.' }
         votos: { type: integer, format: int32, minimum: 0, example: 22, description: Cuántos votos respaldan la puntuación. }
         lugarId:

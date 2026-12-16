@@ -24,10 +24,21 @@ public class BusquedaLugaresService : IRecuperadorLugares
         _reloj = reloj ?? TimeProvider.System;
     }
 
-    public async Task<ResultadoBusquedaLugaresDto> BuscarParaPuenteAsync(int usuarioId, int puenteId, CancellationToken ct = default)
+    public Task<ResultadoBusquedaLugaresDto> BuscarParaPuenteAsync(int usuarioId, int puenteId, CancellationToken ct = default)
+        => BuscarParaPuenteAsync(usuarioId, puenteId, null, ct);
+
+    /// <param name="rato">
+    /// Solo una parte del puente (el rato que compartes con una conexión). El tiempo, el horario y los avisos se calculan con
+    /// ese rato: un lugar que cierra antes de que empiece no es viable aunque esté abierto al inicio del puente.
+    /// </param>
+    public async Task<ResultadoBusquedaLugaresDto> BuscarParaPuenteAsync(int usuarioId, int puenteId, (TimeOnly Desde, TimeOnly Hasta)? rato,
+        CancellationToken ct = default)
     {
         var puente = (await _puentes.ListarPorUsuarioAsync(usuarioId, ct)).FirstOrDefault(p => p.Id == puenteId)
                      ?? throw new ReglaNegocioException("NO_ENCONTRADO", "El puente no existe.");
+        if (rato is { } r)
+            puente = ReglasPuente.Recortar(puente, r.Desde, r.Hasta)
+                     ?? throw new ReglaNegocioException("VALIDACION", ReglasPuente.MensajeRatoFuera);
         var disponible = MinutosDelPuente(puente);
 
         // La lista de lugares viables (HU6) no se personaliza: muestra todo lo que cabe, por distancia.
@@ -42,7 +53,7 @@ public class BusquedaLugaresService : IRecuperadorLugares
         if (candidatos.Count == 0)
             return new ResultadoBusquedaLugaresDto(EstadoSinResultados, ReglasBusquedaLugares.MensajeSinResultados, zonaDto, zona.RadioMaxM, disponible, []);
 
-        return new ResultadoBusquedaLugaresDto(EstadoOk, null, zonaDto, zona.RadioMaxM, disponible, candidatos.Select(ADto).ToList());
+        return new ResultadoBusquedaLugaresDto(EstadoOk, null, zonaDto, zona.RadioMaxM, disponible, candidatos.Select(c => ADto(c, puente)).ToList());
     }
 
     /// <summary>
@@ -67,7 +78,7 @@ public class BusquedaLugaresService : IRecuperadorLugares
         var activos = (await _lugares.ListarActivosAsync(ct))
             .Where(l => l.Estado == ReglasBusquedaLugares.EstadoActivo);
 
-        // Los filtros de siempre (estado, métricas, radio y CabeEnElPuente): la afinidad solo reordena lo que queda.
+        // Los filtros de siempre (estado, métricas, radio, CabeEnElPuente y, desde HU36, que esté abierto): la afinidad solo reordena lo que queda.
         var queCaben = activos
             .Select(l =>
             {
@@ -75,11 +86,13 @@ public class BusquedaLugaresService : IRecuperadorLugares
                 var traslado = ReglasBusquedaLugares.TiempoTrasladoIdaVueltaMin(distancia);
                 return new LugarCandidato(l.Id, l.Nombre, l.Categoria.Nombre, l.Descripcion, distancia, traslado, l.DuracionEstimadaMin,
                     l.Validado, l.TipoLugar, ListasLugar.SepararPorComas(l.Modalidad), ListasLugar.SepararPorComas(l.NivelEnergia),
-                    ListasLugar.LeerJson(l.ActividadesSugeridas), ReglasFotoLugar.Url(l.Id, l.FotoActualizadaEn));
+                    ListasLugar.LeerJson(l.ActividadesSugeridas), ReglasFotoLugar.Url(l.Id, l.FotoActualizadaEn),
+                    Horario: ReglasHorarioAtencion.Leer(l.HoraApertura, l.HoraCierre));
             })
             .Where(c => ReglasBusquedaLugares.TieneMetricasCompletas(c.Nombre, c.Categoria, c.DistanciaM, c.DuracionEstimadaMin))
             .Where(c => ReglasBusquedaLugares.EstaDentroDelRadio(c.DistanciaM, zona.RadioMaxM))
             .Where(c => ReglasBusquedaLugares.CabeEnElPuente(c.TiempoTrasladoMin, c.DuracionEstimadaMin, disponible))
+            .Where(c => ReglasHorarioAtencion.AlcanzaAIr(c.Horario, puente.HoraInicio, puente.HoraFin, c.TiempoTrasladoMin, c.DuracionEstimadaMin))
             .ToList();
 
         var perfil = ReglasAfinidad.Perfil.Vacio;
@@ -125,8 +138,8 @@ public class BusquedaLugaresService : IRecuperadorLugares
 
     private static int MinutosDelPuente(Puente puente) => (int)(puente.HoraFin - puente.HoraInicio).TotalMinutes;
 
-    private static LugarViableDto ADto(LugarCandidato c) =>
+    private static LugarViableDto ADto(LugarCandidato c, Puente puente) =>
         new(c.LugarId, c.Nombre, c.Categoria, c.Descripcion, c.DistanciaM, c.TiempoTrasladoMin, c.DuracionEstimadaMin,
             c.Validado, c.TipoLugar, c.Modalidad ?? [], c.NivelEnergia ?? [], c.ActividadesSugeridas ?? [], c.FotoUrl,
-            c.Puntuacion, c.Votos);
+            c.Puntuacion, c.Votos, HorarioLugarDto.Para(c.Horario, puente));
 }

@@ -12,6 +12,10 @@ public class Lugar
 
     public short DuracionEstimadaMin { get; set; }
 
+    /// <summary>Horario de atención en hora de Bolivia, igual para todos los días. Las dos en null: no está cargado.</summary>
+    public TimeOnly? HoraApertura { get; set; }
+    public TimeOnly? HoraCierre { get; set; }
+
     public string Estado { get; set; } = string.Empty;
 
     public string? TipoLugar { get; set; }

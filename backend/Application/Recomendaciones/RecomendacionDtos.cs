@@ -1,3 +1,5 @@
+using Breaku.Application.Lugares;
+
 namespace Breaku.Application.Recomendaciones;
 
 public record SolicitudRecomendacionDto(int PuenteId, string? Entrada);
@@ -26,7 +28,9 @@ public record RecomendacionDto(
     /// <summary>El lugar fue verificado por el equipo (<c>lugar.validado</c>).</summary>
     bool Verificado = false,
     /// <summary>HU30: tipos de actividad del lugar que al estudiante le suelen gustar («Porque te gusta…»). Vacío sin personalización.</summary>
-    IReadOnlyList<string>? PorQueTeGusta = null
+    IReadOnlyList<string>? PorQueTeGusta = null,
+    /// <summary>HU36: horario de atención; null si el lugar no lo tiene cargado («Horario no disponible»).</summary>
+    HorarioLugarDto? Horario = null
 );
 
 public record FeedbackRecomendacionDto(string? Feedback);

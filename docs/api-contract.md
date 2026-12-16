@@ -670,10 +670,11 @@ Requiere JWT. El usuario siempre sale del token. Los errores usan `{ "codigo", "
 
 ### Regla de búsqueda
 
-- ✅ **Definido** (#14): se muestran solo lugares viables para un puente. Un lugar es viable si cumple las tres condiciones:
+- ✅ **Definido** (#14): se muestran solo lugares viables para un puente. Un lugar es viable si cumple las cuatro condiciones:
   1. Está en estado `ACTIVO` (aprobado por el administrador) y es `recomendable`. `EN_REVISION` e `INACTIVO` nunca se muestran. Los puntos de referencia (campus, parqueo, bloques) tienen `recomendable = false`: están en el catálogo pero nunca se recomiendan.
   2. Queda dentro del radio (`radio_max_m`) de la zona (campus) del estudiante, que se define en HU5. La zona es el área verificada.
   3. El traslado de ida y vuelta más la actividad no supera la duración del puente. Si suman exactamente lo mismo, sí cabe.
+  4. (HU36) Está abierto el tiempo que dura la actividad, contando la caminata (`ReglasHorarioAtencion.AlcanzaAIr`). Sin horario cargado, no se descarta.
 - ✅ **Definido:** la sede activa se elige con el campo `zona.activa`. Solo las sedes activas se ofrecen en `GET /api/ubicacion/zonas` y reciben búsquedas: si la zona del estudiante quedó inactiva, la búsqueda responde `SIN_ZONA` hasta que elija otra. Hoy la sede activa es **UCB Cochabamba** y La Paz queda guardada pero inactiva (`docs/database/seed-dev-cochabamba.sql`).
 - ✅ **Definido:** `validado = false` significa que el equipo todavía no revisó los datos del lugar. Se sigue mostrando, con la etiqueta «Por validar».
 - ✅ **Definido** (HU8, #16): un lugar sin nombre, categoría, distancia o duración válida no se devuelve, ni en `GET /api/lugares/viables` ni en las recomendaciones.
@@ -681,10 +682,15 @@ Requiere JWT. El usuario siempre sale del token. Los errores usan `{ "codigo", "
 - 🟡 **Propuesta:** orden por distancia, del más cercano al más lejano. Máximo 50 lugares.
 - ✅ **Definido** (HU36, datos): el horario de atención sale de `lugar.hora_apertura` y `lugar.hora_cierre` (`TIME`, hora de Bolivia), igual para todos los días. Las dos columnas en `NULL` = **horario no cargado**, que no es lo mismo que cerrado. `ck_lugar_horario` (migración 014) no deja cargar solo una ni un cierre igual o anterior a la apertura. No hace falta ninguna migración.
 - ✅ **Definido** (HU36): el horario lo carga el **administrador** desde el panel (Catálogo → editar lugar, `PUT /api/admin/lugares/{id}`). No va en los datos semilla, para no inventar horarios de lugares reales.
+- ✅ **Definido** (HU36, reglas): el mismo filtro vale para `GET /api/lugares/viables` y `POST /api/recomendaciones`, y corre **antes de la IA**, junto al radio y al tiempo: un lugar cerrado no llega al prompt ni al plan B.
+  - **Cerrado durante todo el puente:** no aparece. Tampoco si queda abierto menos de lo que dura la actividad (por ejemplo, cierra 5 minutos después de que empieza el puente).
+  - **Hora de Bolivia:** `puente.hora_inicio`/`hora_fin` y el horario del lugar ya se guardan como hora local (`TIME`, sin fecha). Se comparan directo, sin conversión desde UTC ni reloj del servidor.
+  - **Respuesta:** cada lugar trae `horario`, con `apertura` y `cierre`; `cierraALas` solo si cierra antes de que termine el puente («Cierra a las HH:mm»), y `abreALas` solo si abre después de que empieza («Abre a las HH:mm»). `horario: null` = «Horario no disponible».
+- 🟡 **Mejora futura:** horario distinto por día (requiere una tabla nueva).
 
 ### `GET /api/lugares/viables?puenteId={id}`
 
-`puenteId` debe ser un puente del propio estudiante (`GET /api/puentes`).
+`puenteId` debe ser un puente del propio estudiante (`GET /api/puentes`). Con `desde` y `hasta` (`HH:mm`, opcionales, las dos juntas) se busca solo para esa parte del puente: el tiempo disponible, el horario y los avisos se calculan con ese rato. Lo usa «Armar plan» con una conexión. Un rato fuera del puente → 400 `VALIDACION`.
 
 **Respuesta 200:**
 
@@ -708,7 +714,8 @@ Requiere JWT. El usuario siempre sale del token. Los errores usan `{ "codigo", "
       "tipoLugar": "campus",
       "modalidad": ["solitario", "grupal"],
       "nivelEnergia": ["bajo"],
-      "actividadesSugeridas": ["estudiar", "leer", "adelantar tareas"]
+      "actividadesSugeridas": ["estudiar", "leer", "adelantar tareas"],
+      "horario": { "apertura": "08:00", "cierre": "14:00", "cierraALas": "14:00", "abreALas": null }
     }
   ]
 }
@@ -871,7 +878,7 @@ completo y el correo de quien saludó, y le avisa con `CONEXION_ACEPTADA`. El av
 |---|---|---|
 | Quién | Solo con una conexión `ACEPTADA` donde participas. Si no, 404 | ✅ Definido |
 | Cuándo | Hoy, en los ratos libres que comparten: cruce de sus puentes de hoy (30 min o más, como el matching), desde ahora (redondeado a 5 min), **menos lo que cualquiera de los dos ya creó o confirmó**, en pedazos de 15 min o más y hasta 4 h (`ReglasPlan.TramosDeHoy` + `QuitarOcupados`) | ✅ Definido |
-| Armar plan | `POST /api/conexiones/{id}/plan` `{puenteId, lugarId}`. Comunidad **privada** de cupo 2 en el rato completo; el lugar tiene que estar en los lugares viables de ese puente. Quien arma, `CONFIRMADO`; la conexión, `PENDIENTE` + `INVITACION_COMUNIDAD` («Ana Q. te propone un plan: … ¿Vas?»). Responde con «Voy / No voy» como cualquier comunidad. Si a quien arma se le cruza otra comunidad → 409 `CRUCE` | ✅ Definido |
+| Armar plan | `POST /api/conexiones/{id}/plan` `{puenteId, lugarId, horaInicio?, horaFin?}` (las horas dicen cuál de los ratos, si el puente quedó partido en dos; sin ellas, el primero). Comunidad **privada** de cupo 2 en el rato completo; el lugar tiene que ser viable **en ese rato**, no solo en el puente (HU36: que siga abierto). Quien arma, `CONFIRMADO`; la conexión, `PENDIENTE` + `INVITACION_COMUNIDAD` («Ana Q. te propone un plan: … ¿Vas?»). Responde con «Voy / No voy» como cualquier comunidad. Si a quien arma se le cruza otra comunidad → 409 `CRUCE` | ✅ Definido |
 | Privada | `comunidad_efimera.privada`: no sale en Descubrir para otros, nadie entra sin invitación (404) y `POST /api/comunidades/{id}/invitaciones` no busca a nadie (400) | ✅ Definido |
 | Invitar a… | `POST /api/conexiones/{id}/invitaciones` con `comunidadId` (tuya, activa, con cupo) **o** `eventoId` (publicado, de hoy). Tiene que caer en un rato compartido (si no, 400 `FUERA_DEL_TRAMO`). Comunidad: `PENDIENTE` + `INVITACION_COMUNIDAD` (409 `YA_INVITADO` / `COMPLETA`). Evento: aviso `INVITACION_EVENTO` con `eventoId`, uno por evento y persona | ✅ Definido |
 | Opciones | `GET /api/conexiones/{id}/plan`: `tramos` (con tu `puenteId`), `comunidades` invitables y `eventos` de hoy que caen en esos ratos | ✅ Definido |
@@ -900,6 +907,7 @@ completo y el correo de quien saludó, y le avisa con `CONEXION_ACEPTADA`. El av
 | Plan B | `ReglasRendimiento.Respaldo` ordena por: entra en el puente, afinidad, traslado, distancia | ✅ Definido |
 | Lugares viables (HU6) | `GET /api/lugares/viables` **no** se personaliza: sigue mostrando todo lo que cabe, por distancia | ✅ Definido |
 | «Porque te gusta…» | Cada recomendación trae `porQueTeGusta`: las etiquetas del lugar que están en `leGustan`, en ese orden, máximo 2 (`ReglasRecomendacion.MotivosDeGusto`). Vacía sin personalización o sin coincidencias; nunca se inventa un motivo. También en el plan B | ✅ Definido (Maite) |
+| Horario de atención (HU36) | Cada recomendación trae `horario` (`apertura`, `cierre`, `cierraALas`, `abreALas`; `null` = «Horario no disponible»). Los lugares cerrados durante el puente no llegan a la IA ni al plan B. Reglas en la sección de lugares viables. El horario no se le manda a la IA: lo muestra la app | ✅ Definido (Maite) |
 | Sin campus (HU7) | Si el estudiante no eligió su campus, `POST /api/recomendaciones` responde `estado` = `SIN_ZONA` y «Elige tu campus en Ubicación y te recomendamos lugares cerca de ti.» sin llamar a la IA (auditoría `SIN_RESULTADOS`) | ✅ Definido (Maite) |
 | Errores | `500 ERROR_INESPERADO` con código de seguimiento | ✅ Definido |
 | Para el estudiante | Sin cambios en la respuesta ni pantallas nuevas en la v1 («Porque te gustó…» queda fuera) | ✅ Definido |

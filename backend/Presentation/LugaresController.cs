@@ -27,19 +27,30 @@ public class LugaresController : ControllerBase
         int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub")
                   ?? throw new UnauthorizedAccessException());
 
+    /// <param name="puenteId">Un puente tuyo.</param>
+    /// <param name="desde">Opcional (<c>HH:mm</c>), junto con <c>hasta</c>: busca solo para esa parte del puente.</param>
+    /// <param name="hasta">Opcional (<c>HH:mm</c>).</param>
+    /// <param name="ct"></param>
     [HttpGet("viables")]
     [ProducesResponseType(typeof(ResultadoBusquedaLugaresDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorNegocioDto), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ErrorNegocioDto), StatusCodes.Status404NotFound)]
-    public async Task<IActionResult> Viables([FromQuery] int puenteId, CancellationToken ct)
+    public async Task<IActionResult> Viables([FromQuery] int puenteId, [FromQuery] TimeOnly? desde, [FromQuery] TimeOnly? hasta, CancellationToken ct)
     {
         if (puenteId <= 0)
             return BadRequest(new ErrorNegocioDto("VALIDACION", "Indica el puente con el parámetro puenteId."));
+        if (desde is null != hasta is null)
+            return BadRequest(new ErrorNegocioDto("VALIDACION", "Indica las dos horas (desde y hasta) o ninguna."));
 
         try
         {
-            return Ok(await _service.BuscarParaPuenteAsync(UsuarioId, puenteId, ct));
+            return Ok(await _service.BuscarParaPuenteAsync(UsuarioId, puenteId,
+                desde is { } d && hasta is { } h ? (d, h) : null, ct));
+        }
+        catch (ReglaNegocioException ex) when (ex.Codigo == "VALIDACION")
+        {
+            return BadRequest(new ErrorNegocioDto(ex.Codigo, ex.Message));
         }
         catch (ReglaNegocioException ex)
         {

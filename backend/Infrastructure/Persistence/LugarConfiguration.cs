@@ -18,6 +18,8 @@ public class LugarConfiguration : IEntityTypeConfiguration<Lugar>
         builder.Property(l => l.Latitud).HasColumnName("latitud").HasPrecision(9, 6);
         builder.Property(l => l.Longitud).HasColumnName("longitud").HasPrecision(9, 6);
         builder.Property(l => l.DuracionEstimadaMin).HasColumnName("duracion_estimada_min");
+        builder.Property(l => l.HoraApertura).HasColumnName("hora_apertura").HasColumnType("time");
+        builder.Property(l => l.HoraCierre).HasColumnName("hora_cierre").HasColumnType("time");
         builder.Property(l => l.Estado).HasColumnName("estado").HasMaxLength(15).IsRequired();
         builder.Property(l => l.TipoLugar).HasColumnName("tipo_lugar").HasMaxLength(30);
         builder.Property(l => l.Modalidad).HasColumnName("modalidad").HasMaxLength(40);
