@@ -49,5 +49,8 @@ const soloConMetricas = (r: ResultadoLugares): ResultadoLugares => {
     : { ...r, estado: "SIN_RESULTADOS", mensaje: MENSAJE_SIN_RESULTADOS, lugares: [] };
 };
 
-export const buscarLugaresViables = (puenteId: number) =>
-  pedirApi<ResultadoLugares>(`/api/lugares/viables?puenteId=${puenteId}`).then(soloConMetricas);
+/** Con `rato` busca solo para esa parte del puente: el tiempo y el horario se miran en esas horas. */
+export const buscarLugaresViables = (puenteId: number, rato?: { horaInicio: string; horaFin: string }) =>
+  pedirApi<ResultadoLugares>(
+    `/api/lugares/viables?puenteId=${puenteId}${rato ? `&desde=${encodeURIComponent(rato.horaInicio)}&hasta=${encodeURIComponent(rato.horaFin)}` : ""}`,
+  ).then(soloConMetricas);
