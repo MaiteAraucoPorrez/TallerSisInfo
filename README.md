@@ -173,16 +173,16 @@ En la grilla de esas herramientas se puede editar o borrar con un clic: **úsala
 
 #### Usuario de prueba (solo desarrollo)
 
-> **Ojo:** solo para desarrollo local, nunca para producción. La contraseña es pública en este repositorio.
+> **Ojo:** solo para desarrollo local, nunca para producción. La contraseña del estudiante es pública en este repositorio; la del administrador se pide al equipo por privado.
 
-| Dato | Valor |
-|---|---|
 | Rol | Correo | Contraseña |
 |---|---|---|
 | Estudiante | `dev.estudiante@ucb.edu.bo` | `Breaku-Dev-2026!` |
-| Administrador | `dev.admin@ucb.edu.bo` | `Breaku-Admin-2026!` |
+| Administrador | `dev.admin@ucb.edu.bo` | Pídela al equipo por privado |
 
 El script [`docs/database/seed-dev.sql`](docs/database/seed-dev.sql) inserta esos dos usuarios (roles `ESTUDIANTE` y `ADMIN`, correo verificado, activos). El administrador entra al panel de administración del campus. Es idempotente: se puede ejecutar varias veces. **No incluye `USE`**: hay que ejecutarlo con tu base de datos ya seleccionada (el nombre es el de tu `DB_NAME`).
+
+> **No lo ejecutes en la base compartida (Aiven):** volvería a poner las contraseñas iniciales de las dos cuentas.
 
 **Opción 1: MySQL Workbench.** Abre `docs/database/seed-dev.sql`, deja tu base de datos como esquema por defecto (clic derecho sobre ella en el panel de esquemas → *Set as Default Schema*) y ejecuta el script.
 

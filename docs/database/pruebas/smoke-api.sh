@@ -4,7 +4,8 @@
 # tocan las tablas modificadas (notificacion, reporte, log_auditoria_rag, historial_cambio, lugar) y la apaga.
 #
 # Uso (sin credenciales en el repo: se leen del entorno; solo corre contra 127.0.0.1 o localhost):
-#   DB_PORT=3306 DB_USER=... DB_PASSWORD=... ./smoke-api.sh
+#   DB_PORT=3306 DB_USER=... DB_PASSWORD=... ADMIN_PASSWORD=... ./smoke-api.sh
+#   ADMIN_PASSWORD: la contraseña de dev.admin en tu base local (pídela al equipo).
 # Variables opcionales: DB_HOST (127.0.0.1), DB_NAME (fase0_migrado), API_URL (http://127.0.0.1:5199),
 #   LUGAR_EVENTO_ID (id de «Sala de Estudio Grupal», que solo tiene un evento de prueba; si falta, se busca por nombre).
 # Necesita dotnet (SDK 10), curl y las cuentas de prueba de seed-dev.sql. Con la clave del LLM vacía la API usa las versiones
@@ -14,7 +15,7 @@ set -u
 DB_HOST="${DB_HOST:-127.0.0.1}"
 DB_NAME="${DB_NAME:-fase0_migrado}"
 API_URL="${API_URL:-http://127.0.0.1:5199}"
-: "${DB_PORT:?Falta DB_PORT}" "${DB_USER:?Falta DB_USER}" "${DB_PASSWORD:?Falta DB_PASSWORD}"
+: "${DB_PORT:?Falta DB_PORT}" "${DB_USER:?Falta DB_USER}" "${DB_PASSWORD:?Falta DB_PASSWORD}" "${ADMIN_PASSWORD:?Falta ADMIN_PASSWORD}"
 case "$DB_HOST" in 127.0.0.1|localhost|::1) ;; *) echo "Solo corre contra una base local de pruebas, no contra '$DB_HOST'." >&2; exit 2 ;; esac
 
 AQUI="$(cd "$(dirname "$0")" && pwd)"
@@ -60,7 +61,7 @@ llamar GET /health/db - ""; esperar "GET /health/db" 200
 [ "$CODIGO" = 200 ] || { echo "La API no arrancó. Últimas líneas del log:"; tail -15 "$TMP/api.log"; exit 3; }
 
 llamar POST /api/auth/login - '{"email":"dev.estudiante@ucb.edu.bo","password":"Breaku-Dev-2026!"}'; esperar "login del estudiante" 200; TE="$(token)"
-llamar POST /api/auth/login - '{"email":"dev.admin@ucb.edu.bo","password":"Breaku-Admin-2026!"}'; esperar "login del admin" 200; TA="$(token)"
+llamar POST /api/auth/login - "{\"email\":\"dev.admin@ucb.edu.bo\",\"password\":\"$ADMIN_PASSWORD\"}"; esperar "login del admin" 200; TA="$(token)"
 
 llamar GET /api/notificaciones "$TE"; esperar "GET /api/notificaciones (avisos viejos)" 200
 n="$(grep -o 'INVITACION_COMUNIDAD\|COMUNIDAD_CERRADA\|PUENTE_DISPONIBLE\|DESPUES_DE_CLASES' <<<"$CUERPO" | sort -u | wc -l)"
