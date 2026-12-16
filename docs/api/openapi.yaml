@@ -1523,6 +1523,18 @@ paths:
             format: int32
             minimum: 1
           example: 5
+        - name: desde
+          in: query
+          required: false
+          description: Junto con `hasta`, busca solo para esa parte del puente (el rato que compartes con una conexión).
+          schema: { type: string }
+          example: '13:00'
+        - name: hasta
+          in: query
+          required: false
+          description: Hora de Bolivia, `HH:mm`.
+          schema: { type: string }
+          example: '14:30'
       responses:
         '200':
           description: Resultado de la búsqueda (`OK`, `SIN_RESULTADOS` o `SIN_ZONA`).
@@ -1567,7 +1579,7 @@ paths:
                     minutosDisponibles: 120
                     lugares: []
         '400':
-          description: Falta `puenteId` o no es un número positivo (`codigo` = `VALIDACION`).
+          description: Falta `puenteId`, vino solo una de las dos horas o el rato no cae en el puente (`codigo` = `VALIDACION`).
           content:
             application/json:
               schema:
@@ -2514,7 +2526,8 @@ paths:
       description: |
         Crea una comunidad **privada** (migración 032) con cupo 2: no aparece en Descubrir, nadie entra sin invitación y no
         busca invitados automáticos. Ocupa el rato completo elegido (`puenteId` = el tuyo, de las opciones) y el lugar tiene
-        que estar entre los lugares viables de ese puente (`GET /api/lugares/viables`). Quien la arma queda `CONFIRMADO`; la
+        que ser viable en ese rato (`GET /api/lugares/viables` con `desde` y `hasta`). Si el puente quedó partido en dos ratos,
+        `horaInicio` y `horaFin` dicen cuál; sin ellas, el primero. Quien la arma queda `CONFIRMADO`; la
         conexión, `PENDIENTE`, con el aviso `INVITACION_COMUNIDAD` («Ana Q. te propone un plan: Coffee Break, hoy de 10:30 a
         11:15. ¿Vas?») y responde con `PUT /api/comunidades/{id}/asistencia` como cualquier comunidad.
       security:
@@ -2525,7 +2538,7 @@ paths:
         required: true
         content:
           application/json:
-            example: { puenteId: 23, lugarId: 7 }
+            example: { puenteId: 23, lugarId: 7, horaInicio: '11:15', horaFin: '12:00' }
       responses:
         '201':
           description: Plan creado.
