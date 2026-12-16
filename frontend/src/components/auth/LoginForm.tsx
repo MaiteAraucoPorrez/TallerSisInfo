@@ -1,32 +1,36 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { RESORTE_TOQUE } from "@/components/app/Movimiento";
 import {
   ErrorAuth,
+  ErrorCorreoSinVerificar,
+  descartarAvisoLogin,
   iniciarSesion,
   iniciarSesionAdmin,
   iniciarSesionConGoogle,
   obtenerSesion,
   rutaDeEntrada,
+  suscribirAvisoLogin,
   suscribirSesion,
   tomarAvisoLogin,
 } from "@/services/authService";
 import { validarLogin } from "@/lib/reglasLogin";
+import AvisoSesion from "./AvisoSesion";
 import BotonGoogle, { GOOGLE_CLIENT_ID } from "./BotonGoogle";
-import { Ojo, OjoTachado } from "./Iconos";
+import CampoPassword from "./CampoPassword";
+import CampoTexto from "./CampoTexto";
+import ReenviarCorreo from "./ReenviarCorreo";
+import RegistroForm from "./RegistroForm";
 import styles from "./LoginForm.module.css";
-
-const sinSuscripcion = () => () => {};
 
 const FORMATO_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DOMINIO_INSTITUCIONAL = "@ucb.edu.bo";
 
-// Los estudiantes entran solo con Google: BREAKU no guarda ni recupera sus contraseñas (eso lo hace Google).
-// En desarrollo, el acceso con contraseña también acepta a los estudiantes de prueba (el backend hace lo mismo).
-const EN_DESARROLLO = process.env.NODE_ENV === "development";
+// HU31: se entra con correo y contraseña (con el correo verificado) o con Google institucional.
 const RECUPERAR_GOOGLE = "https://accounts.google.com/signin/recovery";
 
 type Modo = "login" | "registro";
@@ -46,49 +50,6 @@ function validar(datos: { correo: string; password: string }): Errores {
 
   if (!datos.password) errores.password = "Ingresa tu contraseña.";
   return errores;
-}
-
-type PropsCampoPassword = {
-  id: string;
-  etiqueta: string;
-  autoComplete: string;
-  valor: string;
-  alCambiar: (valor: string) => void;
-  error?: string;
-};
-
-function CampoPassword({ id, etiqueta, autoComplete, valor, alCambiar, error }: PropsCampoPassword) {
-  const [ver, setVer] = useState(false);
-  return (
-    <div className={styles.campo}>
-      <label htmlFor={id}>{etiqueta}</label>
-      <div className={styles.conBoton}>
-        <input
-          id={id}
-          type={ver ? "text" : "password"}
-          autoComplete={autoComplete}
-          value={valor}
-          onChange={(e) => alCambiar(e.target.value)}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `error-${id}` : undefined}
-        />
-        <button
-          type="button"
-          className={styles.ojo}
-          onClick={() => setVer((v) => !v)}
-          aria-label={ver ? "Ocultar contraseña" : "Mostrar contraseña"}
-          aria-pressed={ver}
-        >
-          {ver ? <OjoTachado /> : <Ojo />}
-        </button>
-      </div>
-      {error && (
-        <span id={`error-${id}`} className={styles.errorCampo}>
-          {error}
-        </span>
-      )}
-    </div>
-  );
 }
 
 function IconoEscudo() {
@@ -113,6 +74,8 @@ export default function LoginForm({ modoInicial = "login", sobreVideo = false }:
   const [errorServidor, setErrorServidor] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [comoAdmin, setComoAdmin] = useState(false);
+  // Correo de la cuenta sin verificar que intentó entrar: con él se ofrece «Reenviar correo».
+  const [sinVerificar, setSinVerificar] = useState("");
 
   const esRegistro = modoInicial === "registro";
 
@@ -120,15 +83,18 @@ export default function LoginForm({ modoInicial = "login", sobreVideo = false }:
     if (sesion) router.replace(rutaDeEntrada(sesion));
   }, [sesion, router]);
 
-  // HU28: si el servidor cortó la sesión por una sanción, se explica aquí hasta que la persona vuelva a intentar.
-  const avisoSesion = useSyncExternalStore(sinSuscripcion, tomarAvisoLogin, () => "");
-  const [avisoSesionVisto, setAvisoSesionVisto] = useState(false);
-  const mensajeServidor = errorServidor || (avisoSesionVisto ? "" : avisoSesion);
+  // Aviso de un solo uso: cuenta eliminada (HU29) o sesión cortada por una sanción (HU28).
+  const avisoSesion = useSyncExternalStore(suscribirAvisoLogin, tomarAvisoLogin, () => "");
+  // En «Crear cuenta» no se muestra: llegar aquí ya lo descarta.
+  useEffect(() => {
+    if (esRegistro) descartarAvisoLogin();
+  }, [esRegistro]);
 
   async function alEnviar(evento: React.FormEvent) {
     evento.preventDefault();
     setErrorServidor("");
-    setAvisoSesionVisto(true);
+    setSinVerificar("");
+    descartarAvisoLogin();
     const falta = validarLogin(correo, password);
     if (falta) {
       setErrores({});
@@ -141,11 +107,12 @@ export default function LoginForm({ modoInicial = "login", sobreVideo = false }:
 
     setEnviando(true);
     try {
-      const nueva = EN_DESARROLLO
-        ? await iniciarSesion(correo.trim(), password)
-        : await iniciarSesionAdmin(correo.trim(), password);
+      const nueva = comoAdmin
+        ? await iniciarSesionAdmin(correo.trim(), password)
+        : await iniciarSesion(correo.trim(), password);
       router.replace(rutaDeEntrada(nueva));
     } catch (e) {
+      if (e instanceof ErrorCorreoSinVerificar) setSinVerificar(correo.trim());
       setErrorServidor(e instanceof ErrorAuth ? e.message : "Hubo un error inesperado. Inténtalo de nuevo.");
       setEnviando(false);
     }
@@ -153,7 +120,7 @@ export default function LoginForm({ modoInicial = "login", sobreVideo = false }:
 
   async function entrarConGoogle(credencial: string) {
     setErrorServidor("");
-    setAvisoSesionVisto(true);
+    descartarAvisoLogin();
     setEnviando(true);
     try {
       router.replace(rutaDeEntrada(await iniciarSesionConGoogle(credencial)));
@@ -164,18 +131,59 @@ export default function LoginForm({ modoInicial = "login", sobreVideo = false }:
   }
 
   const reducir = useReducedMotion();
-  const avisoServidor = mensajeServidor && (
+  const avisoServidor = errorServidor && (
     <motion.p
-      key={mensajeServidor}
+      key={errorServidor}
       className={styles.aviso}
       role="alert"
       initial={reducir ? false : { x: 0 }}
       animate={{ x: [0, -8, 8, -5, 5, 0] }}
       transition={{ duration: 0.42 }}
     >
-      {mensajeServidor}
+      {errorServidor}
     </motion.p>
   );
+
+  const campos = (
+    <>
+      <CampoTexto
+        id="correo"
+        etiqueta="Correo institucional"
+        tipo="email"
+        autoComplete="username"
+        placeholder="usuario@ucb.edu.bo"
+        valor={correo}
+        alCambiar={setCorreo}
+        error={errores.correo}
+      />
+      <CampoPassword
+        id="password"
+        etiqueta="Contraseña"
+        autoComplete="current-password"
+        valor={password}
+        alCambiar={setPassword}
+        error={errores.password}
+      />
+    </>
+  );
+
+  const legal = (
+    <p className={styles.legal}>
+      Al continuar aceptas los{" "}
+      <a href="/terminos" target="_blank" rel="noopener">
+        términos y condiciones
+      </a>{" "}
+      y la{" "}
+      <a href="/privacidad" target="_blank" rel="noopener">
+        política de privacidad
+      </a>
+      . BREAKU solo usa tu ubicación con tu permiso y guarda el campus, nunca tus coordenadas.
+    </p>
+  );
+
+  const aviso = avisoSesion && <AvisoSesion mensaje={avisoSesion} />;
+
+  const google = GOOGLE_CLIENT_ID ? <BotonGoogle alEntrar={entrarConGoogle} /> : null;
 
   return (
     <div className={sobreVideo ? `${styles.contenedor} ${styles.sobreVideo}` : styles.contenedor}>
@@ -192,44 +200,15 @@ export default function LoginForm({ modoInicial = "login", sobreVideo = false }:
             </span>
             <div>
               <strong>Acceso de administración</strong>
-              <small>
-                {EN_DESARROLLO
-                  ? "En desarrollo también entran aquí los estudiantes de prueba."
-                  : "Solo para cuentas con rol de administrador del campus."}
-              </small>
+              <small>Solo para cuentas con rol de administrador del campus.</small>
             </div>
           </motion.div>
 
           <form className={styles.formulario} onSubmit={alEnviar} noValidate>
+            {aviso}
             {avisoServidor}
 
-            <div className={styles.campo}>
-              <label htmlFor="correo">Correo institucional</label>
-              <input
-                id="correo"
-                type="email"
-                autoComplete="username"
-                placeholder="usuario@ucb.edu.bo"
-                value={correo}
-                onChange={(e) => setCorreo(e.target.value)}
-                aria-invalid={errores.correo ? true : undefined}
-                aria-describedby={errores.correo ? "error-correo" : undefined}
-              />
-              {errores.correo && (
-                <span id="error-correo" className={styles.errorCampo}>
-                  {errores.correo}
-                </span>
-              )}
-            </div>
-
-            <CampoPassword
-              id="password"
-              etiqueta="Contraseña"
-              autoComplete="current-password"
-              valor={password}
-              alCambiar={setPassword}
-              error={errores.password}
-            />
+            {campos}
 
             <motion.button
               type="submit"
@@ -243,45 +222,44 @@ export default function LoginForm({ modoInicial = "login", sobreVideo = false }:
             </motion.button>
           </form>
         </>
+      ) : esRegistro ? (
+        <>
+          {avisoServidor}
+          <RegistroForm google={google} />
+          {legal}
+        </>
       ) : (
         <div className={styles.formulario}>
           <div className={styles.encabezado}>
-            <h1 className={styles.titulo}>{esRegistro ? "Crea tu cuenta" : "Entra a BREAKU"}</h1>
-            <p className={styles.explicacion}>
-              {esRegistro
-                ? "Usa tu Google institucional: así comprobamos que el correo @ucb.edu.bo es tuyo. No necesitas otra contraseña."
-                : "Con tu Google institucional. Si es tu primera vez, tu cuenta se crea al instante."}
-            </p>
+            <h1 className={styles.titulo}>Entra a BREAKU</h1>
+            <p className={styles.explicacion}>Con tu correo institucional o con tu Google de la universidad.</p>
           </div>
 
-          {avisoServidor}
+          <form className={styles.formulario} onSubmit={alEnviar} noValidate>
+            {aviso}
+            {avisoServidor}
+            {sinVerificar && <ReenviarCorreo key={sinVerificar} correo={sinVerificar} />}
+            {campos}
+            <button type="submit" className={styles.boton} disabled={enviando}>
+              {enviando && <span className={styles.girando} aria-hidden="true" />}
+              {enviando ? "Ingresando…" : "Iniciar sesión"}
+            </button>
+          </form>
 
-          {GOOGLE_CLIENT_ID ? (
-            <BotonGoogle alEntrar={entrarConGoogle} solo />
-          ) : (
-            <p className={styles.aviso} role="status">
-              El acceso con Google no está disponible en este momento. Inténtalo más tarde.
-            </p>
-          )}
+          {google}
 
           <p className={styles.pie}>
-            ¿No recuerdas tu contraseña de Google?{" "}
-            <a href={RECUPERAR_GOOGLE} target="_blank" rel="noopener noreferrer">
-              Recupérala en Google
-            </a>
+            ¿No tienes cuenta? <Link href="/login?modo=registro">Crear cuenta</Link>
           </p>
-
-          <p className={styles.legal}>
-            Al continuar aceptas los{" "}
-            <a href="/terminos" target="_blank" rel="noopener">
-              términos y condiciones
-            </a>{" "}
-            y la{" "}
-            <a href="/privacidad" target="_blank" rel="noopener">
-              política de privacidad
-            </a>
-            . BREAKU solo usa tu ubicación con tu permiso y guarda el campus, nunca tus coordenadas.
-          </p>
+          {GOOGLE_CLIENT_ID && (
+            <p className={styles.pie}>
+              ¿No recuerdas tu contraseña de Google?{" "}
+              <a href={RECUPERAR_GOOGLE} target="_blank" rel="noopener noreferrer">
+                Recupérala en Google
+              </a>
+            </p>
+          )}
+          {legal}
         </div>
       )}
 
@@ -290,7 +268,9 @@ export default function LoginForm({ modoInicial = "login", sobreVideo = false }:
         className={styles.cambiarAcceso}
         onClick={() => {
           setComoAdmin((v) => !v);
+          descartarAvisoLogin();
           setErrorServidor("");
+          setSinVerificar("");
           setErrores({});
         }}
       >

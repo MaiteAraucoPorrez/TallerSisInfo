@@ -386,6 +386,21 @@ CREATE TABLE sancion (
   CONSTRAINT fk_sancion_reporte FOREIGN KEY (reporte_id)    REFERENCES reporte (id) ON DELETE SET NULL
 ) ENGINE=InnoDB;
 
+-- HU31: enlaces de verificación del correo. Solo se guarda el hash SHA-256 del token (hexadecimal), vence a las 24 h y es de
+-- un solo uso. Al reenviar, los anteriores quedan vencidos. ix_verif_usuario sirve para contar los reenvíos por cuenta.
+CREATE TABLE verificacion_correo (
+  id          BIGINT       NOT NULL AUTO_INCREMENT,
+  usuario_id  INT          NOT NULL,
+  token_hash  CHAR(64)     NOT NULL,
+  expira_en   DATETIME(6)  NOT NULL,
+  usado_en    DATETIME(6)  NULL,
+  created_at  DATETIME(6)  NOT NULL DEFAULT (UTC_TIMESTAMP(6)),
+  PRIMARY KEY (id),
+  CONSTRAINT uq_verif_token UNIQUE (token_hash),
+  KEY ix_verif_usuario (usuario_id, created_at),
+  CONSTRAINT fk_verif_usuario FOREIGN KEY (usuario_id) REFERENCES usuario (id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 -- HU12 (ampliación): el test de afinidad de cada estudiante y los «saludos» entre quienes coinciden.
 CREATE TABLE test_afinidad (
   usuario_id      INT          NOT NULL,

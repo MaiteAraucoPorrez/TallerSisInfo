@@ -1,4 +1,5 @@
 using Breaku.Application;
+using Breaku.Application.Auth;
 using Breaku.Application.Common.Interfaces;
 using Breaku.Infrastructure.Persistence;
 using Breaku.Infrastructure.Services;
@@ -49,6 +50,16 @@ public static class DependencyInjection
         // Sin GOOGLE_CLIENT_ID, el inicio con Google queda apagado (el endpoint responde 503 y el botón no aparece).
         services.AddSingleton<IVerificadorGoogle>(sp => new VerificadorGoogle(
             configuration["GOOGLE_CLIENT_ID"], sp.GetRequiredService<ILogger<VerificadorGoogle>>()));
+
+        // HU31: correos de verificación por la API HTTP de Brevo. Las tres claves son obligatorias (sin valor por defecto).
+        services.AddSingleton(new OpcionesBrevo(
+            Required(configuration, "BREVO_API_KEY"), Required(configuration, "EMAIL_FROM"), Required(configuration, "EMAIL_FROM_NAME")));
+        services.AddHttpClient<IEmailSender, BrevoEmailSender>(http =>
+        {
+            http.BaseAddress = BrevoEmailSender.UrlBase;
+            http.Timeout = TimeSpan.FromSeconds(15);
+        });
+        services.AddScoped<IVerificacionCorreoRepository, VerificacionCorreoRepository>();
 
         services.AddScoped<IHorarioRepository, HorarioRepository>();
         services.AddScoped<IPuenteRepository, PuenteRepository>();

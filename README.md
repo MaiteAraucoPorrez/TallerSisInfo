@@ -350,6 +350,7 @@ La app tiene tres partes y cada una vive en un lugar distinto:
 | `JWT_SECRET` | Botón **Generate** de Render (distinto del de desarrollo) |
 | `FRONTEND_ORIGIN` | `http://localhost:3000,https://<tu-app>.vercel.app` (varios, separados por coma) |
 | `GOOGLE_CLIENT_ID` | El Client ID de Google (opcional) |
+| `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_FROM_NAME` | Obligatorias (HU31): clave de la API de Brevo (por privado) y el remitente de los correos de verificación. El enlace usa el primer origen de `FRONTEND_ORIGIN` |
 | `LLM_API_KEY` | Vacío = asistente simulado. Con la clave real, cualquiera que entre gasta tokens del equipo |
 
 Render define `RENDER=true`: el backend lee la IP real del proxy (`X-Forwarded-For`) para que el límite de intentos de login sea por persona. En otro servicio con proxy, usar `DETRAS_DE_PROXY=true`. En el plan gratis el servicio se duerme tras 15 min sin uso: la primera visita tarda 30–50 s.

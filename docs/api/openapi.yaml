@@ -11,7 +11,7 @@ info:
     extracción de actividades por tool calling (HU11) y health.
 
     ### Cómo probar los endpoints protegidos
-    1. Ejecuta `POST /api/auth/login` con un correo `@ucb.edu.bo` (las cuentas nuevas se crean entrando con Google en la app).
+    1. Ejecuta `POST /api/auth/login` con un correo `@ucb.edu.bo` (las cuentas nuevas se crean con `POST /api/auth/registro` o entrando con Google).
     2. Copia el valor de `token` de la respuesta.
     3. Pulsa **Authorize**, pega el token (sin escribir `Bearer`) y confirma.
     4. Ya puedes usar `/api/horario`, `/api/puentes`, `/api/notificaciones`, `/api/ubicacion`, `/api/recomendaciones` y `/api/actividades`.
@@ -22,6 +22,7 @@ info:
     - `diaSemana`: 1 = lunes … 6 = sábado.
     - El usuario siempre sale del token; nunca se envía en el cuerpo ni en la URL.
     - Los errores de autenticación responden `{ "message": "..." }` y los de horarios `{ "codigo": "...", "mensaje": "..." }`.
+      El registro, la verificación, el reenvío y el 403 de correo sin verificar usan `ProblemDetails` (`detail` y `codigo`).
     - El token vence a las 24 horas; después los endpoints protegidos responden `401`.
   contact:
     name: Equipo BREAKU — SIS-227, UCB
@@ -98,13 +99,172 @@ paths:
                   value:
                     message: Solo se permite el acceso con un correo institucional (@ucb.edu.bo)
         '401':
-          description: Correo no registrado, contraseña incorrecta o cuenta de estudiante (los estudiantes entran solo con Google, salvo en desarrollo); mismo mensaje en todos los casos.
+          description: Correo no registrado, contraseña incorrecta o cuenta sin contraseña (entra solo con Google); mismo mensaje en todos los casos.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorMensajeDto'
               example:
                 message: Credenciales inválidas.
+        '403':
+          description: |
+            La contraseña es correcta pero la cuenta no puede entrar todavía:
+            - Correo sin verificar (HU31): `ProblemDetails` con `codigo` = `CORREO_SIN_VERIFICAR`.
+            - Cuenta suspendida o dada de baja (HU28): `message`, `codigo`, `motivo` y `hasta`.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaAuth'
+              example:
+                status: 403
+                title: CORREO_SIN_VERIFICAR
+                detail: Verifica tu correo para entrar
+                codigo: CORREO_SIN_VERIFICAR
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  codigo: { type: string, example: CUENTA_SUSPENDIDA }
+                  motivo: { type: string, nullable: true }
+                  hasta: { type: string, format: date-time, nullable: true }
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+  /api/auth/registro:
+    post:
+      tags: [Auth]
+      operationId: registrarEstudiante
+      summary: Crea una cuenta de estudiante con correo institucional (HU31).
+      description: |
+        La cuenta nace sin verificar y se envía un enlace al correo (vence en 24 h, un solo uso). No entra hasta abrirlo.
+        Volver a registrar un correo sin verificar reemplaza el nombre y la contraseña y manda otro enlace.
+        Contraseña: mínimo 8 caracteres, con al menos una letra y un número, sin espacios al inicio ni al final y máximo 72 bytes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistroRequest'
+      responses:
+        '201':
+          description: Cuenta creada y correo enviado.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  correo: { type: string, example: ana@ucb.edu.bo }
+                  mensaje: { type: string, example: Revisa tu correo (y la carpeta de spam) }
+        '400':
+          description: Datos inválidos (`VALIDACION`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaAuth'
+              example:
+                status: 400
+                title: VALIDACION
+                detail: Usa tu correo institucional @ucb.edu.bo
+                codigo: VALIDACION
+        '409':
+          description: Ya hay una cuenta verificada (`CUENTA_EXISTENTE`) o no se puede crear (`NO_DISPONIBLE`; cuenta con baja, suspensión o desactivada, sin decir el motivo).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaAuth'
+        '429':
+          description: Demasiados correos para esta cuenta (`DEMASIADOS_ENVIOS`, con `esperaSegundos` y `Retry-After`) o demasiados intentos desde la IP (`DEMASIADAS_SOLICITUDES`, con `mensaje`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaAuth'
+        '503':
+          description: No se pudo enviar el correo (`CORREO_NO_ENVIADO`). La cuenta queda creada y puede pedir el reenvío.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaAuth'
+  /api/auth/verificar-correo:
+    post:
+      tags: [Auth]
+      operationId: verificarCorreo
+      summary: Verifica el correo con el token del enlace (HU31).
+      description: |
+        Es POST y no GET para que los antivirus que abren los enlaces no gasten el único uso. El enlace del correo apunta a la
+        página `/verificar-correo?token=...` del frontend, que llama a este endpoint.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+      responses:
+        '200':
+          description: Correo verificado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MensajeResponse'
+              example:
+                mensaje: Cuenta verificada, ya puedes iniciar sesión
+        '400':
+          description: Token inexistente, vencido, ya usado o de una cuenta bloqueada (`ENLACE_INVALIDO`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaAuth'
+              example:
+                status: 400
+                title: ENLACE_INVALIDO
+                detail: Enlace inválido o vencido
+                codigo: ENLACE_INVALIDO
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+  /api/auth/reenviar-verificacion:
+    post:
+      tags: [Auth]
+      operationId: reenviarVerificacion
+      summary: Manda otro enlace de verificación (HU31).
+      description: |
+        Deja vencidos los enlaces anteriores. Máximo 1 por minuto y 5 por hora por cuenta. Responde 200 exista o no la cuenta
+        (si no hay una pendiente de verificar no envía nada).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [correo]
+              properties:
+                correo: { type: string, example: ana@ucb.edu.bo }
+      responses:
+        '200':
+          description: Pedido aceptado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MensajeResponse'
+        '400':
+          description: Correo que no es `@ucb.edu.bo` (`VALIDACION`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaAuth'
+        '429':
+          description: Demasiados correos (`DEMASIADOS_ENVIOS`, con `esperaSegundos` y `Retry-After`) o demasiados intentos desde la IP (`DEMASIADAS_SOLICITUDES`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaAuth'
+        '503':
+          description: No se pudo enviar el correo (`CORREO_NO_ENVIADO`).
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemaAuth'
   /api/auth/google:
     post:
       tags: [Auth]
@@ -2329,9 +2489,9 @@ paths:
     put:
       tags: [Perfil]
       operationId: cambiarContrasena
-      summary: Cambia la contraseña del administrador (los estudiantes entran solo con Google).
+      summary: Cambia la contraseña (admin o estudiante que ya tiene una).
       description: |
-        Solo para el ADMIN; un estudiante recibe 400 SOLO_GOOGLE en cualquier entorno (en desarrollo, los estudiantes de prueba solo pueden entrar con contraseña).
+        Para el ADMIN y para quien ya tiene contraseña (estudiante registrado con ella). Un estudiante solo-Google recibe 400 SOLO_GOOGLE.
         Pide la actual si la cuenta ya tiene contraseña. La nueva tiene de 8 a 72 bytes, una letra y un número, y es distinta de
         la actual. Queda en historial_cambio sin la contraseña. Máximo 5 intentos por minuto por usuario.
       security:
@@ -2346,7 +2506,7 @@ paths:
         '204':
           description: Contraseña guardada.
         '400':
-          description: Falta la actual, es incorrecta (`CONTRASENA_INCORRECTA`), la nueva no cumple las reglas (`VALIDACION`) o es un estudiante (`SOLO_GOOGLE`).
+          description: Falta la actual, es incorrecta (`CONTRASENA_INCORRECTA`), la nueva no cumple las reglas (`VALIDACION`) o es un estudiante solo-Google (`SOLO_GOOGLE`).
           content:
             application/json:
               schema:
@@ -3036,6 +3196,27 @@ components:
                 codigo: VALIDACION
                 mensaje: La materia es obligatoria.
   schemas:
+    RegistroRequest:
+      type: object
+      required: [nombre, correo, contrasena, confirmacion]
+      properties:
+        nombre: { type: string, maxLength: 100, example: Ana Pérez }
+        correo: { type: string, maxLength: 120, example: ana@ucb.edu.bo }
+        contrasena: { type: string, minLength: 8, example: breaku2026 }
+        confirmacion: { type: string, example: breaku2026 }
+    MensajeResponse:
+      type: object
+      properties:
+        mensaje: { type: string }
+    ProblemaAuth:
+      type: object
+      description: ProblemDetails (RFC 9457) con `codigo`.
+      properties:
+        status: { type: integer }
+        title: { type: string }
+        detail: { type: string }
+        codigo: { type: string }
+        esperaSegundos: { type: integer, description: Solo con `DEMASIADOS_ENVIOS`. }
     LoginRequestDto:
       type: object
       description: Credenciales para iniciar sesión.
@@ -3056,7 +3237,7 @@ components:
       properties:
         token:
           type: string
-          description: 'Token JWT (HS256, vigencia de 24 horas). Claims `sub` (id del usuario), `email`, `nombre` y `role` (`ESTUDIANTE` o `ADMIN`); si el correo todavía no está verificado (cuentas registradas con contraseña antes de que el registro pasara a ser solo con Google), también `correo_sin_verificar: "true"`, y esa sesión deja de valer (401) en cuanto el dueño del correo entra con Google. Se envía en `Authorization: Bearer {token}`.'
+          description: 'Token JWT (HS256, vigencia de 24 horas). Claims `sub` (id del usuario), `email`, `nombre` y `role` (`ESTUDIANTE` o `ADMIN`); si el correo todavía no está verificado (sesiones abiertas antes de HU31), también `correo_sin_verificar: "true"`, y esa sesión deja de valer (401) en cuanto el dueño del correo entra con Google. Se envía en `Authorization: Bearer {token}`.'
           example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI3In0.firma
         userId:
           type: integer
@@ -3913,7 +4094,7 @@ components:
         semestre: { type: integer, format: int32, nullable: true, minimum: 1, maximum: 10, example: 5 }
         tieneContrasena: { type: boolean, example: true, description: False si la cuenta no tiene contraseña. }
         conGoogle: { type: boolean, example: false, description: Si la cuenta está enlazada con Google. }
-        usaContrasena: { type: boolean, example: false, description: False para estudiantes (entran solo con Google y Seguridad no muestra la contraseña). }
+        usaContrasena: { type: boolean, example: false, description: False para quien entra solo con Google (Seguridad no muestra la contraseña). }
         contrasenaTemporal: { type: boolean, example: false, description: 'Admin con contraseña puesta por otro admin (alta o «olvidé»): tiene que cambiarla antes de seguir.' }
     CambiarContrasenaRequest:
       type: object
@@ -4000,7 +4181,7 @@ components:
       properties:
         id: { type: string, example: planes }
         bloque: { type: string, example: Tus gustos }
-        texto: { type: string, example: ¿Qué harías con una hora libre? }
+        texto: { type: string, example: "¿Qué harías con una hora libre?" }
         tipo: { type: string, enum: [UNICA, MULTIPLE] }
         maximo: { type: integer, format: int32, example: 3 }
         opcional: { type: boolean, example: false }

@@ -20,17 +20,15 @@ public class AuthService : IAuthService
     private readonly IHasherContrasenas _hasher;
     private readonly IVerificadorGoogle _google;
     private readonly IValidadorSesion? _sesiones;
-    private readonly OpcionesCuenta _opciones;
 
     public AuthService(AppDbContext context, IConfiguration configuration, IHasherContrasenas hasher, IVerificadorGoogle google,
-        IValidadorSesion? sesiones = null, OpcionesCuenta? opciones = null)
+        IValidadorSesion? sesiones = null)
     {
         _context = context;
         _configuration = configuration;
         _hasher = hasher;
         _google = google;
         _sesiones = sesiones;
-        _opciones = opciones ?? new OpcionesCuenta();
     }
 
     public async Task<AuthResponseDto> LoginAsync(LoginRequestDto request)
@@ -40,10 +38,7 @@ public class AuthService : IAuthService
         var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Email == request.Email);
         // Sin contraseña (entra solo con Google), correo inexistente o contraseña incorrecta: mismo mensaje, para no revelar
         // qué cuentas existen. Antes, una cuenta sin contraseña hacía fallar BCrypt y el login respondía 500.
-        // Un estudiante tampoco entra con contraseña (solo con Google), salvo en desarrollo: mismo mensaje.
-        if (usuario == null
-            || !ReglasCuenta.UsaContrasena(usuario.Rol, _opciones.EstudiantesConContrasena)
-            || !_hasher.Verificar(request.Password, usuario.PasswordHash))
+        if (usuario == null || !_hasher.Verificar(request.Password, usuario.PasswordHash))
         {
             throw new UnauthorizedAccessException("Credenciales inválidas.");
         }
@@ -52,6 +47,9 @@ public class AuthService : IAuthService
         // (La baja reemplaza la contraseña por un valor inutilizable: esa cuenta recibe el mensaje genérico de arriba.)
         if (await BloqueoAsync(usuario, CancellationToken.None) is { } bloqueo)
             throw new CuentaBloqueadaException(bloqueo);
+
+        // HU31: solo quien conoce la contraseña se entera de que falta verificar el correo (403, para ofrecer el reenvío).
+        if (!usuario.CorreoVerificado) throw new CorreoSinVerificarException();
 
         return Respuesta(usuario);
     }

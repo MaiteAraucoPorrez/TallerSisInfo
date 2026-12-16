@@ -9,7 +9,7 @@ export type Perfil = {
   /** False si entra solo con Google: en Seguridad se crea una contraseña sin pedir la actual. */
   tieneContrasena?: boolean;
   conGoogle?: boolean;
-  /** False para estudiantes: entran solo con Google y Seguridad no muestra la contraseña. */
+  /** False para quien entra solo con Google: Seguridad no muestra la contraseña. */
   usaContrasena?: boolean;
   /** Admin con contraseña puesta por otro admin (alta u «olvidé»): tiene que cambiarla antes de seguir. */
   contrasenaTemporal?: boolean;

@@ -1,5 +1,6 @@
 using Breaku.Application.Actividades;
 using Breaku.Application.Admin;
+using Breaku.Application.Auth;
 using Breaku.Application.Common.Interfaces;
 using Breaku.Application.Comunidades;
 using Breaku.Application.Eventos;
@@ -37,6 +38,7 @@ public static class DependencyInjection
         // Ubicación, perfil y matching (HU5, HU21, HU12)
         services.AddScoped<UbicacionService>();
         services.AddScoped<PerfilService>();
+        services.AddScoped<RegistroService>(); // HU31
         services.AddScoped<MatchingService>();
         services.AddScoped<AfinidadService>();
         services.AddScoped<ConexionService>();

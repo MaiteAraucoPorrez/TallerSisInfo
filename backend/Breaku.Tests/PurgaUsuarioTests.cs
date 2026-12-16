@@ -135,6 +135,8 @@ public class PurgaUsuarioServiceTests
         public List<(int Comunidad, int Nuevo, DateTime Ahora)> CambiosDeCreador { get; } = [];
         public List<int> Eliminadas { get; } = [];
         public string? HashRecibido { get; private set; }
+        /// <summary>Otras cuentas cuyo <c>updated_by</c> apunta a alguien: (cuenta, updated_by). Imita fk_usuario_updated_by.</summary>
+        public Dictionary<int, int?> UpdatedBy { get; } = [];
 
         private Task Anotar(string llamada)
         {
@@ -175,6 +177,7 @@ public class PurgaUsuarioServiceTests
         public Task EliminarHorariosAsync(int usuarioId, CancellationToken ct = default) => Anotar("Horarios");
         public Task EliminarHistorialAsync(int usuarioId, CancellationToken ct = default) => Anotar("Historial");
         public Task EliminarSancionesAsync(int usuarioId, CancellationToken ct = default) => Anotar("Sanciones");
+        public Task EliminarVerificacionesCorreoAsync(int usuarioId, CancellationToken ct = default) => Anotar("VerificacionesCorreo");
 
         public async Task AnonimizarUsuarioAsync(int usuarioId, string hashInutilizable, DateTime ahoraUtc, CancellationToken ct = default)
         {
@@ -182,7 +185,17 @@ public class PurgaUsuarioServiceTests
             await Anotar("Anonimizar");
         }
 
-        public Task EliminarUsuarioAsync(int usuarioId, CancellationToken ct = default) => Anotar("EliminarUsuario");
+        public async Task SoltarReferenciasDeAutoriaAsync(int usuarioId, CancellationToken ct = default)
+        {
+            await Anotar("ReferenciasDeAutoria");
+            foreach (var cuenta in UpdatedBy.Where(c => c.Value == usuarioId).Select(c => c.Key).ToList()) UpdatedBy[cuenta] = null;
+        }
+
+        public async Task EliminarUsuarioAsync(int usuarioId, CancellationToken ct = default)
+        {
+            if (UpdatedBy.ContainsValue(usuarioId)) throw new InvalidOperationException("fk_usuario_updated_by");
+            await Anotar("EliminarUsuario");
+        }
     }
 
     private sealed class TiempoRealFalso : ITiempoReal
@@ -229,10 +242,53 @@ public class PurgaUsuarioServiceTests
 
         Assert.Equal(
             ["Participaciones", "Notificaciones", "Conexiones", "Eventos", "Reportes", "Recomendaciones", "LugaresRecuperados", "Logs",
-             "Puentes", "Horarios", "Historial", "Anonimizar"],
+             "Puentes", "Horarios", "Historial", "VerificacionesCorreo", "Anonimizar"],
             Pasos(repo));
         Assert.DoesNotContain("Sanciones", repo.Llamadas);
         Assert.DoesNotContain("EliminarUsuario", repo.Llamadas);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task La_purga_borra_los_enlaces_de_verificacion_del_correo_antes_de_tocar_la_fila(bool eliminarCuenta)
+    {
+        var (servicio, repo, _, _) = Armar();
+
+        await servicio.PurgarAsync(Yo, eliminarCuenta);
+
+        var llamadas = Pasos(repo);
+        Assert.Contains("VerificacionesCorreo", llamadas);
+        Assert.True(llamadas.IndexOf("VerificacionesCorreo") < llamadas.IndexOf(eliminarCuenta ? "EliminarUsuario" : "Anonimizar"));
+    }
+
+    [Fact]
+    public async Task Se_puede_eliminar_una_cuenta_referenciada_por_el_updated_by_de_otra()
+    {
+        var (servicio, repo, tx, _) = Armar();
+        repo.UpdatedBy[11] = Yo;
+        repo.UpdatedBy[12] = 1;
+
+        await servicio.PurgarAsync(Yo, eliminarCuenta: true);
+
+        Assert.Null(repo.UpdatedBy[11]);
+        Assert.Equal(1, repo.UpdatedBy[12]); // lo que apunta a otros no se toca
+        var llamadas = Pasos(repo);
+        Assert.True(llamadas.IndexOf("ReferenciasDeAutoria") < llamadas.IndexOf("EliminarUsuario"));
+        Assert.Equal(1, tx.Ejecuciones);
+        Assert.False(tx.HuboLlamadasFueraDeLaTransaccion);
+    }
+
+    [Fact]
+    public async Task La_baja_no_toca_la_autoria_porque_conserva_la_fila()
+    {
+        var (servicio, repo, _, _) = Armar();
+        repo.UpdatedBy[11] = Yo;
+
+        await servicio.PurgarAsync(Yo, eliminarCuenta: false);
+
+        Assert.Equal(Yo, repo.UpdatedBy[11]);
+        Assert.DoesNotContain("ReferenciasDeAutoria", repo.Llamadas);
     }
 
     [Fact]
