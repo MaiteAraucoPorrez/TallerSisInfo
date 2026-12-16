@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import EscenaLogin from "@/components/auth/EscenaLogin";
-import PanelMarca from "@/components/auth/PanelMarca";
+import MarcoAcceso from "@/components/auth/MarcoAcceso";
 import VerificarCorreo from "@/components/auth/VerificarCorreo";
-import styles from "../login/login.module.css";
 
 export const metadata: Metadata = {
   title: "Verifica tu correo · BreakU",
@@ -18,16 +16,8 @@ type Props = {
 export default async function PaginaVerificarCorreo({ searchParams }: Props) {
   const { token } = await searchParams;
   return (
-    <div className={styles.pagina}>
-      <EscenaLogin />
-      <div className={styles.soloCelular}>
-        <PanelMarca />
-      </div>
-      <main className={styles.principal}>
-        <div className={styles.tarjeta}>
-          <VerificarCorreo token={typeof token === "string" ? token : ""} />
-        </div>
-      </main>
-    </div>
+    <MarcoAcceso>
+      <VerificarCorreo token={typeof token === "string" ? token : ""} />
+    </MarcoAcceso>
   );
 }
