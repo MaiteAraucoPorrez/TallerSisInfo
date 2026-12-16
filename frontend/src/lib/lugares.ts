@@ -1,4 +1,5 @@
 import { pedirApi } from "./api";
+import type { HorarioLugar } from "./reglasHorarioLugar";
 
 export type LugarViable = {
   lugarId: number;
@@ -18,6 +19,8 @@ export type LugarViable = {
   /** De 1 a 5, a partir de los votos de los estudiantes; null si nadie votó. */
   puntuacion?: number | null;
   votos?: number;
+  /** HU36: horario de atención; null si el lugar no lo tiene cargado («Horario no disponible»). */
+  horario?: HorarioLugar | null;
 };
 
 export type ResultadoLugares = {

@@ -1,6 +1,7 @@
 import { pedirApi } from "./api";
 import type { ComunidadActiva } from "./comunidades";
 import type { EventoEnPuente } from "./eventos";
+import type { HorarioLugar } from "./reglasHorarioLugar";
 
 export type Recomendacion = {
   id: number;
@@ -20,6 +21,8 @@ export type Recomendacion = {
   verificado?: boolean;
   /** HU30: tipos de actividad del lugar que al estudiante le suelen gustar («Porque te gusta…»). */
   porQueTeGusta?: string[];
+  /** HU36: horario de atención; null si el lugar no lo tiene cargado («Horario no disponible»). */
+  horario?: HorarioLugar | null;
 };
 
 export type RespuestaRecomendacion = {
