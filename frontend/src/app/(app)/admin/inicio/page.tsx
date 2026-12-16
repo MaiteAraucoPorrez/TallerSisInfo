@@ -71,11 +71,17 @@ export default function InicioAdmin() {
       Icono: duo("catalogo"),
     },
     {
-      // HU39: el catálogo de zonas y categorías también se gestiona desde el panel.
+      // HU39: las zonas y las categorías también se gestionan desde el panel.
       pestana: "zonas",
-      titulo: "Zonas y categorías",
-      texto: "Crea campus y tipos de lugar, o desactívalos sin borrar lo que ya hay.",
+      titulo: "Zonas",
+      texto: "Crea campus, o desactívalos sin borrar lo que ya hay.",
       Icono: duo("mapa"),
+    },
+    {
+      pestana: "categorias",
+      titulo: "Categorías",
+      texto: "Crea tipos de lugar, o desactívalos sin borrar lo que ya hay.",
+      Icono: duo("catalogo"),
     },
     {
       pestana: "reportes",

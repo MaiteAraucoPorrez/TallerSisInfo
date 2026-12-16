@@ -48,7 +48,183 @@
 
 .nav {
   display: grid;
+  align-content: start;
   gap: 4px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Secciones del Panel Admin, agrupadas en acordeón. */
+.grupos {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 4px 22px;
+  padding-left: 10px;
+  border-left: 2px solid var(--borde-suave);
+}
+
+.grupo,
+.grupoActivo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--texto-suave);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+button.grupo,
+button.grupoActivo {
+  cursor: pointer;
+}
+
+.grupoActivo {
+  color: var(--ucb-marino);
+  background: rgba(5, 40, 69, 0.06);
+}
+
+.flecha {
+  width: 6px;
+  height: 6px;
+  margin-left: auto;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 160ms var(--curva-salida);
+}
+
+[aria-expanded="true"] > .flecha {
+  transform: rotate(45deg);
+}
+
+.secciones {
+  display: grid;
+  gap: 2px;
+  margin: 2px 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.seccion,
+.seccionActiva {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--texto-suave);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.seccionActiva {
+  background: var(--ucb-amarillo);
+  color: var(--ucb-marino);
+  font-weight: 800;
+}
+
+.contador {
+  min-width: 20px;
+  padding: 1px 6px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--ucb-marino);
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-align: center;
+  letter-spacing: 0;
+}
+
+.seccion .contador,
+.seccionActiva .contador {
+  margin-left: auto;
+}
+
+.grupo:focus-visible,
+.grupoActivo:focus-visible,
+.seccion:focus-visible,
+.seccionActiva:focus-visible,
+.abrirMenu:focus-visible,
+.cerrarMenu:focus-visible {
+  outline: 3px solid var(--ucb-celeste);
+  outline-offset: 2px;
+}
+
+/* Móvil: botón de menú y cajón lateral. */
+.abrirMenu,
+.cerrarMenu {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--superficie);
+  color: var(--ucb-marino);
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+
+.abrirMenu span,
+.abrirMenu span::before,
+.abrirMenu span::after {
+  display: block;
+  width: 20px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.abrirMenu span::before,
+.abrirMenu span::after {
+  content: "";
+  position: relative;
+}
+
+.abrirMenu span::before {
+  top: -6px;
+}
+
+.abrirMenu span::after {
+  top: 4px;
+}
+
+.velo {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(5, 40, 69, 0.45);
+}
+
+.cajon {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(300px, 86vw);
+  height: 100%;
+  box-sizing: border-box;
+  padding: max(12px, env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));
+  background: var(--fondo-suave);
+  box-shadow: var(--sombra-3);
+}
+
+.cajon .cerrarMenu {
+  align-self: flex-end;
 }
 
 .enlace,
@@ -334,5 +510,25 @@
   .contenido {
     margin-left: 260px;
     padding-bottom: 0;
+  }
+}
+
+
+/* En pantallas angostas la barra de arriba no puede desbordar: si no, se corta «Cerrar sesión». */
+.barra .marca {
+  margin-right: auto;
+}
+
+@media (max-width: 460px) {
+  .barra {
+    gap: 8px;
+  }
+
+  .barra .etiqueta {
+    display: none;
+  }
+
+  .barra .acciones {
+    gap: 8px;
   }
 }

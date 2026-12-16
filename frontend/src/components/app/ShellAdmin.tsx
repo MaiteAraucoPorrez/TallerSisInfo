@@ -3,14 +3,19 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { motion } from "motion/react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Logo } from "@/components/auth/Iconos";
 import Notificaciones from "@/components/notificaciones/Notificaciones";
 import { iniciales } from "@/lib/iniciales";
+import { obtenerResumen } from "@/lib/admin";
+import { AVISO_PENDIENTES, type Pendientes } from "@/lib/navegacionAdmin";
 import { obtenerPerfil } from "@/lib/perfil";
 import { AVISO_PERFIL_ADMIN, RUTA_MI_CUENTA, debeCambiarContrasena } from "@/lib/reglasAdministradores";
+import { useRefrescoAutomatico } from "@/lib/useRefrescoAutomatico";
+import { listarAlertas } from "@/lib/usuarios";
 import { Sesion, cerrarSesion } from "@/services/authService";
 import { IconoAjustes, IconoCalendario, IconoInicio, IconoSalir } from "./Iconos";
+import MenuAdmin from "./MenuAdmin";
 import estilos from "./ShellAdmin.module.css";
 
 const RESORTE = { type: "spring", bounce: 0.18, duration: 0.45 } as const;
@@ -60,6 +65,66 @@ export default function ShellAdmin({ sesion, children }: { sesion: Sesion; child
     if (irAMiCuenta) router.replace(RUTA_MI_CUENTA);
   }, [irAMiCuenta, router]);
 
+  // Las cifras del menú. El panel las actualiza con AVISO_PENDIENTES cuando el admin resuelve o descarta algo.
+  const [pendientes, setPendientes] = useState<Pendientes>({});
+  const cargarPendientes = useCallback(() => {
+    void obtenerResumen()
+      .then((r) => setPendientes((p) => ({ ...p, reportes: r.reportesPendientes, revision: r.lugaresEnRevision })))
+      .catch(() => undefined);
+    void listarAlertas()
+      .then((a) => setPendientes((p) => ({ ...p, alertas: a.length })))
+      .catch(() => undefined);
+  }, []);
+  useEffect(cargarPendientes, [cargarPendientes]);
+  useRefrescoAutomatico(cargarPendientes);
+  useEffect(() => {
+    const alCambiar = (e: Event) => setPendientes((p) => ({ ...p, ...(e as CustomEvent<Pendientes>).detail }));
+    window.addEventListener(AVISO_PENDIENTES, alCambiar);
+    return () => window.removeEventListener(AVISO_PENDIENTES, alCambiar);
+  }, []);
+
+  // Móvil: la barra lateral se abre como cajón. Se cierra al navegar, con Escape, tocando fuera o al ensanchar.
+  const [cajon, setCajon] = useState(false);
+  const abrirCajon = cajon && !escritorio;
+  const cerrar = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (!abrirCajon) return;
+    const alTeclear = (e: KeyboardEvent) => e.key === "Escape" && setCajon(false);
+    const antes = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    cerrar.current?.focus();
+    window.addEventListener("keydown", alTeclear);
+    return () => {
+      document.body.style.overflow = antes;
+      window.removeEventListener("keydown", alTeclear);
+    };
+  }, [abrirCajon]);
+
+  const navegacion = (indicador: string, todosAbiertos: boolean) => (
+    <nav className={estilos.nav}>
+      {SECCIONES.map(({ ruta, nombre, Icono }) => (
+        <div key={ruta}>
+          <Link
+            href={ruta}
+            className={activa(ruta) ? estilos.enlaceActivo : estilos.enlace}
+            aria-current={activa(ruta) ? "page" : undefined}
+            onClick={() => setCajon(false)}
+          >
+            {activa(ruta) && <motion.span layoutId={indicador} className={estilos.indicador} transition={RESORTE} />}
+            <span className={estilos.textoEnlace}>
+              <Icono tamano={20} /> {nombre}
+            </span>
+          </Link>
+          {ruta === "/admin" && (
+            <Suspense fallback={null}>
+              <MenuAdmin pendientes={pendientes} todosAbiertos={todosAbiertos} onNavegar={() => setCajon(false)} />
+            </Suspense>
+          )}
+        </div>
+      ))}
+    </nav>
+  );
+
   function salir() {
     cerrarSesion();
     router.replace("/login");
@@ -77,21 +142,7 @@ export default function ShellAdmin({ sesion, children }: { sesion: Sesion; child
           </span>
         </Link>
 
-        <nav className={estilos.nav}>
-          {SECCIONES.map(({ ruta, nombre, Icono }) => (
-            <Link
-              key={ruta}
-              href={ruta}
-              className={activa(ruta) ? estilos.enlaceActivo : estilos.enlace}
-              aria-current={activa(ruta) ? "page" : undefined}
-            >
-              {activa(ruta) && <motion.span layoutId="indicador-admin" className={estilos.indicador} transition={RESORTE} />}
-              <span className={estilos.textoEnlace}>
-                <Icono tamano={20} /> {nombre}
-              </span>
-            </Link>
-          ))}
-        </nav>
+        {escritorio && navegacion("indicador-admin", false)}
 
         <div className={estilos.pie}>
           <div className={estilos.filaAvisos}>
@@ -120,8 +171,16 @@ export default function ShellAdmin({ sesion, children }: { sesion: Sesion; child
         </div>
       </aside>
 
-      {}
       <header className={estilos.barra}>
+        <button
+          type="button"
+          className={estilos.abrirMenu}
+          onClick={() => setCajon(true)}
+          aria-label="Abrir el menú"
+          aria-expanded={abrirCajon}
+        >
+          <span aria-hidden="true" />
+        </button>
         <Link href="/admin/inicio" className={estilos.marca} aria-label="BreakU, ir al inicio">
           <span className={estilos.logo}>
             <Logo tamano={20} />
@@ -141,6 +200,17 @@ export default function ShellAdmin({ sesion, children }: { sesion: Sesion; child
           </button>
         </div>
       </header>
+
+      {abrirCajon && (
+        <div className={estilos.velo} onClick={() => setCajon(false)}>
+          <div className={estilos.cajon} role="dialog" aria-modal="true" aria-label="Menú de administración" onClick={(e) => e.stopPropagation()}>
+            <button ref={cerrar} type="button" className={estilos.cerrarMenu} onClick={() => setCajon(false)} aria-label="Cerrar el menú">
+              ×
+            </button>
+            {navegacion("indicador-admin-cajon", true)}
+          </div>
+        </div>
+      )}
 
       <div className={estilos.contenido} aria-busy={fueraDeAdmin || undefined}>
         {fueraDeAdmin || irAMiCuenta ? null : children}
