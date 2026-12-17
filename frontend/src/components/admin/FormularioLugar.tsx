@@ -33,8 +33,9 @@ const sinSuscripcion = () => () => {};
 type Props = {
   lugarId: number | null;
   activarAlGuardar?: boolean;
+  nombreInicial?: string;
   onCerrar: () => void;
-  onGuardado: (mensaje: string) => void;
+  onGuardado: (mensaje: string, lugarId?: number) => void;
 };
 
 type Campos = {
@@ -65,7 +66,7 @@ const VACIO: Campos = {
 
 const numero = (texto: string) => (texto.trim() === "" ? null : Number(texto.replace(",", ".")));
 
-export default function FormularioLugar({ lugarId, activarAlGuardar = false, onCerrar, onGuardado }: Props) {
+export default function FormularioLugar({ lugarId, activarAlGuardar = false, nombreInicial = "", onCerrar, onGuardado }: Props) {
   const reducir = useReducedMotion();
   const enCliente = useSyncExternalStore(sinSuscripcion, () => true, () => false);
   const [campos, setCampos] = useState<Campos | null>(null);
@@ -117,14 +118,14 @@ export default function FormularioLugar({ lugarId, activarAlGuardar = false, onC
           });
         } else {
           const centro = camps[0];
-          setCampos({ ...VACIO, latitud: centro ? String(centro.latitud) : "", longitud: centro ? String(centro.longitud) : "" });
+          setCampos({ ...VACIO, nombre: nombreInicial, latitud: centro ? String(centro.latitud) : "", longitud: centro ? String(centro.longitud) : "" });
         }
       })
       .catch((e: Error) => activo && setError(e.message));
     return () => {
       activo = false;
     };
-  }, [editando, lugarId, activarAlGuardar]);
+  }, [editando, lugarId, activarAlGuardar, nombreInicial]);
 
   useEffect(() => {
     const alTeclear = (e: KeyboardEvent) => e.key === "Escape" && !guardando && onCerrar();
@@ -180,10 +181,10 @@ export default function FormularioLugar({ lugarId, activarAlGuardar = false, onC
         if (id !== null && cambioFoto.tipo === "nueva") await subirFotoLugarAdmin(id, cambioFoto.foto);
         if (id !== null && cambioFoto.tipo === "quitar") await quitarFotoLugarAdmin(id);
       } catch (errFoto) {
-        onGuardado(`${listo} Pero la foto no se guardó: ${(errFoto as Error).message} Vuelve a intentarlo editando el lugar.`);
+        onGuardado(`${listo} Pero la foto no se guardó: ${(errFoto as Error).message} Vuelve a intentarlo editando el lugar.`, id ?? undefined);
         return;
       }
-      onGuardado(listo);
+      onGuardado(listo, id ?? undefined);
     } catch (err) {
       setError((err as Error).message);
     } finally {

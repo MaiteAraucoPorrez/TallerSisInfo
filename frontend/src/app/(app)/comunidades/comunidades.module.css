@@ -347,6 +347,30 @@
   color: #ffffff;
 }
 
+.accionesResultado {
+  grid-column: 2;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.verActividades {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1.5px solid var(--ucb-marino);
+  border-radius: 12px;
+  background: var(--ucb-marino);
+  color: #fff;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.verActividades:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 .otra {
   grid-column: 2;
   justify-self: start;

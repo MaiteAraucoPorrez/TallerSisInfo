@@ -289,7 +289,7 @@ function Eventos({ inicial }: { inicial: Pestana }) {
             : `El evento se guardó con estado: ${ETIQUETAS_ESTADO[resultado.estado].toLowerCase()}.`,
       );
       if (resultado.aviso) setAvisoAdmin(resultado.aviso);
-      if (resultado.estado === "PUBLICADO") limpiarFormulario();
+      if (resultado.estado === "PUBLICADO" || editando === null) limpiarFormulario();
       else if (editando !== null) {
         setFotoActual(resultado.fotoUrl);
         quitarFoto();

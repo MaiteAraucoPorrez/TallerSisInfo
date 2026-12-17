@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
+import { AnimatePresence } from "motion/react";
+import FormularioLugar from "@/components/admin/FormularioLugar";
 import AlertaDuplicado from "@/components/eventos/AlertaDuplicado";
 import ChipSesion from "@/components/eventos/ChipSesion";
 import FotoEvento from "@/components/eventos/FotoEvento";
@@ -68,6 +70,7 @@ export default function EventosPendientesPage() {
   const [lugares, setLugares] = useState<LugarEvento[]>([]);
   const [motivos, setMotivos] = useState<Record<number, string>>({});
   const [editando, setEditando] = useState<{ id: number; campos: Campos } | null>(null);
+  const [registrandoLugar, setRegistrandoLugar] = useState<EventoCampus | null>(null);
   const [cargando, setCargando] = useState(true);
   const [procesando, setProcesando] = useState<number | null>(null);
   const [error, setError] = useState("");
@@ -205,6 +208,20 @@ export default function EventosPendientesPage() {
       },
       "Evento corregido, aprobado y estudiante notificado.",
     );
+  }
+
+  function lugarRegistrado(evento: EventoCampus, mensajeLugar: string, lugarId?: number) {
+    setRegistrandoLugar(null);
+    setError("");
+    setMensaje(`${mensajeLugar} Revisa el evento y apruébalo.`);
+    void listarLugaresEventos()
+      .then((actuales) => {
+        setLugares(actuales);
+        if (lugarId !== undefined) {
+          setEditando({ id: evento.id, campos: { ...camposDesdeEvento(evento), lugarId: String(lugarId), lugarTexto: "" } });
+        }
+      })
+      .catch(() => undefined);
   }
 
   function bajar(evento: EventoCampus) {
@@ -366,6 +383,11 @@ export default function EventosPendientesPage() {
                     <button type="button" className="hz-btn hz-btn-peligro" disabled={procesando !== null} onClick={() => resolver(evento, "RECHAZADO")}>
                       {procesando === evento.id ? "Guardando…" : "Rechazar"}
                     </button>
+                    {evento.lugarId === null && (
+                      <button type="button" className="hz-btn" disabled={procesando !== null} onClick={() => { setError(""); setRegistrandoLugar(evento); }}>
+                        <IconoPin tamano={15} /> Registrar lugar
+                      </button>
+                    )}
                     <button type="button" className="hz-btn" disabled={procesando !== null} onClick={() => { setError(""); setEditando({ id: evento.id, campos: camposDesdeEvento(evento) }); }}>
                       <IconoLapiz tamano={15} /> Editar y aprobar
                     </button>
@@ -393,6 +415,18 @@ export default function EventosPendientesPage() {
           </article>
         )))}
       </Pieza>
+
+      <AnimatePresence>
+        {registrandoLugar && (
+          <FormularioLugar
+            key="registrar-lugar"
+            lugarId={null}
+            nombreInicial={registrandoLugar.lugar}
+            onCerrar={() => setRegistrandoLugar(null)}
+            onGuardado={(mensajeLugar, lugarId) => lugarRegistrado(registrandoLugar, mensajeLugar, lugarId)}
+          />
+        )}
+      </AnimatePresence>
     </Entrada>
   );
 }
