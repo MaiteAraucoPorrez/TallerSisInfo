@@ -84,6 +84,8 @@ CREATE TABLE lugar (
   duracion_estimada_min  SMALLINT      NOT NULL,
   hora_apertura          TIME          NULL,
   hora_cierre            TIME          NULL,
+  hora_apertura_2        TIME          NULL,                                   -- HU36: segundo turno de un lugar que cierra a mediodía; NULL = un solo turno
+  hora_cierre_2          TIME          NULL,
   estado                 VARCHAR(15)   NOT NULL DEFAULT 'ACTIVO',
   tipo_lugar             VARCHAR(30)   NULL,
   modalidad              VARCHAR(40)   NULL,
@@ -108,6 +110,9 @@ CREATE TABLE lugar (
   CONSTRAINT uq_lugar_nombre   UNIQUE (nombre),                                  -- admin: dos lugares con el mismo nombre confunden al estudiante y al asistente
   CONSTRAINT ck_lugar_horario  CHECK ((hora_apertura IS NULL AND hora_cierre IS NULL)
                                    OR (hora_apertura IS NOT NULL AND hora_cierre IS NOT NULL AND hora_cierre > hora_apertura)),
+  CONSTRAINT ck_lugar_turno_2  CHECK ((hora_apertura_2 IS NULL AND hora_cierre_2 IS NULL)
+                                   OR (hora_cierre IS NOT NULL AND hora_apertura_2 IS NOT NULL AND hora_cierre_2 IS NOT NULL
+                                       AND hora_apertura_2 > hora_cierre AND hora_cierre_2 > hora_apertura_2)),
   CONSTRAINT ck_lugar_rango_duracion CHECK (duracion_min IS NULL OR duracion_max IS NULL OR duracion_min <= duracion_max),
   CONSTRAINT ck_lugar_lat      CHECK (latitud  BETWEEN -90  AND 90),
   CONSTRAINT ck_lugar_lng      CHECK (longitud BETWEEN -180 AND 180),
@@ -149,6 +154,7 @@ CREATE TABLE horario (
   CONSTRAINT ck_horario_dia    CHECK (dia_semana BETWEEN 1 AND 6),
   CONSTRAINT ck_horario_horas  CHECK (hora_fin > hora_inicio),
   CONSTRAINT ck_horario_rango  CHECK (hora_inicio >= '07:15:00' AND hora_fin <= '21:00:00'),
+  CONSTRAINT ck_horario_sabado CHECK (dia_semana <> 6 OR hora_fin <= '15:00:00'),                -- HU2: los sábados hay clases hasta las 15:00
   CONSTRAINT ck_horario_duracion CHECK (TIME_TO_SEC(TIMEDIFF(hora_fin, hora_inicio)) >= 2700),  -- HU2: una clase dura al menos 45 min
   CONSTRAINT ck_horario_origen CHECK (origen IN ('MANUAL','FOTO')),
   CONSTRAINT fk_horario_usuario FOREIGN KEY (usuario_id) REFERENCES usuario (id)

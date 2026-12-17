@@ -109,3 +109,15 @@ ck_lugar_horario ||| UPDATE lugar SET hora_apertura = '08:00', hora_cierre = NUL
 ck_lugar_horario ||| UPDATE lugar SET hora_apertura = NULL, hora_cierre = '20:00' WHERE nombre = 'Biblioteca Central'
 ck_lugar_horario ||| UPDATE lugar SET hora_apertura = '08:00', hora_cierre = '08:00' WHERE nombre = 'Biblioteca Central'
 ck_lugar_horario ||| UPDATE lugar SET hora_apertura = '20:00', hora_cierre = '08:00' WHERE nombre = 'Biblioteca Central'
+OK ||| UPDATE lugar SET hora_apertura = '09:00', hora_cierre = '12:00', hora_apertura_2 = '15:30', hora_cierre_2 = '20:30' WHERE nombre = 'Biblioteca Central'
+ck_lugar_turno_2 ||| UPDATE lugar SET hora_apertura = '09:00', hora_cierre = '12:00', hora_apertura_2 = '15:30', hora_cierre_2 = NULL WHERE nombre = 'Biblioteca Central'
+ck_lugar_turno_2 ||| UPDATE lugar SET hora_apertura = '09:00', hora_cierre = '12:00', hora_apertura_2 = NULL, hora_cierre_2 = '20:30' WHERE nombre = 'Biblioteca Central'
+ck_lugar_turno_2 ||| UPDATE lugar SET hora_apertura = '09:00', hora_cierre = '12:00', hora_apertura_2 = '11:00', hora_cierre_2 = '20:30' WHERE nombre = 'Biblioteca Central'
+ck_lugar_turno_2 ||| UPDATE lugar SET hora_apertura = '09:00', hora_cierre = '12:00', hora_apertura_2 = '15:30', hora_cierre_2 = '15:30' WHERE nombre = 'Biblioteca Central'
+ck_lugar_turno_2 ||| UPDATE lugar SET hora_apertura = NULL, hora_cierre = NULL, hora_apertura_2 = '15:30', hora_cierre_2 = '20:30' WHERE nombre = 'Biblioteca Central'
+
+# ---------------------------------------------------------------- horario: los sábados hay clases hasta las 15:00 (HU2)
+OK ||| INSERT INTO horario (usuario_id, materia, dia_semana, hora_inicio, hora_fin, origen) VALUES ({U}, 'Clase de prueba', 6, '13:30', '15:00', 'MANUAL')
+ck_horario_sabado ||| INSERT INTO horario (usuario_id, materia, dia_semana, hora_inicio, hora_fin, origen) VALUES ({U}, 'Clase de prueba', 6, '13:30', '15:01', 'MANUAL')
+OK ||| INSERT INTO horario (usuario_id, materia, dia_semana, hora_inicio, hora_fin, origen) VALUES ({U}, 'Clase de prueba', 5, '19:30', '21:00', 'MANUAL')
+ck_horario_dia ||| INSERT INTO horario (usuario_id, materia, dia_semana, hora_inicio, hora_fin, origen) VALUES ({U}, 'Clase de prueba', 7, '09:00', '10:00', 'MANUAL')
