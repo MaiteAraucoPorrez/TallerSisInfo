@@ -410,9 +410,22 @@ function Comunidades() {
                           />
                         )}
                       </div>
-                      <button type="button" className={estilos.otra} onClick={reiniciar} disabled={invitando}>
-                        Crear otra
-                      </button>
+                      <div className={estilos.accionesResultado}>
+                        <button
+                          type="button"
+                          className={estilos.verActividades}
+                          onClick={() => {
+                            reiniciar();
+                            elegirPestana("descubrir");
+                          }}
+                          disabled={invitando}
+                        >
+                          Ver actividades
+                        </button>
+                        <button type="button" className={estilos.otra} onClick={reiniciar} disabled={invitando}>
+                          Crear otra
+                        </button>
+                      </div>
                     </motion.div>
                   ) : entendida ? (
                     <motion.div
