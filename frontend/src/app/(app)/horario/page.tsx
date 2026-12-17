@@ -11,9 +11,6 @@ import { Selector, SelectorHora } from "@/components/app/Selectores";
 import {
   Bloque,
   BloqueInput,
-  HORA_INICIO_MAXIMA,
-  HORA_MAXIMA,
-  HORA_MINIMA,
   MENSAJE_DURACION_MINIMA,
   duraLoMinimo,
   finMinimoPara,
@@ -26,6 +23,7 @@ import {
   listarHorario,
   minutosOcupados,
 } from "@/lib/horario";
+import { HORA_MINIMA, errorFinDeClase, errorInicioDeClase, horaInicioMaximaPara, horaMaximaPara, notaRangoDeClases } from "@/lib/reglasDiasDeClase";
 import { Puente, duracionMin, hhmm, listarPuentes, soloEntreClases } from "@/lib/puentes";
 import { useSesion } from "@/lib/useSesion";
 import ResumenSemanal from "@/components/horario/ResumenSemanal";
@@ -144,7 +142,7 @@ export default function HorarioPage() {
   const clickEnColumna = (e: React.MouseEvent<HTMLDivElement>, dia: number) => {
     if (e.target !== e.currentTarget) return;
     const y = e.clientY - e.currentTarget.getBoundingClientRect().top;
-    const inicio = Math.min(Math.max((desde + Math.floor(y / PX_HORA)) * 60, aMin(HORA_MINIMA)), aMin(HORA_MAXIMA) - 60);
+    const inicio = Math.min(Math.max((desde + Math.floor(y / PX_HORA)) * 60, aMin(HORA_MINIMA)), aMin(horaMaximaPara(dia)) - 60);
     setModal({ base: { diaSemana: dia, horaInicio: aHora(inicio), horaFin: aHora(inicio + 60) } });
   };
 
@@ -414,10 +412,9 @@ function BloqueModal({ estado, onClose, onSaved }: {
     if (!form.materia.trim()) e.materia = "Escribe el nombre de la materia.";
     else if (form.materia.trim().length > 100) e.materia = "Máximo 100 caracteres.";
     if (!form.horaInicio) e.horaInicio = "Indica la hora de inicio.";
-    else if (form.horaInicio < HORA_MINIMA) e.horaInicio = "Las clases empiezan desde las 07:15.";
-    else if (form.horaInicio > HORA_INICIO_MAXIMA) e.horaInicio = "Las clases empiezan, como muy tarde, a las 20:15.";
+    else e.horaInicio = errorInicioDeClase(form.diaSemana, form.horaInicio) ?? undefined;
     if (!form.horaFin) e.horaFin = "Indica la hora de fin.";
-    else if (form.horaFin > HORA_MAXIMA) e.horaFin = "Las clases terminan, como muy tarde, a las 21:00.";
+    else if (errorFinDeClase(form.diaSemana, form.horaFin)) e.horaFin = errorFinDeClase(form.diaSemana, form.horaFin) ?? undefined;
     else if (form.horaInicio && form.horaFin <= form.horaInicio) e.horaFin = "Tiene que ser posterior a la hora de inicio.";
     else if (form.horaInicio && !duraLoMinimo(form.horaInicio, form.horaFin)) e.horaFin = MENSAJE_DURACION_MINIMA;
     return e;
@@ -427,7 +424,7 @@ function BloqueModal({ estado, onClose, onSaved }: {
     ev.preventDefault();
     const e = validar();
     setErrores(e);
-    if (Object.keys(e).length) return;
+    if (Object.values(e).some(Boolean)) return;
     setGuardando(true);
     setErrorServidor("");
     try {
@@ -500,7 +497,10 @@ function BloqueModal({ estado, onClose, onSaved }: {
           <Selector
             valor={String(form.diaSemana)}
             opciones={OPCIONES_DIA}
-            onCambio={(v) => set("diaSemana", Number(v))}
+            onCambio={(v) => {
+              set("diaSemana", Number(v));
+              setErrores((x) => ({ ...x, horaInicio: undefined, horaFin: undefined }));
+            }}
             etiqueta="Día"
           />
         </div>
@@ -511,7 +511,7 @@ function BloqueModal({ estado, onClose, onSaved }: {
             <SelectorHora
               valor={form.horaInicio}
               min={HORA_MINIMA}
-              max={HORA_INICIO_MAXIMA}
+              max={horaInicioMaximaPara(form.diaSemana)}
               etiqueta="Hora de inicio"
               invalido={!!errores.horaInicio}
               onCambio={(v) => {
@@ -526,7 +526,7 @@ function BloqueModal({ estado, onClose, onSaved }: {
             <SelectorHora
               valor={form.horaFin}
               min={finMinimoPara(form.horaInicio)}
-              max={HORA_MAXIMA}
+              max={horaMaximaPara(form.diaSemana)}
               etiqueta="Hora de fin"
               invalido={!!errores.horaFin}
               onCambio={(v) => {
@@ -537,7 +537,7 @@ function BloqueModal({ estado, onClose, onSaved }: {
             {errores.horaFin && <small className="hz-err">{errores.horaFin}</small>}
           </div>
         </div>
-        <p className="hz-nota">Las clases de la UCB van de 07:15 a 21:00 y duran al menos 45 minutos.</p>
+        <p className="hz-nota">{notaRangoDeClases(form.diaSemana)}</p>
 
         <label className="hz-campo">
           <span>Aula <em>(opcional)</em></span>
