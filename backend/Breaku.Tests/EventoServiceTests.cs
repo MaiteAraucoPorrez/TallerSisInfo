@@ -185,11 +185,12 @@ public sealed class EventoServiceTests
         string asistencia = ReglasEvento.AsistenciaFija,
         int? visitaMin = null,
         int? visitaMax = null,
-        string? origen = null)
+        string? origen = null,
+        List<string>? animos = null)
         => new(titulo, descripcion,
             inicio ?? new DateTimeOffset(2026, 11, 17, 13, 0, 0, TimeSpan.FromHours(-4)),
             fin ?? new DateTimeOffset(2026, 11, 17, 14, 0, 0, TimeSpan.FromHours(-4)),
-            lugarId, lugarTexto, asistencia, visitaMin, visitaMax, origen);
+            lugarId, lugarTexto, asistencia, visitaMin, visitaMax, origen, Animos: animos);
 
     private static (EventoService Servicio, RepositorioFalso Repo) CrearServicio()
     {
@@ -411,6 +412,64 @@ public sealed class EventoServiceTests
         var dto = await servicio.CrearAsync(Usuario, true, Solicitud(origen: "FLYER"), null);
 
         Assert.Equal(Evento.OrigenAdmin, dto.Origen);
+    }
+
+    [Fact]
+    public async Task Un_evento_se_crea_con_varios_animos_sin_repetidos()
+    {
+        var (servicio, repo) = CrearServicio();
+
+        var dto = await servicio.CrearAsync(Usuario, false, Solicitud(animos: ["Social", "energia", "social"]), null);
+
+        Assert.Equal(["social", "energia"], Assert.Single(repo.Eventos).Animos);
+        Assert.Equal(["social", "energia"], dto.Animos);
+    }
+
+    [Fact]
+    public async Task Los_animos_son_opcionales()
+    {
+        var (servicio, repo) = CrearServicio();
+
+        var dto = await servicio.CrearAsync(Usuario, false, Solicitud(), null);
+
+        Assert.Empty(Assert.Single(repo.Eventos).Animos);
+        Assert.Empty(dto.Animos!);
+    }
+
+    [Fact]
+    public async Task Un_animo_que_no_existe_no_guarda_el_evento()
+    {
+        var (servicio, repo) = CrearServicio();
+
+        var error = await Assert.ThrowsAsync<ReglaNegocioException>(
+            () => servicio.CrearAsync(Usuario, false, Solicitud(animos: ["social", "aburrido"]), null));
+
+        Assert.Equal("VALIDACION", error.Codigo);
+        Assert.Equal(ReglasAnimo.MensajeInvalido, error.Message);
+        Assert.Empty(repo.Eventos);
+    }
+
+    [Fact]
+    public async Task Al_editar_los_animos_reemplazan_a_los_anteriores()
+    {
+        var (servicio, repo) = CrearServicio();
+        var creado = await servicio.CrearAsync(Usuario, false, Solicitud(animos: ["cansado", "social"]), null);
+
+        var dto = await servicio.ActualizarAsync(creado.Id, Usuario, Solicitud(animos: ["enfocado"]), null);
+
+        Assert.Equal(["enfocado"], Assert.Single(repo.Eventos).Animos);
+        Assert.Equal(["enfocado"], dto.Animos);
+    }
+
+    [Fact]
+    public async Task Al_editar_sin_animos_se_quitan_todos()
+    {
+        var (servicio, repo) = CrearServicio();
+        var creado = await servicio.CrearAsync(Usuario, false, Solicitud(animos: ["cansado"]), null);
+
+        await servicio.ActualizarAsync(creado.Id, Usuario, Solicitud(), null);
+
+        Assert.Empty(Assert.Single(repo.Eventos).Animos);
     }
 
     [Fact]

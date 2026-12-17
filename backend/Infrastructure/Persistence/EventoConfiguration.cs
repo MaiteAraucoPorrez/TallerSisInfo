@@ -28,6 +28,8 @@ public sealed class EventoConfiguration : IEntityTypeConfiguration<Evento>
         builder.Property(e => e.CreatedAt).HasColumnName("created_at").HasColumnType("datetime(6)");
         builder.Property(e => e.UpdatedAt).HasColumnName("updated_at").HasColumnType("datetime(6)");
 
+        builder.Ignore(e => e.Animos);
+
         builder.HasIndex(e => new { e.Estado, e.Fin }).HasDatabaseName("ix_evento_estado_fin");
         builder.HasIndex(e => new { e.CreadorId, e.CreatedAt }).HasDatabaseName("ix_evento_creador");
         builder.HasOne<Usuario>().WithMany().HasForeignKey(e => e.CreadorId).OnDelete(DeleteBehavior.Restrict);

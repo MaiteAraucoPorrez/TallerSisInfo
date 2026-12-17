@@ -963,7 +963,7 @@ completo y el correo de quien saludó, y le avisa con `CONEXION_ACEPTADA`. El av
 | Errores | `500 ERROR_INESPERADO` con código de seguimiento | ✅ Definido |
 | Para el estudiante | Sin cambios en la respuesta ni pantallas nuevas en la v1 («Porque te gustó…» queda fuera) | ✅ Definido |
 
-### `GET /api/recomendaciones/en-tu-puente?puenteId=&entrada=` («También en tu puente», Maite 2026-12-03; `entrada`, Majo 2026-12-17)
+### `GET /api/recomendaciones/en-tu-puente?puenteId=&entrada=&animo=` («También en tu puente», Maite 2026-12-03; `entrada` y `animo`, Majo 2026-12-17)
 
 El RAG solo recomienda **lugares** del catálogo: «Quiero ir a una feria» o «Quiero jugar cartas» daban vacío aunque hubiera un evento o una comunidad a esa hora. «Para ti» ahora pide también este endpoint, que no usa la IA.
 
@@ -978,6 +978,7 @@ El RAG solo recomienda **lugares** del catálogo: «Quiero ir a una feria» o «
 | Título parecido | Lo decide la IA (`IEmparejadorTitulos`) con una sola llamada: recibe la entrada y los títulos candidatos con un id (`E{id}` evento, `C{id}` comunidad) y devuelve los ids. Solo se aceptan ids que fueron candidatos. Si falla o pasa de `ReglasRendimiento.PresupuestoIaMs`, se compara por palabras (`ReglasEnTuPuente.TituloParecido`); sin `LLM_API_KEY` se usa esa misma comparación | 🟡 Propuesta |
 | Seguridad | La `entrada` pasa por `ReglasSeguridadIa` (saneada y evaluada): si no está permitida, listas vacías (el `POST /api/recomendaciones` ya responde el rechazo). Los títulos son texto de otros estudiantes: se sanean, se cortan a 80 caracteres, no se mandan los que `ReglasSeguridadIa.EsManipulacion` detecta, y el prompt los trata como datos no confiables | 🟡 Propuesta |
 | Auditoría | Con `entrada` tampoco escribe en `log_auditoria_rag` | ✅ Definido |
+| `animo` («Por cómo me siento») | Opcional: `cansado`, `enfocado`, `energia` o `social`; otro valor da `400 VALIDACION`. Deja solo los eventos de hoy que tienen ese ánimo (`animos` del evento): los que caben 15 min en el puente van en `eventos` (aunque no tengan lugar del campus) y el resto de hoy en `eventosFuera`. Los eventos sin ánimo (los que ya existían o los que no lo eligieron) no se recomiendan por ánimo. Las comunidades siguen como sin `animo` y `comunidadesFuera` va vacío. No llama a la IA | 🟡 Propuesta (Majo) |
 
 ### `PATCH /api/recomendaciones/{id}/feedback`
 
@@ -1445,6 +1446,8 @@ El motivo se suma a los demás motivos de revisión de HU23 (no los reemplaza) y
 | `Foto` (JPG o PNG, hasta 2 MB; se valida la firma real) | **Reemplaza** la foto anterior; `fotoUrl` cambia (`?v=`) |
 | `QuitarFoto=true` | **Borra** la foto actual; `fotoUrl` pasa a `null`. Si el evento no tenía foto, no hace nada |
 | `Foto` y `QuitarFoto=true` | `400 VALIDACION` «No puedes subir una foto nueva y quitar la actual a la vez.» No se cambia nada |
+
+**Estados de ánimo (opcional).** `POST` y `PUT /api/eventos` aceptan `Animos` (campo repetido): uno o varios de `cansado`, `enfocado`, `energia`, `social`. Es opcional; un valor distinto da `400 VALIDACION` «El estado de ánimo no es válido…». Se guardan en `evento_animo` (migración 038, una fila por ánimo). Al editar, la lista **reemplaza** a la anterior y sin valores se quitan todos. Los eventos creados antes quedan sin ánimo. `EventoDto`, `EventoPublicoDto` y `EventoEnPuenteDto` traen `animos` (lista, vacía si no hay). Sirven a `GET /api/recomendaciones/en-tu-puente?animo=`.
 
 Reglas: solo el dueño (otro usuario recibe `404`); solo si el evento es editable (PENDIENTE o PUBLICADO que no empezó: `409 EVENTO_NO_EDITABLE` o `EVENTO_INICIADO`); la edición sigue pasando el mismo filtro de texto. Foto inválida (firma que no es JPG/PNG, vacía, más de 2 MB): `400 VALIDACION` y la foto anterior se conserva. `QuitarFoto` se ignora al crear (`POST /api/eventos`).
 

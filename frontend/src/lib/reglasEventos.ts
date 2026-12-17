@@ -157,7 +157,7 @@ export function rangoLegible(inicio: string, fin: string, hoy: string): string {
 }
 
 export function formDataEvento(
-  campos: CamposFormularioEvento & { descripcion: string },
+  campos: CamposFormularioEvento & { descripcion: string; animos?: string[] },
   foto: File | null,
   nombreLugarSeleccionado?: string,
   origen?: "FORMULARIO" | "FLYER",
@@ -175,6 +175,7 @@ export function formDataEvento(
   datos.set("Asistencia", campos.asistencia);
   datos.set("VisitaMin", campos.asistencia === "LIBRE" ? campos.visitaMin : "");
   datos.set("VisitaMax", campos.asistencia === "LIBRE" ? campos.visitaMax : "");
+  for (const animo of campos.animos ?? []) datos.append("Animos", animo);
   if (foto) datos.set("Foto", foto);
   return datos;
 }

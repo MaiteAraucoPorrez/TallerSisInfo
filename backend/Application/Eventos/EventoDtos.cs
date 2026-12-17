@@ -13,7 +13,8 @@ public sealed record EventoFormularioRequest(
     int? VisitaMin,
     int? VisitaMax,
     string? Origen = null,
-    bool QuitarFoto = false);
+    bool QuitarFoto = false,
+    List<string>? Animos = null);
 
 public sealed record EventoDto(
     int Id,
@@ -32,7 +33,8 @@ public sealed record EventoDto(
     string? FotoUrl,
     DateTimeOffset CreatedAt,
     string? Aviso = null,
-    SesionEventoDeAficheDto? Sesion = null);
+    SesionEventoDeAficheDto? Sesion = null,
+    List<string>? Animos = null);
 
 public sealed record SesionEventoDeAficheDto(int Numero, int Total, int Grupo);
 
@@ -50,7 +52,8 @@ public sealed record EventoEnPuenteDto(
     string Lugar,
     string Asistencia,
     int? MinutosPuedeQuedarse,
-    string Explicacion);
+    string Explicacion,
+    List<string>? Animos = null);
 
 public sealed record FotoEvento(
     byte[] Contenido,
@@ -121,4 +124,5 @@ public sealed record EventoPublicoDto(
     short? VisitaMin,
     short? VisitaMax,
     string? FotoUrl,
-    SesionEventoDeAficheDto? Sesion = null);
+    SesionEventoDeAficheDto? Sesion = null,
+    List<string>? Animos = null);

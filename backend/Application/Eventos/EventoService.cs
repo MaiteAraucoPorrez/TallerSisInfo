@@ -35,6 +35,8 @@ public sealed class EventoService
     {
         var (titulo, descripcion, lugarTexto, asistencia, error) = NormalizarYValidar(request);
         if (error is not null) throw new ReglaNegocioException("VALIDACION", error);
+        var (animos, errorAnimos) = ReglasAnimo.Normalizar(request.Animos);
+        if (errorAnimos is not null) throw new ReglaNegocioException("VALIDACION", errorAnimos);
         var (tipoMime, errorImagen) = ValidarImagen(imagen);
         if (errorImagen is not null) throw new ReglaNegocioException("VALIDACION", errorImagen);
         var (origen, errorOrigen) = ReglasEvento.ResolverOrigen(esAdmin, request.Origen);
@@ -88,7 +90,8 @@ public sealed class EventoService
             VisitaMax = request.VisitaMax is int max ? (short)max : null,
             Motivo = ReglasEvento.UnirMotivos(evaluacion.Motivo, motivoDuplicado),
             CreatedAt = ahora.UtcDateTime,
-            UpdatedAt = ahora.UtcDateTime
+            UpdatedAt = ahora.UtcDateTime,
+            Animos = animos
         };
 
         var (desdeUtc, hastaUtc) = ReglasEvento.RangoDiaLocal(ahora);
@@ -143,6 +146,8 @@ public sealed class EventoService
 
         var (titulo, descripcion, lugarTexto, asistencia, error) = NormalizarYValidar(request);
         if (error is not null) throw new ReglaNegocioException("VALIDACION", error);
+        var (animos, errorAnimos) = ReglasAnimo.Normalizar(request.Animos);
+        if (errorAnimos is not null) throw new ReglaNegocioException("VALIDACION", errorAnimos);
         if (ReglasEvento.YaTermino(request.Fin!.Value, ahora))
             throw new ReglaNegocioException("VALIDACION", ReglasEvento.MensajeEventoTerminado);
         var (tipoMime, errorImagen) = ValidarImagen(imagen);
@@ -192,6 +197,7 @@ public sealed class EventoService
         evento.Estado = motivoDuplicado is null ? evaluacion.Estado : Evento.EstadoPendiente;
         evento.Motivo = ReglasEvento.UnirMotivos(evaluacion.Motivo, motivoDuplicado);
         evento.UpdatedAt = ahora.UtcDateTime;
+        evento.Animos = animos;
 
         await _repository.GuardarCambiosAsync(evento, imagen, tipoMime, request.QuitarFoto, ct);
         await AvisarAdminsAsync(evento, ct);
@@ -462,7 +468,8 @@ public sealed class EventoService
             evento.VisitaMin,
             evento.VisitaMax,
             ReglasEvento.UrlImagen(evento.Id, item.FotoActualizadaEn),
-            ADto(sesion));
+            ADto(sesion),
+            [.. evento.Animos]);
     }
 
     private static EventoDto ADto(EventoListado item, string? aviso = null, SesionEventoDeAficheDto? sesion = null)
@@ -489,6 +496,7 @@ public sealed class EventoService
             ReglasEvento.UrlImagen(evento.Id, item.FotoActualizadaEn),
             Local(evento.CreatedAt, offsetBolivia),
             aviso,
-            sesion);
+            sesion,
+            [.. evento.Animos]);
     }
 }

@@ -69,7 +69,8 @@ public sealed class EventosEnPuenteService
                 candidato.Lugar.Nombre,
                 candidato.Evento.Asistencia,
                 mejor.MinutosPuedeQuedarse,
-                mejor.Explicacion));
+                mejor.Explicacion,
+                [.. candidato.Evento.Animos]));
         }
 
         return recomendaciones

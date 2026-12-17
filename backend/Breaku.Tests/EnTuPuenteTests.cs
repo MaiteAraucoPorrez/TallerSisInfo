@@ -171,6 +171,67 @@ public sealed class EnTuPuenteTests
     }
 
     [Fact]
+    public async Task Por_animo_deja_solo_los_eventos_con_esa_etiqueta()
+    {
+        var servicio = ServicioDelChat(new EmparejadorFalso(), out _,
+            [EventoHoy(7, "Torneo de cartas", 18, 0, 19, 0, "social", "energia"), EventoHoy(8, "Taller de estudio", 18, 0, 19, 0, "enfocado")],
+            [Listado(9, "Feria de robótica", 18, 0, 19, 0, "social"), Listado(10, "Cine al aire libre", 17, 0, 17, 20, "social"),
+             Listado(11, "Yoga", 17, 0, 17, 20, "cansado")]);
+
+        var r = await servicio.ListarAsync(UsuarioId, 62, animo: "social");
+
+        Assert.Equal(["Feria de robótica", "Torneo de cartas"], r.Eventos.Select(e => e.Titulo).Order());
+        Assert.Equal("Cine al aire libre", Assert.Single(r.EventosFuera).Titulo);
+        Assert.Equal(ReglasEnTuPuente.MensajeFueraDelPuente, r.EventosFuera[0].Explicacion);
+        Assert.Empty(r.ComunidadesFuera);
+    }
+
+    [Fact]
+    public async Task Por_animo_los_eventos_sin_etiqueta_no_se_recomiendan()
+    {
+        var servicio = ServicioDelChat(new EmparejadorFalso(), out _);
+
+        var r = await servicio.ListarAsync(UsuarioId, 62, animo: "energia");
+
+        Assert.Empty(r.Eventos);
+        Assert.Empty(r.EventosFuera);
+    }
+
+    [Fact]
+    public async Task Por_animo_no_se_llama_a_la_IA_y_los_grupos_siguen_igual()
+    {
+        var ia = new EmparejadorFalso();
+        var servicio = ServicioDelChat(ia, out _);
+
+        var r = await servicio.ListarAsync(UsuarioId, 62, animo: "social");
+
+        Assert.Equal(0, ia.Llamadas);
+        Assert.Equal(3, r.Comunidades.Count);
+        Assert.Contains(r.Comunidades, c => c.Actividad == "estudiar para redes");
+    }
+
+    [Fact]
+    public async Task Un_animo_que_no_existe_es_un_error()
+    {
+        var servicio = ServicioDelChat(new EmparejadorFalso(), out _);
+
+        var error = await Assert.ThrowsAsync<ReglaNegocioException>(() => servicio.ListarAsync(UsuarioId, 62, animo: "aburrido"));
+
+        Assert.Equal("VALIDACION", error.Codigo);
+    }
+
+    [Fact]
+    public async Task Sin_animo_ni_entrada_los_eventos_son_los_de_siempre()
+    {
+        var servicio = ServicioDelChat(new EmparejadorFalso(), out _, [EventoHoy(7, "Torneo de cartas", 18, 0, 19, 0, "social")], []);
+
+        var r = await servicio.ListarAsync(UsuarioId, 62);
+
+        Assert.Equal(3, r.Eventos.Count);
+        Assert.Empty(r.EventosFuera);
+    }
+
+    [Fact]
     public async Task Si_la_IA_falla_responde_por_palabras()
     {
         var servicio = ServicioDelChat(new EmparejadorFalso(falla: true), out _);
@@ -227,10 +288,14 @@ public sealed class EnTuPuenteTests
 
 
     private static EnTuPuenteService ServicioDelChat(EmparejadorFalso ia, out EventosFalsos eventos, params EventoListado[] ademasHoy)
+        => ServicioDelChat(ia, out eventos, [], ademasHoy);
+
+    private static EnTuPuenteService ServicioDelChat(
+        EmparejadorFalso ia, out EventosFalsos eventos, EventoParaPuente[] ademasEnCampus, EventoListado[] ademasHoy)
     {
         var reloj = new RelojFijo(Ahora);
         eventos = new EventosFalsos(
-            [EventoHoy(1, "Feria de Ciencias de la Salud", 18, 0, 19, 0), EventoHoy(2, "Charla de redes", 18, 0, 19, 0)],
+            [EventoHoy(1, "Feria de Ciencias de la Salud", 18, 0, 19, 0), EventoHoy(2, "Charla de redes", 18, 0, 19, 0), ..ademasEnCampus],
             [
                 Listado(1, "Feria de Ciencias de la Salud", 18, 0, 19, 0),
                 Listado(2, "Charla de redes", 18, 0, 19, 0),
@@ -255,11 +320,11 @@ public sealed class EnTuPuenteTests
             reloj, new EventoService(eventos, reloj), ia);
     }
 
-    private static EventoListado Listado(int id, string titulo, int hIni, int mIni, int hFin, int mFin) => new(
+    private static EventoListado Listado(int id, string titulo, int hIni, int mIni, int hFin, int mFin, params string[] animos) => new(
         new Evento
         {
             Id = id, CreadorId = 3, Titulo = titulo, Estado = Evento.EstadoPublicado, Origen = Evento.OrigenFormulario,
-            Asistencia = ReglasEvento.AsistenciaLibre, Inicio = Utc(hIni, mIni), Fin = Utc(hFin, mFin)
+            Asistencia = ReglasEvento.AsistenciaLibre, Inicio = Utc(hIni, mIni), Fin = Utc(hFin, mFin), Animos = [.. animos]
         },
         "PB bloque A", null);
 
@@ -300,11 +365,11 @@ public sealed class EnTuPuenteTests
 
     private static DateTime Utc(int hora, int minuto) => new DateTimeOffset(2026, 12, 3, hora, minuto, 0, TimeSpan.FromHours(-4)).UtcDateTime;
 
-    private static EventoParaPuente EventoHoy(int id, string titulo, int hIni, int mIni, int hFin, int mFin) => new(
+    private static EventoParaPuente EventoHoy(int id, string titulo, int hIni, int mIni, int hFin, int mFin, params string[] animos) => new(
         new Evento
         {
             Id = id, Titulo = titulo, LugarId = 5, Estado = Evento.EstadoPublicado, Asistencia = ReglasEvento.AsistenciaLibre, VisitaMin = 15, VisitaMax = 60,
-            Inicio = Utc(hIni, mIni), Fin = Utc(hFin, mFin)
+            Inicio = Utc(hIni, mIni), Fin = Utc(hFin, mFin), Animos = [.. animos]
         },
         new Lugar { Id = 5, Nombre = "PB bloque A", Latitud = -17.37m, Longitud = -66.16m });
 

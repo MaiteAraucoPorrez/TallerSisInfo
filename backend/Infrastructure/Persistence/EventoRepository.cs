@@ -38,6 +38,7 @@ public sealed class EventoRepository : IEventoRepository
                 && !suspendidos.Contains(e.CreadorId))
             .OrderBy(e => e.Inicio)
             .ToListAsync(ct);
+        await CargarAnimosAsync(eventos, ct);
 
         return eventos
             .Where(e => e.Lugar is not null)
@@ -70,6 +71,11 @@ public sealed class EventoRepository : IEventoRepository
 
         _db.Eventos.Add(evento);
         await _db.SaveChangesAsync(ct);
+        if (evento.Animos.Count > 0)
+        {
+            _db.EventoAnimos.AddRange(evento.Animos.Select(a => new EventoAnimo { EventoId = evento.Id, Animo = a }));
+            await _db.SaveChangesAsync(ct);
+        }
         if (imagen is not null && tipoMime is not null)
             await GuardarImagenAsync(evento.Id, imagen, tipoMime, evento.CreatedAt, ct);
 
@@ -93,12 +99,21 @@ public sealed class EventoRepository : IEventoRepository
         => await ListarAsync(_db.Eventos.AsNoTracking().Where(e => e.CreadorId == usuarioId), ct);
 
     public async Task<Evento?> ObtenerMioAsync(int eventoId, int usuarioId, CancellationToken ct = default)
-        => await _db.Eventos.FirstOrDefaultAsync(e => e.Id == eventoId && e.CreadorId == usuarioId, ct);
+    {
+        var evento = await _db.Eventos.FirstOrDefaultAsync(e => e.Id == eventoId && e.CreadorId == usuarioId, ct);
+        if (evento is not null) await CargarAnimosAsync([evento], ct);
+        return evento;
+    }
 
     public async Task GuardarCambiosAsync(
         Evento evento, byte[]? imagen, string? tipoMime, bool quitarImagen = false, CancellationToken ct = default)
     {
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
+        var guardados = await _db.EventoAnimos.Where(a => a.EventoId == evento.Id).ToListAsync(ct);
+        _db.EventoAnimos.RemoveRange(guardados.Where(a => !evento.Animos.Contains(a.Animo)));
+        _db.EventoAnimos.AddRange(evento.Animos
+            .Where(animo => guardados.All(a => a.Animo != animo))
+            .Select(animo => new EventoAnimo { EventoId = evento.Id, Animo = animo }));
         await _db.SaveChangesAsync(ct);
         if (imagen is not null && tipoMime is not null)
             await GuardarImagenAsync(evento.Id, imagen, tipoMime, evento.UpdatedAt, ct);
@@ -317,6 +332,7 @@ public sealed class EventoRepository : IEventoRepository
             .ToListAsync(ct);
 
         if (filas.Count == 0) return [];
+        await CargarAnimosAsync(filas.Select(f => f.Evento).ToList(), ct);
         var ids = filas.Select(f => f.Evento.Id).ToList();
         var fotos = await _db.EventoImagenes.AsNoTracking()
             .Where(i => ids.Contains(i.EventoId))
@@ -327,6 +343,18 @@ public sealed class EventoRepository : IEventoRepository
             f.Evento,
             f.NombreLugar,
             fotos.GetValueOrDefault(f.Evento.Id))).ToList();
+    }
+
+    private async Task CargarAnimosAsync(IReadOnlyCollection<Evento> eventos, CancellationToken ct)
+    {
+        if (eventos.Count == 0) return;
+        var ids = eventos.Select(e => e.Id).ToList();
+        var filas = await _db.EventoAnimos.AsNoTracking().Where(a => ids.Contains(a.EventoId)).ToListAsync(ct);
+        var porEvento = filas.GroupBy(a => a.EventoId).ToDictionary(g => g.Key, g => g.Select(a => a.Animo).ToHashSet());
+        foreach (var evento in eventos)
+            evento.Animos = porEvento.TryGetValue(evento.Id, out var animos)
+                ? ReglasAnimo.Valores.Where(animos.Contains).ToList()
+                : [];
     }
 
     private Task<int> GuardarImagenAsync(int eventoId, byte[] contenido, string tipoMime, DateTime actualizadaEn, CancellationToken ct)

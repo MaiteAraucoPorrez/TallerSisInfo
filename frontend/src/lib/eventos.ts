@@ -1,5 +1,6 @@
 import { pedirApi } from "./api";
 import { EstadoFlyer, EventoLeido, FLYER_BYTES_MAX, FLYER_TIPOS } from "./reglasFlyer";
+import type { EstadoAnimo } from "./maqueta";
 import type { SesionDeAfiche, SesionFlyer } from "./reglasSesionesFlyer";
 
 export { FLYER_BYTES_MAX, FLYER_TIPOS };
@@ -30,6 +31,7 @@ export type EventoEnPuente = {
   asistencia: "FIJA" | "LIBRE";
   minutosPuedeQuedarse: number | null;
   explicacion: string;
+  animos?: EstadoAnimo[];
 };
 
 export type EventoCampus = {
@@ -50,6 +52,8 @@ export type EventoCampus = {
   createdAt: string;
   aviso?: string | null;
   sesion?: SesionDeAfiche | null;
+  /** Estados de ánimo con los que se recomienda el evento (opcional: puede venir vacío). */
+  animos?: EstadoAnimo[];
 };
 
 export type CambiosEventoApi = {
@@ -116,6 +120,7 @@ export type EventoPublico = {
   visitaMax: number | null;
   fotoUrl: string | null;
   sesion?: SesionDeAfiche | null;
+  animos?: EstadoAnimo[];
 };
 
 export type RangoEventos = "hoy" | "semana";
