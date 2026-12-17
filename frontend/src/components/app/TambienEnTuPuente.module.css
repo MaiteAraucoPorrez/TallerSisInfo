@@ -116,6 +116,19 @@
   color: var(--texto-tenue);
 }
 
+.fuera {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 10px;
+  border: 1px dashed rgba(107, 82, 0, 0.45);
+  border-radius: 999px;
+  background: rgba(253, 213, 55, 0.14);
+  color: #6b5200;
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
 .nombre {
   font-size: 1.08rem;
   font-weight: 800;

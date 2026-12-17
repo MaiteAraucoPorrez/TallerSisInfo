@@ -107,6 +107,7 @@ public static class DependencyInjection
         if (string.IsNullOrWhiteSpace(apiKey))
         {
             services.AddScoped<IAsistenteIa, AsistenteIaSimulado>();
+            services.AddScoped<IEmparejadorTitulos, EmparejadorTitulosSimulado>();
             services.AddScoped<ILectorHorarioFoto, LectorHorarioNoDisponible>();
             services.AddScoped<ILectorEventoFlyer, LectorEventoNoDisponible>();
             services.AddScoped<IExtractorActividad, ExtractorActividadSimulado>();
@@ -137,6 +138,11 @@ public static class DependencyInjection
             sp.GetRequiredService<IHttpClientFactory>().CreateClient(AsistenteLlm.NombreCliente),
             modelo,
             sp.GetRequiredService<ILogger<AsistenteLlm>>()));
+
+        services.AddScoped<IEmparejadorTitulos>(sp => new EmparejadorTitulosLlm(
+            sp.GetRequiredService<IHttpClientFactory>().CreateClient(AsistenteLlm.NombreCliente),
+            modelo,
+            sp.GetRequiredService<ILogger<EmparejadorTitulosLlm>>()));
 
         services.AddScoped<IExtractorActividad>(sp => new ExtractorActividadLlm(
             sp.GetRequiredService<IHttpClientFactory>().CreateClient(AsistenteLlm.NombreCliente),

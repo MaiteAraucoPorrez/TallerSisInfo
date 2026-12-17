@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { ErrorApi } from "@/lib/api";
 import { Puente, duracionMin, tuTiempo } from "@/lib/puentes";
-import { EnTuPuente, RespuestaRecomendacion, cuantosEnTuPuente, pedirRecomendaciones } from "@/lib/recomendaciones";
+import { EnTuPuente, RespuestaRecomendacion, cuantosEnTuPuente, pedirEnTuPuente, pedirRecomendaciones } from "@/lib/recomendaciones";
 import { IconoFlechaDerecha } from "./Iconos";
 import Mascota from "./Mascota";
 import { RESORTE_TOQUE, SALIDA } from "./Movimiento";
@@ -22,19 +22,24 @@ const EJEMPLOS = [
   "Almorzar algo rápido",
 ];
 
+function mensajeSinLugares(consulta: string, extras: EnTuPuente | null): string {
+  const entranEnElPuente = (extras?.eventos.length ?? 0) + (extras?.comunidades.length ?? 0) > 0;
+  return entranEnElPuente
+    ? `Hoy hay esto que encaja con «${consulta}»:`
+    : `Hoy hay esto que encaja con «${consulta}», aunque queda fuera de tu tiempo libre:`;
+}
+
 type Mensaje =
   | { id: number; autor: "tu"; texto: string }
   | { id: number; autor: "ia"; consulta: string; estado: "pensando" }
-  | { id: number; autor: "ia"; consulta: string; estado: "listo"; respuesta: RespuestaRecomendacion }
+  | { id: number; autor: "ia"; consulta: string; estado: "listo"; respuesta: RespuestaRecomendacion; extras: EnTuPuente | null }
   | { id: number; autor: "ia"; consulta: string; estado: "error"; error: string; reintentable: boolean };
 
 type Props = {
   puente?: Puente;
-  /** Eventos y grupos de hoy en el puente: si ningún lugar encaja, se ofrecen en la misma respuesta. */
-  enTuPuente?: EnTuPuente | null;
 };
 
-export default function ChatRecomendaciones({ puente, enTuPuente = null }: Props) {
+export default function ChatRecomendaciones({ puente }: Props) {
   const reducir = useReducedMotion();
   const [mensajes, setMensajes] = useState<Mensaje[]>([]);
   const [texto, setTexto] = useState("");
@@ -49,8 +54,12 @@ export default function ChatRecomendaciones({ puente, enTuPuente = null }: Props
   async function consultar(consulta: string, idIa: number) {
     if (!puente) return;
     try {
-      const respuesta = await pedirRecomendaciones(puente.id, consulta);
-      setMensajes((ms) => ms.map((m) => (m.id === idIa ? { id: idIa, autor: "ia", consulta, estado: "listo", respuesta } : m)));
+      // Los eventos y grupos de hoy del mismo tema son un complemento: si fallan, el chat sigue con los lugares.
+      const [respuesta, extras] = await Promise.all([
+        pedirRecomendaciones(puente.id, consulta),
+        pedirEnTuPuente(puente.id, consulta).catch(() => null),
+      ]);
+      setMensajes((ms) => ms.map((m) => (m.id === idIa ? { id: idIa, autor: "ia", consulta, estado: "listo", respuesta, extras } : m)));
     } catch (e) {
       const error = (e as Error).message;
       const reintentable = !(e instanceof ErrorApi && e.codigo === "SOLICITUD_NO_PERMITIDA");
@@ -167,15 +176,19 @@ export default function ChatRecomendaciones({ puente, enTuPuente = null }: Props
 
                   {m.estado === "listo" && (
                     <>
+                      {m.respuesta.estado === "OK" && cuantosEnTuPuente(m.extras) > 0 && (
+                        <>
+                          <div className={estilos.burbujaIa}>{mensajeSinLugares(m.consulta, m.extras)}</div>
+                          <TambienEnTuPuente datos={m.extras} enChat />
+                        </>
+                      )}
                       <div className={estilos.burbujaIa}>
-                        {/* SIN_RESULTADOS y el plan B (HU19) traen su mensaje; si no, el saludo de siempre. Si ningún lugar
-                            encaja pero hay eventos o grupos en el puente, se dice claro y se muestran abajo. */}
-                        {m.respuesta.estado === "SIN_RESULTADOS" && cuantosEnTuPuente(enTuPuente) > 0
-                          ? `Ningún lugar del campus encaja con «${m.consulta}», pero hoy en tu puente hay esto:`
+                        {m.respuesta.estado === "SIN_RESULTADOS" && cuantosEnTuPuente(m.extras) > 0
+                          ? mensajeSinLugares(m.consulta, m.extras)
                           : m.respuesta.mensaje ??
-                          `Para "${m.consulta}" te recomiendo ${m.respuesta.recomendaciones.length === 1 ? "este lugar" : `estos ${m.respuesta.recomendaciones.length} lugares`}:`}
+                          `${m.respuesta.estado === "OK" && cuantosEnTuPuente(m.extras) > 0 ? "Y en el campus" : `Para "${m.consulta}"`} te recomiendo ${m.respuesta.recomendaciones.length === 1 ? "este lugar" : `estos ${m.respuesta.recomendaciones.length} lugares`}:`}
                       </div>
-                      {m.respuesta.estado === "SIN_RESULTADOS" && <TambienEnTuPuente datos={enTuPuente} enChat />}
+                      {m.respuesta.estado === "SIN_RESULTADOS" && <TambienEnTuPuente datos={m.extras} enChat />}
                       {m.respuesta.estado === "SIN_ZONA" && (
                         <Link href="/configuracion/ubicacion" className={`hz-btn hz-btn-primary ${estilos.elegirCampus}`}>
                           Elegir mi campus

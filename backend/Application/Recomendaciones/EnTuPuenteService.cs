@@ -8,12 +8,23 @@ using Breaku.Domain.Rules;
 namespace Breaku.Application.Recomendaciones;
 
 /// <param name="EsHoy">Falso si el puente elegido es de otro día: los eventos y las comunidades son de hoy.</param>
-public sealed record EnTuPuenteDto(bool EsHoy, List<EventoEnPuenteDto> Eventos, List<ComunidadDescubrirDto> Comunidades);
+/// <param name="EventosFuera">Con una entrada escrita: eventos de hoy de ese tema que no caben en el puente (15 min o más).</param>
+/// <param name="ComunidadesFuera">Con una entrada escrita: comunidades de hoy de ese tema que no caben en el puente.</param>
+public sealed record EnTuPuenteDto(
+    bool EsHoy,
+    List<EventoEnPuenteDto> Eventos,
+    List<ComunidadDescubrirDto> Comunidades,
+    List<EventoEnPuenteDto> EventosFuera,
+    List<ComunidadDescubrirDto> ComunidadesFuera)
+{
+    public EnTuPuenteDto(bool esHoy, List<EventoEnPuenteDto> eventos, List<ComunidadDescubrirDto> comunidades)
+        : this(esHoy, eventos, comunidades, [], []) { }
+}
 
 /// <summary>
 /// Lo que pasa en el puente elegido, además de los lugares del RAG: eventos publicados (HU25) y comunidades abiertas (Descubrir).
-/// No llama a la IA ni escribe nada; reutiliza los servicios de eventos y de Descubrir, que ya aplican sus reglas de
-/// visibilidad (sede, matching, eventos publicados), y solo filtra por el puente.
+/// Sin entrada no llama a la IA ni escribe nada. Con una entrada escrita en el chat, deja solo lo que trata del mismo tema
+/// (lo decide la IA; si falla o tarda, por palabras) y separa lo que cabe en el puente de lo que no.
 /// </summary>
 public sealed class EnTuPuenteService
 {
@@ -21,20 +32,24 @@ public sealed class EnTuPuenteService
     private readonly EventosEnPuenteService _eventos;
     private readonly DescubrirComunidadesService _comunidades;
     private readonly TimeProvider _reloj;
+    private readonly EventoService? _eventosDeHoy;
+    private readonly IEmparejadorTitulos? _emparejador;
 
     public EnTuPuenteService(IPuenteRepository puentes, EventosEnPuenteService eventos, DescubrirComunidadesService comunidades)
         : this(puentes, eventos, comunidades, TimeProvider.System) { }
 
     public EnTuPuenteService(IPuenteRepository puentes, EventosEnPuenteService eventos, DescubrirComunidadesService comunidades,
-        TimeProvider reloj)
+        TimeProvider reloj, EventoService? eventosDeHoy = null, IEmparejadorTitulos? emparejador = null)
     {
         _puentes = puentes;
         _eventos = eventos;
         _comunidades = comunidades;
         _reloj = reloj;
+        _eventosDeHoy = eventosDeHoy;
+        _emparejador = emparejador;
     }
 
-    public async Task<EnTuPuenteDto> ListarAsync(int usuarioId, int puenteId, CancellationToken ct = default)
+    public async Task<EnTuPuenteDto> ListarAsync(int usuarioId, int puenteId, string? entrada = null, CancellationToken ct = default)
     {
         var puente = (await _puentes.ListarPorUsuarioAsync(usuarioId, ct)).FirstOrDefault(p => p.Id == puenteId)
                      ?? throw new ReglaNegocioException("NO_ENCONTRADO", "El puente no existe.");
@@ -42,15 +57,91 @@ public sealed class EnTuPuenteService
         var ahoraLocal = ReglasNotificacion.AHoraLocal(_reloj.GetUtcNow().UtcDateTime);
         if (!ReglasEnTuPuente.EsHoy(puente.DiaSemana, ahoraLocal)) return new EnTuPuenteDto(false, [], []);
 
-        var eventos = (await _eventos.ListarAsync(usuarioId, ct))
+        var cabenEventos = (await _eventos.ListarAsync(usuarioId, ct))
             .Where(e => ReglasEnTuPuente.CabeEnElPuente(e.Inicio, e.Fin, puente.HoraInicio, puente.HoraFin))
             .ToList();
 
-        var comunidades = (await _comunidades.ListarAsync(usuarioId, ct)).Comunidades
+        var comunidadesDeHoy = (await _comunidades.ListarAsync(usuarioId, ct)).Comunidades
             .Where(c => c.MiEstado != "RECHAZADO")
+            .ToList();
+        var cabenComunidades = comunidadesDeHoy
             .Where(c => ReglasEnTuPuente.CabeEnElPuente(c.HoraInicio, c.HoraFin, puente.HoraInicio, puente.HoraFin))
             .ToList();
 
-        return new EnTuPuenteDto(true, eventos, comunidades);
+        if (string.IsNullOrWhiteSpace(entrada)) return new EnTuPuenteDto(true, cabenEventos, cabenComunidades);
+        var tema = LimpiarEntrada(entrada);
+        if (tema is null) return new EnTuPuenteDto(true, [], [], [], []);
+
+        var (eventosSinLugar, eventosFuera) = await EventosDeHoyAsync(cabenEventos, puente.HoraInicio, puente.HoraFin, ct);
+        cabenEventos = cabenEventos.Concat(eventosSinLugar).ToList();
+        var comunidadesFuera = comunidadesDeHoy.Where(c => cabenComunidades.All(a => a.Id != c.Id)).ToList();
+
+        var candidatos = cabenEventos.Concat(eventosFuera).Select(e => new CandidatoTitulo($"E{e.Id}", "evento", Titulo(e.Titulo)))
+            .Concat(cabenComunidades.Concat(comunidadesFuera).Select(c => new CandidatoTitulo($"C{c.Id}", "actividad", Titulo(c.Actividad))))
+            .Where(c => c.Titulo.Length > 0 && !ReglasSeguridadIa.EsManipulacion(c.Titulo))
+            .ToList();
+        var elegidos = (await ElegirAsync(tema, candidatos, ct)).ToHashSet(StringComparer.Ordinal);
+
+        return new EnTuPuenteDto(true,
+            cabenEventos.Where(e => elegidos.Contains($"E{e.Id}")).ToList(),
+            cabenComunidades.Where(c => elegidos.Contains($"C{c.Id}")).ToList(),
+            eventosFuera.Where(e => elegidos.Contains($"E{e.Id}")).ToList(),
+            comunidadesFuera.Where(c => elegidos.Contains($"C{c.Id}")).ToList());
+    }
+
+    private async Task<(List<EventoEnPuenteDto> Caben, List<EventoEnPuenteDto> Fuera)> EventosDeHoyAsync(
+        List<EventoEnPuenteDto> cabenEnElPuente, TimeOnly puenteInicio, TimeOnly puenteFin, CancellationToken ct)
+    {
+        if (_eventosDeHoy is null) return ([], []);
+        var hoy = await _eventosDeHoy.ListarPublicadosAsync("hoy", ct);
+        var ahora = ReglasNotificacion.AHoraLocal(_reloj.GetUtcNow().UtcDateTime);
+        var caben = new List<EventoEnPuenteDto>();
+        var fuera = new List<EventoEnPuenteDto>();
+        foreach (var e in hoy.Where(e => e.Inicio.Date == ahora.Date && cabenEnElPuente.All(c => c.Id != e.Id)))
+        {
+            var inicio = e.Inicio.ToString("HH:mm");
+            var fin = e.Fin.ToString("HH:mm");
+            var entra = ReglasEnTuPuente.CabeEnElPuente(inicio, fin, puenteInicio, puenteFin);
+            var dto = new EventoEnPuenteDto(e.Id, e.Titulo, inicio, fin, e.Lugar, e.Asistencia, null,
+                entra ? ReglasEnTuPuente.MensajeDentroDelPuente : ReglasEnTuPuente.MensajeFueraDelPuente);
+            (entra ? caben : fuera).Add(dto);
+        }
+
+        return (caben, fuera);
+    }
+
+    private async Task<IReadOnlyList<string>> ElegirAsync(string tema, List<CandidatoTitulo> candidatos, CancellationToken ct)
+    {
+        if (candidatos.Count == 0) return [];
+        var ids = candidatos.Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
+        if (_emparejador is not null)
+        {
+            using var limite = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            limite.CancelAfter(TimeSpan.FromMilliseconds(ReglasRendimiento.PresupuestoIaMs));
+            try
+            {
+                return (await _emparejador.ElegirParecidosAsync(tema, candidatos, limite.Token))
+                    .Where(ids.Contains)
+                    .Take(PromptEmparejador.MaximoElegidos)
+                    .ToList();
+            }
+            catch (Exception) when (!ct.IsCancellationRequested) { }
+        }
+
+        return candidatos.Where(c => ReglasEnTuPuente.TituloParecido(tema, c.Titulo)).Select(c => c.Id).ToList();
+    }
+
+    private static string? LimpiarEntrada(string? entrada)
+    {
+        if (string.IsNullOrWhiteSpace(entrada)) return null;
+        var limpia = ReglasSeguridadIa.Sanear(entrada.Trim());
+        if (limpia.Length == 0 || limpia.Length > ReglasRecomendacion.MaximoLargoEntrada) return null;
+        return ReglasSeguridadIa.Evaluar(limpia) is null ? limpia : null;
+    }
+
+    private static string Titulo(string titulo)
+    {
+        var limpio = ReglasSeguridadIa.Sanear(titulo);
+        return limpio.Length > ReglasEnTuPuente.MaximoLargoTitulo ? limpio[..ReglasEnTuPuente.MaximoLargoTitulo] : limpio;
     }
 }

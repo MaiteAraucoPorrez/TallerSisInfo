@@ -66,11 +66,22 @@ export const guardarFeedback = (id: number, feedback: Valoracion) =>
   });
 
 /** «También en tu puente»: eventos y comunidades de hoy que caben en el puente (sin IA). `esHoy` es falso si el puente es de otro día. */
-export type EnTuPuente = { esHoy: boolean; eventos: EventoEnPuente[]; comunidades: ComunidadActiva[] };
+export type EnTuPuente = {
+  esHoy: boolean;
+  eventos: EventoEnPuente[];
+  comunidades: ComunidadActiva[];
+  /** Solo con una entrada escrita: de hoy y del mismo tema, pero que no caben en el puente. */
+  eventosFuera?: EventoEnPuente[];
+  comunidadesFuera?: ComunidadActiva[];
+};
 
-export const pedirEnTuPuente = (puenteId: number) =>
-  pedirApi<EnTuPuente>(`/api/recomendaciones/en-tu-puente?puenteId=${puenteId}`);
+export const pedirEnTuPuente = (puenteId: number, entrada?: string) =>
+  pedirApi<EnTuPuente>(
+    `/api/recomendaciones/en-tu-puente?puenteId=${puenteId}${entrada ? `&entrada=${encodeURIComponent(entrada)}` : ""}`,
+  );
 
 /** Cuántas cosas hay en el puente además de los lugares. */
 export const cuantosEnTuPuente = (datos: EnTuPuente | null | undefined) =>
-  datos ? datos.eventos.length + datos.comunidades.length : 0;
+  datos
+    ? datos.eventos.length + datos.comunidades.length + (datos.eventosFuera?.length ?? 0) + (datos.comunidadesFuera?.length ?? 0)
+    : 0;

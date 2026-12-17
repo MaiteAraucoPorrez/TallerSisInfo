@@ -42,15 +42,18 @@ public class RecomendacionesController : ControllerBase
     public Task<IActionResult> Recomendar(SolicitudRecomendacionDto req, CancellationToken ct)
         => Ejecutar(async () => Ok(await _service.RecomendarAsync(UsuarioId, req, ct)));
 
-    /// <summary>Eventos y comunidades de hoy que caben en el puente elegido (sin IA): «También en tu puente» de «Para ti».</summary>
+    /// <summary>
+    /// Eventos y comunidades de hoy que caben en el puente elegido: «También en tu puente» de «Para ti». Con `entrada` (el chat)
+    /// deja solo lo que trata del mismo tema, y lo que no cabe en el puente va aparte en `eventosFuera` y `comunidadesFuera`.
+    /// </summary>
     /// <response code="200">Las listas, vacías si no hay nada o si el puente es de otro día (`esHoy` en falso).</response>
     /// <response code="404">El puente no existe o no es tuyo.</response>
     [HttpGet("en-tu-puente")]
     [ProducesResponseType(typeof(EnTuPuenteDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ErrorNegocioDto), StatusCodes.Status404NotFound)]
-    public Task<IActionResult> EnTuPuente([FromQuery] int puenteId, CancellationToken ct)
-        => Ejecutar(async () => Ok(await _enTuPuente.ListarAsync(UsuarioId, puenteId, ct)));
+    public Task<IActionResult> EnTuPuente([FromQuery] int puenteId, [FromQuery] string? entrada, CancellationToken ct)
+        => Ejecutar(async () => Ok(await _enTuPuente.ListarAsync(UsuarioId, puenteId, entrada, ct)));
 
     [HttpPatch("{id:long}/feedback")]
     [ProducesResponseType(typeof(FeedbackGuardadoDto), StatusCodes.Status200OK)]

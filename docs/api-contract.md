@@ -963,7 +963,7 @@ completo y el correo de quien saludó, y le avisa con `CONEXION_ACEPTADA`. El av
 | Errores | `500 ERROR_INESPERADO` con código de seguimiento | ✅ Definido |
 | Para el estudiante | Sin cambios en la respuesta ni pantallas nuevas en la v1 («Porque te gustó…» queda fuera) | ✅ Definido |
 
-### `GET /api/recomendaciones/en-tu-puente?puenteId=` («También en tu puente», Maite 2026-12-03)
+### `GET /api/recomendaciones/en-tu-puente?puenteId=&entrada=` («También en tu puente», Maite 2026-12-03; `entrada`, Majo 2026-12-17)
 
 El RAG solo recomienda **lugares** del catálogo: «Quiero ir a una feria» o «Quiero jugar cartas» daban vacío aunque hubiera un evento o una comunidad a esa hora. «Para ti» ahora pide también este endpoint, que no usa la IA.
 
@@ -973,7 +973,11 @@ El RAG solo recomienda **lugares** del catálogo: «Quiero ir a una feria» o «
 | Otro día | Si el puente no es de hoy: `esHoy` = `false` y listas vacías (los eventos y las comunidades son de una fecha) | ✅ Definido |
 | Visibilidad | La misma de cada fuente: eventos publicados, comunidades de la sede con matching (y las propias). Las comunidades que el estudiante rechazó no salen | ✅ Definido |
 | Errores | 404 `NO_ENCONTRADO` si el puente no existe o no es suyo | ✅ Definido |
-| IA | No llama a la IA ni escribe en la auditoría (no gasta tokens) | ✅ Definido |
+| IA | Sin `entrada` no llama a la IA ni escribe en la auditoría (no gasta tokens) | ✅ Definido |
+| `entrada` (chat «Escríbele a la IA») | Opcional, máximo 300 caracteres. Con ella la respuesta deja solo los eventos y las comunidades de **hoy** cuyo título trata del mismo tema, y suma `eventosFuera` y `comunidadesFuera`: los del mismo tema que existen hoy pero **no** caben 15 min en el puente (la app los marca «Fuera de tu tiempo libre»; en `eventosFuera`, `explicacion` es ese mismo texto). Las comunidades que el estudiante creó o a las que va también salen. «Por cómo me siento» no manda `entrada` y no cambia | 🟡 Propuesta (Majo, aprobada por Ariana) |
+| Título parecido | Lo decide la IA (`IEmparejadorTitulos`) con una sola llamada: recibe la entrada y los títulos candidatos con un id (`E{id}` evento, `C{id}` comunidad) y devuelve los ids. Solo se aceptan ids que fueron candidatos. Si falla o pasa de `ReglasRendimiento.PresupuestoIaMs`, se compara por palabras (`ReglasEnTuPuente.TituloParecido`); sin `LLM_API_KEY` se usa esa misma comparación | 🟡 Propuesta |
+| Seguridad | La `entrada` pasa por `ReglasSeguridadIa` (saneada y evaluada): si no está permitida, listas vacías (el `POST /api/recomendaciones` ya responde el rechazo). Los títulos son texto de otros estudiantes: se sanean, se cortan a 80 caracteres, no se mandan los que `ReglasSeguridadIa.EsManipulacion` detecta, y el prompt los trata como datos no confiables | 🟡 Propuesta |
+| Auditoría | Con `entrada` tampoco escribe en `log_auditoria_rag` | ✅ Definido |
 
 ### `PATCH /api/recomendaciones/{id}/feedback`
 
