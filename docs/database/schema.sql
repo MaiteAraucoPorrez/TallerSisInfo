@@ -329,6 +329,15 @@ CREATE TABLE evento_imagen (
   CONSTRAINT fk_evimg_evento FOREIGN KEY (evento_id) REFERENCES evento (id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TABLE evento_animo (
+  evento_id  INT          NOT NULL,
+  animo      VARCHAR(10)  NOT NULL,
+  PRIMARY KEY (evento_id, animo),
+  KEY ix_evento_animo_animo (animo),
+  CONSTRAINT ck_evento_animo CHECK (animo IN ('cansado','enfocado','energia','social')),
+  CONSTRAINT fk_evento_animo_evento FOREIGN KEY (evento_id) REFERENCES evento (id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE reporte (
   id           INT          NOT NULL AUTO_INCREMENT,
   usuario_id   INT          NOT NULL,

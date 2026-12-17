@@ -29,4 +29,5 @@ public sealed class Evento
     public DateTime CreatedAt { get; set; }
     public DateTime UpdatedAt { get; set; }
     public EventoImagen? Imagen { get; set; }
+    public List<string> Animos { get; set; } = [];
 }

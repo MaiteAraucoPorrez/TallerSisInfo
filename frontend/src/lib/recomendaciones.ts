@@ -68,9 +68,9 @@ export type EnTuPuente = {
   comunidadesFuera?: ComunidadActiva[];
 };
 
-export const pedirEnTuPuente = (puenteId: number, entrada?: string) =>
+export const pedirEnTuPuente = (puenteId: number, entrada?: string, animo?: string) =>
   pedirApi<EnTuPuente>(
-    `/api/recomendaciones/en-tu-puente?puenteId=${puenteId}${entrada ? `&entrada=${encodeURIComponent(entrada)}` : ""}`,
+    `/api/recomendaciones/en-tu-puente?puenteId=${puenteId}${entrada ? `&entrada=${encodeURIComponent(entrada)}` : ""}${animo ? `&animo=${encodeURIComponent(animo)}` : ""}`,
   );
 
 export const cuantosEnTuPuente = (datos: EnTuPuente | null | undefined) =>

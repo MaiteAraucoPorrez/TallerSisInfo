@@ -2073,6 +2073,11 @@ paths:
           required: false
           description: Lo que escribió el estudiante en el chat (máximo 300 caracteres). Sin ella, el comportamiento de siempre.
           schema: { type: string, maxLength: 300 }
+        - name: animo
+          in: query
+          required: false
+          description: «Por cómo me siento». Deja solo los eventos con ese ánimo (los de hoy que no caben en el puente van en `eventosFuera`); los grupos siguen igual. Un valor distinto de los cuatro responde `400 VALIDACION`.
+          schema: { type: string, enum: [cansado, enfocado, energia, social] }
       responses:
         '200':
           description: Lo que cae en el puente (listas vacías si no hay nada).
@@ -2186,6 +2191,10 @@ paths:
                 VisitaMin: { type: integer, nullable: true }
                 VisitaMax: { type: integer, nullable: true }
                 Origen: { type: string, nullable: true, enum: [FORMULARIO, FLYER] }
+                Animos:
+                  type: array
+                  description: 'Opcional. Estados de ánimo del evento: cansado, enfocado, energia, social. Al editar, la lista reemplaza a la anterior (sin valores, se quitan). Otro valor responde `400 VALIDACION`.'
+                  items: { type: string, enum: [cansado, enfocado, energia, social] }
                 Foto: { type: string, format: binary, nullable: true, description: 'JPG o PNG de hasta 2 MB.' }
       responses:
         '201':
@@ -2233,6 +2242,10 @@ paths:
                 VisitaMin: { type: integer, nullable: true }
                 VisitaMax: { type: integer, nullable: true }
                 QuitarFoto: { type: boolean, default: false }
+                Animos:
+                  type: array
+                  description: 'Opcional. Estados de ánimo del evento: cansado, enfocado, energia, social. Al editar, la lista reemplaza a la anterior (sin valores, se quitan). Otro valor responde `400 VALIDACION`.'
+                  items: { type: string, enum: [cansado, enfocado, energia, social] }
                 Foto: { type: string, format: binary, nullable: true, description: 'No se puede enviar junto con `QuitarFoto=true`.' }
       responses:
         '200':
@@ -4534,6 +4547,10 @@ components:
             - $ref: '#/components/schemas/SesionEventoDeAficheDto'
           nullable: true
           description: 'HU34: qué fecha es de un afiche con varias; `null` si es un evento suelto.'
+        animos:
+          type: array
+          description: Estados de ánimo con los que se recomienda el evento; vacío si no se eligió ninguno.
+          items: { type: string, enum: [cansado, enfocado, energia, social] }
     SesionEventoDeAficheDto:
       type: object
       description: 'HU34: una fecha de un afiche con varias («Sesión 2 de 3»).'
@@ -4603,6 +4620,9 @@ components:
         asistencia: { type: string, enum: [FIJA, LIBRE] }
         minutosPuedeQuedarse: { type: integer, nullable: true }
         explicacion: { type: string }
+        animos:
+          type: array
+          items: { type: string, enum: [cansado, enfocado, energia, social] }
     ComunidadDescubrirDto:
       type: object
       properties:

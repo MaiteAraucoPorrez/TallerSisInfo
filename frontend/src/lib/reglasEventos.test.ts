@@ -67,6 +67,14 @@ test("construye multipart con valores completos y omite fotos vacías", () => {
   assert.equal(datos.get("Foto"), null);
 });
 
+test("envía cada ánimo elegido como un valor repetido de Animos y nada si no hay", () => {
+  const con = formDataEvento({ ...CAMPOS, descripcion: "", animos: ["social", "cansado"] }, null, "Biblioteca");
+  const sin = formDataEvento({ ...CAMPOS, descripcion: "" }, null, "Biblioteca");
+
+  assert.deepEqual(con.getAll("Animos"), ["social", "cansado"]);
+  assert.deepEqual(sin.getAll("Animos"), []);
+});
+
 const AHORA = Date.parse("2026-11-17T12:00:00-04:00");
 const FUTURO = { inicio: "2026-11-18T10:00:00-04:00", fin: "2026-11-18T12:00:00-04:00" };
 const PASADO = { inicio: "2026-11-17T08:00:00-04:00", fin: "2026-11-17T10:00:00-04:00" };

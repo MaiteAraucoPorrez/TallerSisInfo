@@ -13,6 +13,7 @@ import SubirFlyer, { BorradorFlyer } from "@/components/eventos/SubirFlyer";
 import EventosDelCampus from "@/components/eventos/EventosDelCampus";
 import ChipSesion from "@/components/eventos/ChipSesion";
 import FotoEvento from "@/components/eventos/FotoEvento";
+import SelectorAnimosEvento from "@/components/eventos/SelectorAnimosEvento";
 import VistaPreviaEvento from "@/components/eventos/VistaPreviaEvento";
 import VistaPreviaFoto from "@/components/eventos/VistaPreviaFoto";
 import {
@@ -75,10 +76,11 @@ import {
 import { useRefrescoAutomatico } from "@/lib/useRefrescoAutomatico";
 import { useSesion } from "@/lib/useSesion";
 import { esAdmin } from "@/services/authService";
+import { ESTADOS_ANIMO, type EstadoAnimo } from "@/lib/maqueta";
 import estilos from "./eventos.module.css";
 
 type Pestana = "campus" | "crear" | "mios";
-type Campos = CamposFormularioEvento & { descripcion: string };
+type Campos = CamposFormularioEvento & { descripcion: string; animos?: EstadoAnimo[] };
 
 const CAMPOS_VACIOS: Campos = {
   titulo: "",
@@ -90,6 +92,7 @@ const CAMPOS_VACIOS: Campos = {
   asistencia: "FIJA",
   visitaMin: "",
   visitaMax: "",
+  animos: [],
 };
 
 const ETIQUETAS_ESTADO: Record<EventoCampus["estado"], string> = {
@@ -318,6 +321,7 @@ function Eventos({ inicial }: { inicial: Pestana }) {
       asistencia: evento.asistencia,
       visitaMin: evento.visitaMin === null ? "" : String(evento.visitaMin),
       visitaMax: evento.visitaMax === null ? "" : String(evento.visitaMax),
+      animos: evento.animos ?? [],
     });
     quitarFoto();
     setFotoActual(evento.fotoUrl);
@@ -585,6 +589,8 @@ function Eventos({ inicial }: { inicial: Pestana }) {
               </div>
             )}
 
+            <SelectorAnimosEvento elegidos={campos.animos ?? []} onCambiar={(animos) => cambiar("animos", animos)} />
+
             {vistaDeFoto === "actual" && fotoActual && (
               <figure className={`${estilos.fotoVista} ${estilos.soloAngosto}`}>
                 <figcaption>Foto actual del evento</figcaption>
@@ -686,6 +692,9 @@ function Eventos({ inicial }: { inicial: Pestana }) {
                 <p className={estilos.lugar}>{evento.lugarId === null ? `Fuera del campus · ${evento.lugar}` : evento.lugar}</p>
                 {evento.descripcion && <p className={estilos.descripcionEvento}>{evento.descripcion}</p>}
                 {evento.asistencia === "FIJA" ? <p className={estilos.ayuda}>Hay que llegar a la hora</p> : <p className={estilos.ayuda}>Visita libre: {evento.visitaMin}–{evento.visitaMax} min</p>}
+                {evento.animos && evento.animos.length > 0 && (
+                  <p className={estilos.ayuda}>Ánimo: {evento.animos.map((a) => ESTADOS_ANIMO.find((e) => e.id === a)?.nombre ?? a).join(", ")}</p>
+                )}
                 {(evento.estado === "PENDIENTE" || evento.estado === "RECHAZADO") && evento.motivo && (
                   esMotivoDuplicado(evento.motivo)
                     ? <AlertaDuplicado compacta mensaje={evento.motivo} />

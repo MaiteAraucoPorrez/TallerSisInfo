@@ -203,7 +203,8 @@ public sealed class EventoFormularioForm
     public string? Origen { get; set; }
     public IFormFile? Foto { get; set; }
     public bool QuitarFoto { get; set; }
+    public List<string>? Animos { get; set; }
 
     public EventoFormularioRequest ARequest()
-        => new(Titulo, Descripcion, Inicio, Fin, LugarId, LugarTexto, Asistencia, VisitaMin, VisitaMax, Origen, QuitarFoto);
+        => new(Titulo, Descripcion, Inicio, Fin, LugarId, LugarTexto, Asistencia, VisitaMin, VisitaMax, Origen, QuitarFoto, Animos);
 }

@@ -44,10 +44,11 @@ public class RecomendacionesController : ControllerBase
 
     [HttpGet("en-tu-puente")]
     [ProducesResponseType(typeof(EnTuPuenteDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorNegocioDto), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ErrorNegocioDto), StatusCodes.Status404NotFound)]
-    public Task<IActionResult> EnTuPuente([FromQuery] int puenteId, [FromQuery] string? entrada, CancellationToken ct)
-        => Ejecutar(async () => Ok(await _enTuPuente.ListarAsync(UsuarioId, puenteId, entrada, ct)));
+    public Task<IActionResult> EnTuPuente([FromQuery] int puenteId, [FromQuery] string? entrada, [FromQuery] string? animo, CancellationToken ct)
+        => Ejecutar(async () => Ok(await _enTuPuente.ListarAsync(UsuarioId, puenteId, entrada, animo, ct)));
 
     [HttpPatch("{id:long}/feedback")]
     [ProducesResponseType(typeof(FeedbackGuardadoDto), StatusCodes.Status200OK)]

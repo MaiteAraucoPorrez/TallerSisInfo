@@ -25,6 +25,7 @@ public class AppDbContext : DbContext
     public DbSet<RestablecimientoContrasena> RestablecimientosContrasena => Set<RestablecimientoContrasena>();
     public DbSet<Evento> Eventos => Set<Evento>();
     public DbSet<EventoImagen> EventoImagenes => Set<EventoImagen>();
+    public DbSet<EventoAnimo> EventoAnimos => Set<EventoAnimo>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

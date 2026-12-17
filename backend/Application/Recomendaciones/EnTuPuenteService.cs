@@ -41,8 +41,13 @@ public sealed class EnTuPuenteService
         _emparejador = emparejador;
     }
 
-    public async Task<EnTuPuenteDto> ListarAsync(int usuarioId, int puenteId, string? entrada = null, CancellationToken ct = default)
+    public async Task<EnTuPuenteDto> ListarAsync(
+        int usuarioId, int puenteId, string? entrada = null, string? animo = null, CancellationToken ct = default)
     {
+        var estadoAnimo = string.IsNullOrWhiteSpace(animo)
+            ? null
+            : ReglasAnimo.Normalizar(animo) ?? throw new ReglaNegocioException("VALIDACION", ReglasAnimo.MensajeInvalido);
+
         var puente = (await _puentes.ListarPorUsuarioAsync(usuarioId, ct)).FirstOrDefault(p => p.Id == puenteId)
                      ?? throw new ReglaNegocioException("NO_ENCONTRADO", "El puente no existe.");
 
@@ -60,7 +65,17 @@ public sealed class EnTuPuenteService
             .Where(c => ReglasEnTuPuente.CabeEnElPuente(c.HoraInicio, c.HoraFin, puente.HoraInicio, puente.HoraFin))
             .ToList();
 
-        if (string.IsNullOrWhiteSpace(entrada)) return new EnTuPuenteDto(true, cabenEventos, cabenComunidades);
+        if (string.IsNullOrWhiteSpace(entrada) && estadoAnimo is null) return new EnTuPuenteDto(true, cabenEventos, cabenComunidades);
+        if (string.IsNullOrWhiteSpace(entrada))
+        {
+            var (sinLugar, fueraDelPuente) = await EventosDeHoyAsync(cabenEventos, puente.HoraInicio, puente.HoraFin, ct);
+            return new EnTuPuenteDto(true,
+                cabenEventos.Concat(sinLugar).Where(e => ConAnimo(e, estadoAnimo!)).ToList(),
+                cabenComunidades,
+                fueraDelPuente.Where(e => ConAnimo(e, estadoAnimo!)).ToList(),
+                []);
+        }
+
         var tema = LimpiarEntrada(entrada);
         if (tema is null) return new EnTuPuenteDto(true, [], [], [], []);
 
@@ -95,7 +110,7 @@ public sealed class EnTuPuenteService
             var fin = e.Fin.ToString("HH:mm");
             var entra = ReglasEnTuPuente.CabeEnElPuente(inicio, fin, puenteInicio, puenteFin);
             var dto = new EventoEnPuenteDto(e.Id, e.Titulo, inicio, fin, e.Lugar, e.Asistencia, null,
-                entra ? ReglasEnTuPuente.MensajeDentroDelPuente : ReglasEnTuPuente.MensajeFueraDelPuente);
+                entra ? ReglasEnTuPuente.MensajeDentroDelPuente : ReglasEnTuPuente.MensajeFueraDelPuente, e.Animos);
             (entra ? caben : fuera).Add(dto);
         }
 
@@ -122,6 +137,8 @@ public sealed class EnTuPuenteService
 
         return candidatos.Where(c => ReglasEnTuPuente.TituloParecido(tema, c.Titulo)).Select(c => c.Id).ToList();
     }
+
+    private static bool ConAnimo(EventoEnPuenteDto evento, string animo) => evento.Animos?.Contains(animo) == true;
 
     private static string? LimpiarEntrada(string? entrada)
     {

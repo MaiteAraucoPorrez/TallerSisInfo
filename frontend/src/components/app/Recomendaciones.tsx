@@ -57,7 +57,7 @@ export default function Recomendaciones({ estadoInicial, minutosLibres, puenteIn
   const [error, setError] = useState("");
   const [intento, setIntento] = useState(0);
   const pedido = useRef<string | null>(null);
-  const [enTuPuente, setEnTuPuente] = useState<{ puenteId: number; datos: EnTuPuente | null } | null>(null);
+  const [enTuPuente, setEnTuPuente] = useState<{ puenteId: number; animo: EstadoAnimo | null; datos: EnTuPuente | null } | null>(null);
 
   useEffect(() => {
     if (!sesion) return;
@@ -72,18 +72,18 @@ export default function Recomendaciones({ estadoInicial, minutosLibres, puenteIn
   const puente = useMemo(() => puentes?.find((p) => p.id === puenteId), [puentes, puenteId]);
   const minutos = minutosLibres ?? (puente ? duracionMin(puente) : undefined);
   const puenteActual = puente?.id;
-  const extras = enTuPuente && enTuPuente.puenteId === puenteActual ? enTuPuente.datos : null;
+  const extras = enTuPuente && enTuPuente.puenteId === puenteActual && enTuPuente.animo === estado ? enTuPuente.datos : null;
 
   useEffect(() => {
     if (!puenteActual) return;
     let activo = true;
-    pedirEnTuPuente(puenteActual)
-      .then((datos) => activo && setEnTuPuente({ puenteId: puenteActual, datos }))
-      .catch(() => activo && setEnTuPuente({ puenteId: puenteActual, datos: null }));
+    pedirEnTuPuente(puenteActual, undefined, estado ?? undefined)
+      .then((datos) => activo && setEnTuPuente({ puenteId: puenteActual, animo: estado, datos }))
+      .catch(() => activo && setEnTuPuente({ puenteId: puenteActual, animo: estado, datos: null }));
     return () => {
       activo = false;
     };
-  }, [puenteActual]);
+  }, [puenteActual, estado]);
 
   useEffect(() => {
     if (!estado || !puente) return;
@@ -280,6 +280,7 @@ export default function Recomendaciones({ estadoInicial, minutosLibres, puenteIn
 
       {respuesta?.estado === "OK" && (
         <>
+          <TambienEnTuPuente datos={extras} />
           {respuesta.mensaje && (
             <p className={estilos.notaRespaldo} role="status">
               {respuesta.mensaje}
@@ -308,8 +309,8 @@ export default function Recomendaciones({ estadoInicial, minutosLibres, puenteIn
           </p>
         </>
       )}
-
-      {respuesta && respuesta.estado !== "SIN_ZONA" && <TambienEnTuPuente datos={extras} />}
+      
+      {respuesta && respuesta.estado !== "SIN_ZONA" && respuesta.estado !== "OK" && <TambienEnTuPuente datos={extras} />}
     </Entrada>
   );
 }
