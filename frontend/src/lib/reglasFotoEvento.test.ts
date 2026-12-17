@@ -39,7 +39,6 @@ test("deshacer vuelve a conservar la foto actual antes de guardar", () => {
 
   assert.deepEqual(deshacerQuitar(quitada), FOTO_SIN_TOCAR);
   assert.deepEqual(datosDeFoto(deshacerQuitar(quitada)), { foto: null, quitarFoto: false });
-  // deshacer sin haber quitado no cambia nada, ni siquiera una foto nueva
   assert.deepEqual(deshacerQuitar(FOTO_SIN_TOCAR), FOTO_SIN_TOCAR);
   assert.equal(archivoNuevo(deshacerQuitar(elegirFoto(NUEVA))), NUEVA);
 });

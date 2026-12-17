@@ -2,11 +2,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Domain;
 
-/// <summary>
-/// Una cuenta de administración por persona (nunca compartida), para que cada aprobación, rechazo o sanción quede a nombre
-/// de quien la hizo. Un admin da de alta a otro; nadie se vuelve admin solo (ni con Google). Las cuentas se desactivan,
-/// no se borran, para que su historial siga ahí.
-/// </summary>
 public static class ReglasAdministradores
 {
     public const string ErrorNoEncontrado = "NO_ENCONTRADO";
@@ -21,14 +16,12 @@ public static class ReglasAdministradores
     public const string MensajeUltimoAdmin = "Tiene que quedar al menos un administrador activo.";
     public const string MensajeTuContrasena = "Para cambiar tu propia contraseña, usa «Mi cuenta».";
 
-    /// <summary>Valor de <c>contrasena</c> en el historial cuando la puso otro admin: hay que cambiarla al entrar.</summary>
     public const string MarcaTemporal = "temporal";
 
     public const int LargoContrasenaTemporal = 14;
     public const int MaximoNombre = 100;
     public const int MaximoCorreo = 120;
 
-    /// <summary>Sin caracteres que se confunden al dictarla o copiarla a mano (0/O, 1/l/I).</summary>
     private const string Letras = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz";
     private const string Digitos = "23456789";
 
@@ -44,16 +37,11 @@ public static class ReglasAdministradores
 
     public static string NormalizarCorreo(string correo) => correo.Trim().ToLowerInvariant();
 
-    /// <summary>
-    /// Contraseña temporal de 14 caracteres con letras y números (cumple <see cref="ReglasCuenta.ValidarNueva"/>).
-    /// <paramref name="azar"/> devuelve un entero en [0, n): en producción, <c>RandomNumberGenerator.GetInt32</c>.
-    /// </summary>
     public static string GenerarContrasenaTemporal(Func<int, int> azar)
     {
         var todos = Letras + Digitos;
         var caracteres = new char[LargoContrasenaTemporal];
         for (var i = 0; i < caracteres.Length; i++) caracteres[i] = todos[azar(todos.Length)];
-        // Siempre al menos una letra y un número, en posiciones al azar distintas.
         var posLetra = azar(caracteres.Length);
         var posDigito = (posLetra + 1 + azar(caracteres.Length - 1)) % caracteres.Length;
         caracteres[posLetra] = Letras[azar(Letras.Length)];
@@ -61,7 +49,6 @@ public static class ReglasAdministradores
         return new string(caracteres);
     }
 
-    /// <summary>Desactivar o reactivar: nunca a uno mismo, y nunca dejar el sistema sin administradores activos.</summary>
     public static (string Codigo, string Mensaje)? ValidarCambioDeEstado(int actorId, int objetivoId, bool activoAhora, bool nuevoActivo,
         int adminsActivos)
     {
@@ -71,10 +58,8 @@ public static class ReglasAdministradores
         return null;
     }
 
-    /// <summary>La contraseña temporal es para un colega que la olvidó; la propia se cambia en «Mi cuenta».</summary>
     public static (string Codigo, string Mensaje)? ValidarContrasenaTemporalPara(int actorId, int objetivoId)
         => actorId == objetivoId ? (ErrorATiMismo, MensajeTuContrasena) : null;
 
-    /// <summary>Si el último cambio de contraseña lo hizo otro admin, la contraseña es temporal y hay que cambiarla.</summary>
     public static bool EsTemporal(string? ultimaMarcaDeContrasena) => ultimaMarcaDeContrasena == MarcaTemporal;
 }

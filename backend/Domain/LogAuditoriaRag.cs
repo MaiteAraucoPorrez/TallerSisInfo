@@ -14,7 +14,6 @@ public class LogAuditoriaRag
 
     public long Id { get; set; }
     public int UsuarioId { get; set; }
-    /// <summary>HU11: primer turno de la conversación con el asistente; null si este es el primero (o es una recomendación).</summary>
     public long? ConsultaOrigenId { get; set; }
     public string Tipo { get; set; } = "";
     public int? ZonaId { get; set; }
@@ -26,7 +25,7 @@ public class LogAuditoriaRag
     public string? RespuestaLlm { get; set; }
     public string Estado { get; set; } = "";
     public string? MotivoRechazo { get; set; }
-    public string? DatosExtraidos { get; set; }         // HU10: resumen validado de la extracción (JSON); con él se crea la actividad
+    public string? DatosExtraidos { get; set; }
     public string? Modelo { get; set; }
     public int? LatenciaMs { get; set; }
     public DateTime CreatedAt { get; set; }

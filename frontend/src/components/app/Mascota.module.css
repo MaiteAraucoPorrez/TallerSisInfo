@@ -85,10 +85,6 @@
   transform-origin: 50% 100%;
 }
 
-/*
- * Movimiento lento y con pausas: la mascota está en pantallas que se ven seguido, así que se mece en ciclos de
- * varios segundos y parpadea una sola vez por ciclo. Nada de esto corre si se pidió reducir el movimiento.
- */
 @media (prefers-reduced-motion: no-preference) {
   .parpado {
     animation: parpadear 5s ease infinite;

@@ -8,7 +8,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Tests;
 
-/// <summary>HU30: las reglas puras de afinidad por likes (Domain).</summary>
 public class ReglasAfinidadLugaresTests
 {
     private const int Comer = 2, Deportes = 3, Estudio = 6;
@@ -17,7 +16,6 @@ public class ReglasAfinidadLugaresTests
     private static ReglasAfinidad.VotoLugar Voto(int lugar, string feedback, int diasAtras, params int[] etiquetas)
         => new(lugar, feedback, Ahora.AddDays(-diasAtras), etiquetas);
 
-    // Una cafetería cerca, una cancha a media distancia y una biblioteca lejos.
     private static readonly ReglasAfinidad.CandidatoAfinidad[] Candidatos =
     [
         new(1, "Cafetería Central", 100, [Comer]),
@@ -49,7 +47,6 @@ public class ReglasAfinidadLugaresTests
     [Fact]
     public void Dos_estudiantes_con_la_misma_peticion_y_distinto_historial_reciben_distinto_orden()
     {
-        // Ana: le gustó lo deportivo. Diego: le gustó estudiar.
         var ana = ReglasAfinidad.ArmarPerfil([Voto(9, "LIKE", 3, Deportes), Voto(9, "LIKE", 2, Deportes), Voto(8, "LIKE", 1, Deportes)], Ahora);
         var diego = ReglasAfinidad.ArmarPerfil([Voto(7, "LIKE", 3, Estudio), Voto(7, "LIKE", 2, Estudio), Voto(5, "LIKE", 1, Estudio)], Ahora);
 
@@ -62,9 +59,9 @@ public class ReglasAfinidadLugaresTests
     {
         var perfil = ReglasAfinidad.ArmarPerfil(
         [
-            Voto(10, "LIKE", 5, Comer, Deportes),   // dos etiquetas: suma a las dos
+            Voto(10, "LIKE", 5, Comer, Deportes),
             Voto(11, "LIKE", 4, Deportes),
-            Voto(12, "DISLIKE", 40, Comer),         // vieja: igual cuenta para el peso
+            Voto(12, "DISLIKE", 40, Comer),
         ], Ahora);
 
         Assert.Equal(-1, perfil.PesosPorEtiqueta[Comer]);
@@ -142,12 +139,10 @@ public class ReglasAfinidadLugaresTests
     }
 }
 
-/// <summary>HU30: el servicio de búsqueda puntúa antes del recorte a 10, y el prompt lleva solo etiquetas.</summary>
 public class RecuperarConAfinidadTests
 {
     private const int Comer = 2, Deportes = 3;
 
-    /// <summary>12 lugares que caben, cada uno un poco más lejos: 1–6 de comida y 7–12 deportivos.</summary>
     private sealed class Lugares : ILugarRepository
     {
         public Dictionary<int, List<ReglasAfinidad.VotoLugar>> Votos { get; } = [];
@@ -218,7 +213,6 @@ public class RecuperarConAfinidadTests
 
         var contexto = await servicio.RecuperarAsync(1, PuenteDeDosHoras);
 
-        // Los deportivos, incluso los más lejanos (11 y 12), entran antes que la comida.
         Assert.Equal([7, 8, 9, 10, 11, 12, 1, 2, 3, 4], contexto.Lugares.Select(l => l.LugarId));
         Assert.True(contexto.Personalizado);
         Assert.Equal(["Deportes"], contexto.Preferencias!.LeGustan);
@@ -245,7 +239,6 @@ public class RecuperarConAfinidadTests
     {
         var (servicio, repo) = Armar();
         repo.Votos[1] = [Like(12, Deportes), Like(11, Deportes), Like(10, Deportes)];
-        // Un puente de 30 minutos: solo caben los más cercanos (ida y vuelta + 20 min de actividad).
         var corto = new Puente { Id = 1, DiaSemana = 1, HoraInicio = new(10, 0), HoraFin = new(10, 30) };
 
         var contexto = await servicio.RecuperarAsync(1, corto);
@@ -306,7 +299,6 @@ public class RecuperarConAfinidadTests
             => throw new HttpRequestException("El LLM respondió 500.");
     }
 
-    /// <summary>Devuelve un lugar recuperado y otro que no estaba en la lista (999): FiltrarSoloRecuperados lo saca.</summary>
     private sealed class AsistenteInventor : IAsistenteIa
     {
         public Task<RespuestaAsistente> GenerarAsync(PromptRag prompt, CancellationToken ct = default)
@@ -322,7 +314,6 @@ public class RecuperarConAfinidadTests
     }
 }
 
-/// <summary>HU30: etiquetas del catálogo en el admin.</summary>
 public class EtiquetasAdminTests
 {
     private const int Admin = 2;
@@ -340,13 +331,13 @@ public class EtiquetasAdminTests
         Assert.Null(ReglasEtiquetas.ValidarAsignacion([1, 3], catalogo, true));
         Assert.Equal(ReglasEtiquetas.MensajeNoExiste, ReglasEtiquetas.ValidarAsignacion([9], catalogo, false));
         Assert.Equal(ReglasEtiquetas.MensajeSinEtiqueta, ReglasEtiquetas.ValidarAsignacion([], catalogo, true));
-        Assert.Null(ReglasEtiquetas.ValidarAsignacion([], catalogo, false));   // en revisión: puede esperar
+        Assert.Null(ReglasEtiquetas.ValidarAsignacion([], catalogo, false));
     }
 
     [Theory]
     [InlineData(true, 0, false)]
     [InlineData(true, 1, true)]
-    [InlineData(false, 0, true)]   // de referencia (bloques, parqueo): no se recomienda, no necesita etiqueta
+    [InlineData(false, 0, true)]
     public void Solo_se_activa_un_recomendable_con_etiqueta(bool recomendable, int etiquetas, bool puede)
         => Assert.Equal(puede, ReglasEtiquetas.PuedeActivarse(recomendable, etiquetas));
 

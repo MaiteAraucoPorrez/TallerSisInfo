@@ -183,7 +183,6 @@ export default function HorarioPage() {
       >
         <FondoVivo foto={fotoEscritorio} enfoque="82% 50%" />
         <div>
-          {/* Chip como en las demás portadas (Campus, Comunidades, Eventos…). */}
           <span className="hz-chip">
             <IconoCalendario tamano={14} /> Tu semana
           </span>
@@ -258,7 +257,6 @@ export default function HorarioPage() {
               </div>
 
               <div className="hz-vista-grilla">
-              {/* Breaki recostado sobre el borde de la grilla, siguiendo el cursor con la mirada. */}
               <span className="hz-mascota">
                 <Mascota pose="recostada" tamano={96} />
               </span>

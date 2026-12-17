@@ -3,7 +3,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Tests;
 
-/// <summary>HU34: qué eventos son fechas de un mismo afiche.</summary>
 public class ReglasSesionesEventoTests
 {
     private static readonly DateTime Base = new(2026, 12, 14, 12, 0, 0, DateTimeKind.Utc);

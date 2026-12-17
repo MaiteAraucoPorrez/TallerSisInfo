@@ -12,7 +12,6 @@ public class Lugar
 
     public short DuracionEstimadaMin { get; set; }
 
-    /// <summary>Horario de atención en hora de Bolivia, igual para todos los días. Las dos en null: no está cargado.</summary>
     public TimeOnly? HoraApertura { get; set; }
     public TimeOnly? HoraCierre { get; set; }
 
@@ -35,6 +34,5 @@ public class Lugar
 
     public bool Validado { get; set; } = true;
 
-    /// <summary>Cuándo cambió la foto real del lugar (versión de su URL). Null: no tiene foto.</summary>
     public DateTime? FotoActualizadaEn { get; set; }
 }

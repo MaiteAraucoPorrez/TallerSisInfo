@@ -4,11 +4,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Application.Matching;
 
-/// <summary>
-/// HU12: conectar con quien te sale en «Libres contigo». Saludar solo se puede con alguien que el matching te muestra en
-/// ese momento (mismo campus, los dos visibles, con test, y coinciden en tiempo y en el test): se vuelve a calcular aquí,
-/// así nadie puede saludar a cualquiera pasando otro id.
-/// </summary>
 public class ConexionService
 {
     private readonly IConexionRepository _repo;
@@ -86,7 +81,6 @@ public class ConexionService
             throw new ReglaNegocioException("VALIDACION", "Indica si aceptas el saludo (aceptar: true o false).");
 
         var conexion = await _repo.ObtenerAsync(conexionId, ct);
-        // A quien no es parte de la conexión se le responde 404, como si no existiera.
         if (conexion is null || (conexion.DestinatarioId != usuarioId && conexion.SolicitanteId != usuarioId))
             throw new ReglaNegocioException("NO_ENCONTRADO", "El saludo no existe.");
 
@@ -129,7 +123,6 @@ public class ConexionService
             c.CreadaEn);
     }
 
-    /// <summary>El tiempo real nunca rompe la operación: si falla, la campanita se pone al día en la siguiente consulta.</summary>
     private async Task AvisarAsync(IReadOnlyCollection<int> usuarios, CancellationToken ct)
     {
         try { await _tiempoReal.AvisosCambiaronAsync(usuarios, ct); }

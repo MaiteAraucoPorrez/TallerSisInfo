@@ -7,7 +7,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Tests;
 
-/// <summary>HU40: pedir el enlace y restablecer la contraseña.</summary>
 public class RestablecimientoServiceTests
 {
     private static readonly DateTime Inicio = new(2026, 12, 16, 10, 0, 0, DateTimeKind.Utc);
@@ -275,7 +274,6 @@ public class RestablecimientoServiceTests
             return Task.FromResult(true);
         }
 
-        // Lo de HU31 que este servicio no usa.
         public Task<Usuario?> CrearUsuarioAsync(Usuario usuario, CancellationToken ct = default) => throw new NotSupportedException();
         public Task ActualizarPendienteAsync(int usuarioId, string nombre, string hashContrasena, DateTime ahoraUtc, CancellationToken ct = default) => throw new NotSupportedException();
         Task<IReadOnlyList<DateTime>> IVerificacionCorreoRepository.EnviosDesdeAsync(int usuarioId, DateTime desdeUtc, CancellationToken ct) => throw new NotSupportedException();

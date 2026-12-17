@@ -5,10 +5,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Infrastructure.Services;
 
-/// <summary>
-/// Lector sin red para pruebas y desarrollo local (no se registra en la app). Del texto lee líneas «Título:», «Lugar:»,
-/// «Fecha: dd/MM/yyyy», «Hora: HH:mm-HH:mm». Una imagen no se interpreta: responde que no es un evento.
-/// </summary>
 public class LectorEventoSimulado : ILectorEventoFlyer
 {
     public const string NombreModelo = "simulado";
@@ -23,7 +19,6 @@ public class LectorEventoSimulado : ILectorEventoFlyer
         var hora = Campo("Hora");
         var h = hora is null ? null : Regex.Match(hora, @"^(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})$");
 
-        // HU34: «Fecha:» puede traer varias fechas del mismo evento («03/12/2026, 05/12/2026 y 07/12/2026»).
         var sesiones = new List<SesionLeida>();
         foreach (var fecha in (Campo("Fecha") ?? "").Split([",", " y "], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {

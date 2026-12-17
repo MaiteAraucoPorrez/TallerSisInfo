@@ -32,7 +32,6 @@ public sealed class DescubrirComunidadesRepository : IDescubrirComunidadesReposi
         int maximo, CancellationToken ct = default)
     {
         var participaciones = _db.Set<Participacion>();
-        // HU28: la comunidad de alguien suspendido no se muestra mientras dure la sanción.
         var suspendidos = FiltrosSancion.IdsSuspendidos(_db, ahoraUtc);
 
         return (from c in _db.Comunidades.AsNoTracking()

@@ -174,7 +174,6 @@ public sealed class EventoRepository : IEventoRepository
 
         var listados = await ListarAsync(_db.Eventos.AsNoTracking().Where(e => ids.Contains(e.Id)), ct);
 
-        // La última moderación que dejó cada evento en RECHAZADO (HU26). Los rechazados antes de HU26 no tienen fila.
         var lista = string.Join(",", ids);
         var moderaciones = await _db.Database.SqlQueryRaw<FilaModeracion>($"""
                 SELECT h.entidad_id AS EventoId,
@@ -220,7 +219,6 @@ public sealed class EventoRepository : IEventoRepository
         if (evento.Estado != m.EstadoEsperado) return ResultadoModeracionEvento.YaRevisado;
         if (evento.Fin <= m.AhoraUtc) return ResultadoModeracionEvento.Finalizado;
 
-        // HU38: si la baja viene de un reporte, tiene que ser de este evento y seguir pendiente (nada se toca antes de saberlo).
         FilaReporteBaja? reporte = null;
         if (m.ReporteId is int idReporte)
         {
@@ -250,7 +248,6 @@ public sealed class EventoRepository : IEventoRepository
         evento.UpdatedAt = m.AhoraUtc;
         await _db.SaveChangesAsync(ct);
 
-        // HU26: quién lo moderó y qué cambió, como los cambios de lugares del admin.
         var anteriores = JsonSerializer.Serialize(antes);
         var nuevos = JsonSerializer.Serialize(Foto(evento));
         await _db.Database.ExecuteSqlAsync($"""
@@ -258,7 +255,6 @@ public sealed class EventoRepository : IEventoRepository
                 VALUES ('EVENTO', {evento.Id}, 'UPDATE', CAST({anteriores} AS JSON), CAST({nuevos} AS JSON), {m.AdminId})
                 """, ct);
 
-        // uq_notif_evento (usuario, evento, tipo): si ya hubo un aviso igual, se reactiva con el texto nuevo.
         var mensaje = ReglasEvento.AvisoModeracion(m.TipoAviso,
             m.FechaEnAviso is null ? evento.Titulo : $"{evento.Titulo} ({m.FechaEnAviso})", m.Motivo);
         await _db.Database.ExecuteSqlAsync($"""
@@ -293,7 +289,6 @@ public sealed class EventoRepository : IEventoRepository
         public string Motivo { get; set; } = "";
     }
 
-    /// <summary>Lo que se guarda del evento en historial_cambio (sin la foto).</summary>
     private static Dictionary<string, object?> Foto(Evento e) => new()
     {
         ["estado"] = e.Estado,

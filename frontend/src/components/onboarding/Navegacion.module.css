@@ -1,5 +1,3 @@
-/* Barra fija: transparente sobre la foto, píldora blanca flotante al bajar. */
-
 .barra {
   position: fixed;
   inset: 0 0 auto;

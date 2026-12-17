@@ -1,11 +1,8 @@
-// HU24 parte 2: cómo se prellena el formulario de HU23 con el borrador que leyó la IA.
-// Funciones puras, sin React ni red ni navegador, para poder probarlas con `node --test`.
 import { FOTO_EVENTO_MAX_BYTES, fechaHoraCompleta, type CamposFormularioEvento } from "./reglasEventos.ts";
 import { camposFaltantes, imagenBorrosa, type EventoLeido } from "./reglasFlyer.ts";
 
 export type CamposEvento = CamposFormularioEvento & { descripcion: string };
 
-/** Campos del formulario que se pueden marcar con «falta». */
 export type CampoFormulario = "titulo" | "inicio" | "fin" | "lugar" | "asistencia" | "visitaMin" | "visitaMax";
 
 export type LugarCatalogo = { id: number; nombre: string };
@@ -16,11 +13,6 @@ export const AVISO_LUGAR_FUERA_DEL_CATALOGO = "El evento quedará en revisión p
 const mismoNombre = (a: string, b: string) =>
   a.trim() !== "" && a.localeCompare(b, "es", { sensitivity: "base" }) === 0;
 
-/**
- * Convierte el borrador en los valores del formulario. Lo que no se pudo leer (`faltantes`, o cualquier campo
- * obligatorio que llegue vacío) queda vacío y se devuelve en `marcados` para pintarlo como «falta».
- * La asistencia nula NO se convierte en FIJA: queda sin elegir y marcada.
- */
 export function borradorACampos(
   evento: EventoLeido,
   faltantes: readonly string[],
@@ -75,7 +67,6 @@ export function borradorACampos(
   };
 }
 
-/** Los campos marcados que siguen vacíos: la marca desaparece sola cuando el estudiante corrige el campo. */
 export function camposQueFaltan(marcados: readonly CampoFormulario[], campos: CamposEvento): Set<CampoFormulario> {
   const vacio: Record<CampoFormulario, boolean> = {
     titulo: !campos.titulo.trim(),
@@ -89,7 +80,6 @@ export function camposQueFaltan(marcados: readonly CampoFormulario[], campos: Ca
   return new Set(marcados.filter((campo) => vacio[campo]));
 }
 
-/** Avisos visibles del borrador: imagen borrosa, lo que explica el servidor y las advertencias del lector. */
 export function avisosDelBorrador(lectura: {
   estado: string;
   mensaje: string | null;
@@ -106,16 +96,12 @@ export function avisosDelBorrador(lectura: {
   return avisos;
 }
 
-/** Aviso mientras el lugar escrito no coincida con el catálogo (el evento quedará pendiente). */
 export function avisoLugarFueraDelCatalogo(campos: Pick<CamposEvento, "lugarId" | "lugarTexto">): string | null {
   return !campos.lugarId && campos.lugarTexto.trim() ? AVISO_LUGAR_FUERA_DEL_CATALOGO : null;
 }
 
-// ---- Foto del flyer como foto del evento (el flyer admite 8 MB; la foto del evento, 2 MB) ----
-
 export type IntentoReduccion = { ladoMax: number; calidad: number };
 
-/** De más a menos calidad: se usa el primero que deje la foto en 2 MB o menos. */
 export const INTENTOS_REDUCCION: readonly IntentoReduccion[] = [
   { ladoMax: 2048, calidad: 0.85 },
   { ladoMax: 1600, calidad: 0.8 },
@@ -129,13 +115,11 @@ export type PlanFoto = "usar" | "reducir" | "descartar";
 
 const TIPOS_FOTO = ["image/jpeg", "image/png"];
 
-/** Qué hacer con la imagen del borrador: usarla tal cual, intentar reducirla o descartarla. */
 export function planFoto(foto: { type: string; size: number }, maxBytes = FOTO_EVENTO_MAX_BYTES): PlanFoto {
   if (foto.size === 0 || !TIPOS_FOTO.includes(foto.type)) return "descartar";
   return foto.size <= maxBytes ? "usar" : "reducir";
 }
 
-/** Tamaño reducido para que el lado mayor no pase de `ladoMax`; nunca agranda. */
 export function dimensionesReducidas(ancho: number, alto: number, ladoMax: number): { ancho: number; alto: number } {
   const mayor = Math.max(ancho, alto);
   if (mayor <= ladoMax) return { ancho, alto };
@@ -143,7 +127,6 @@ export function dimensionesReducidas(ancho: number, alto: number, ladoMax: numbe
   return { ancho: Math.max(1, Math.round(ancho * escala)), alto: Math.max(1, Math.round(alto * escala)) };
 }
 
-/** Prueba los intentos en orden y devuelve el primero que cabe; null si ninguno. `codificar` es quien toca el navegador. */
 export async function buscarReduccion<T extends { size: number }>(
   codificar: (intento: IntentoReduccion) => Promise<T | null>,
   maxBytes = FOTO_EVENTO_MAX_BYTES,
@@ -155,7 +138,6 @@ export async function buscarReduccion<T extends { size: number }>(
   return null;
 }
 
-/** «afiche.png» → «afiche.jpg». */
 export const nombreJpeg = (nombre: string): string => `${nombre.replace(/\.[^./\\]+$/, "") || "afiche"}.jpg`;
 
 const mb = (bytes: number) => (bytes / (1024 * 1024)).toFixed(1).replace(/\.0$/, "");

@@ -23,7 +23,6 @@ const textoAsistencia = (e: EventoPublico) =>
       ? `Asistencia libre: puedes pasar entre ${e.visitaMin} y ${e.visitaMax} minutos.`
       : "Asistencia libre: puedes pasar un rato.";
 
-/** HU22: detalle de un evento publicado. Si no existe o no está publicado, el servidor responde 404 y se muestra el mensaje. */
 export default function DetalleEvento() {
   const { id } = useParams<{ id: string }>();
   const numero = /^\d+$/.test(id) ? Number(id) : null;
@@ -82,7 +81,6 @@ export default function DetalleEvento() {
         </Pieza>
       ) : (
         <>
-          {/* Portada como la de Eventos: foto con velo marino y luz que sigue al cursor. */}
           <Pieza as="header" className={estilos.portada} onPointerMove={seguirPuntero}>
             <FondoVivo foto={fotoEventos} enfoque="72% 45%" />
             <span className={estilos.etiqueta}>
@@ -122,7 +120,6 @@ export default function DetalleEvento() {
               <p className={estilos.asistencia}>
                 <IconoCalendario tamano={16} /> {textoAsistencia(actual.evento)}
               </p>
-              {/* Reporte de un evento inapropiado: va a la bandeja del admin y su respuesta llega en «Mis reportes». */}
               <div className={estilos.pie}>
                 <span>¿Algo no está bien con este evento?</span>
                 <ReportarObjeto tipo="EVENTO" id={actual.evento.id} nombre={actual.evento.titulo} />

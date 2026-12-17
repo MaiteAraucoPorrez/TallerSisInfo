@@ -5,7 +5,6 @@ using Breaku.Domain;
 
 namespace Breaku.Tests;
 
-/// <summary>HU35: el admin quita y restaura comunidades. Quitar no sanciona a quien la creó.</summary>
 public sealed class ModeracionComunidadesTests
 {
     private static readonly DateTime Ahora = new(2026, 11, 24, 15, 0, 0, DateTimeKind.Utc);
@@ -15,7 +14,6 @@ public sealed class ModeracionComunidadesTests
         public override DateTimeOffset GetUtcNow() => new(Ahora, TimeSpan.Zero);
     }
 
-    /// <summary>Una comunidad en memoria con las reglas de estado del repositorio real.</summary>
     private sealed class RepoFalso : IModeracionComunidadRepository
     {
         public string Estado { get; set; } = ComunidadEfimera.EstadoActiva;
@@ -24,7 +22,7 @@ public sealed class ModeracionComunidadesTests
         public string? RespuestaReporte { get; private set; }
         public int? ReporteResuelto { get; private set; }
         public (int Id, int ComunidadId, string Estado)? Reporte { get; init; }
-        public int Sanciones { get; } = 0; // la moderación nunca crea sanciones
+        public int Sanciones { get; } = 0;
         public string? EstadoPedido { get; private set; }
         public DateTime FinUtc { get; init; } = Ahora.AddHours(3);
 
@@ -93,8 +91,6 @@ public sealed class ModeracionComunidadesTests
         return (new ModeracionComunidadesService(repo, new RelojFijo(), enVivo, avisos), repo, enVivo, avisos);
     }
 
-    // ── Reglas ──
-
     [Theory]
     [InlineData(null)]
     [InlineData("   ")]
@@ -117,8 +113,6 @@ public sealed class ModeracionComunidadesTests
         Assert.Equal("«jugar cartas» volvió a estar disponible.", ReglasModeracionComunidad.AvisoRestaurada("jugar cartas"));
         Assert.True(ReglasModeracionComunidad.RespuestaReporte(new string('m', 500)).Length <= 500);
     }
-
-    // ── Quitar ──
 
     [Fact]
     public async Task Quitar_la_deja_bajada_con_motivo_avisa_y_no_sanciona()
@@ -183,8 +177,6 @@ public sealed class ModeracionComunidadesTests
         Assert.Equal(ReglasModeracionComunidad.ErrorReporteYaRevisado, e2.Codigo);
     }
 
-    // ── Restaurar ──
-
     [Fact]
     public async Task Restaurar_la_vuelve_activa_y_avisa()
     {
@@ -224,8 +216,6 @@ public sealed class ModeracionComunidadesTests
     [InlineData(-1, false)]
     public void Solo_se_restaura_mientras_la_comunidad_no_termina(int minutosHastaElFin, bool puede)
         => Assert.Equal(puede, ReglasModeracionComunidad.PuedeRestaurarse(Ahora.AddMinutes(minutosHastaElFin), Ahora));
-
-    // ── Listado ──
 
     [Fact]
     public async Task El_listado_pide_activas_por_defecto_y_rechaza_otro_estado()

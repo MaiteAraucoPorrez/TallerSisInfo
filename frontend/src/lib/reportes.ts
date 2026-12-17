@@ -10,10 +10,6 @@ export {
 } from "./reglasReportes";
 export type { MotivoReporte } from "./reglasReportes";
 
-/**
- * Reportes del estudiante (HU27): desde el perfil (algo no funciona, sugerencias, información de un lugar) y con el botón
- * «Reportar» de una comunidad o un evento. Los revisa un administrador; el estudiante los sigue en «Mis reportes».
- */
 export type EstadoReporte = "PENDIENTE" | "RESUELTO" | "DESCARTADO";
 
 export type ObjetoReporte = "LUGAR" | "COMUNIDAD" | "EVENTO";
@@ -25,14 +21,11 @@ export type MiReporte = {
   motivo: MotivoReporte;
   objetoTipo: ObjetoReporte | null;
   objetoId: number | null;
-  /** Nombre del lugar, actividad de la comunidad o título del evento. */
   objeto: string | null;
   descripcion: string | null;
   estado: EstadoReporte;
   creadoEn: string;
-  /** null mientras siga pendiente. */
   revisadoEn: string | null;
-  /** La respuesta del administrador, si dejó una. */
   respuesta: string | null;
 };
 
@@ -50,14 +43,12 @@ export const ETIQUETA_ESTADO: Record<EstadoReporte, string> = {
   DESCARTADO: "Descartado",
 };
 
-/** El motivo que corresponde a cada objeto que se reporta con el botón «Reportar». */
 export const MOTIVO_DE_OBJETO = { COMUNIDAD: "COMUNIDAD_INAPROPIADA", EVENTO: "EVENTO_INAPROPIADO" } as const;
 
 export const listarLugaresReportables = () => pedirApi<LugarReportable[]>("/api/reportes/lugares");
 
 export const listarMisReportes = () => pedirApi<MiReporte[]>("/api/reportes/mios");
 
-/** Cada motivo va solo con su objeto: el lugar, la comunidad o el evento (los generales, sin ninguno). */
 export const enviarReporte = (motivo: MotivoReporte, descripcion: string, objeto: ObjetoDeReporte = {}) =>
   pedirApi<{ id: number; estado: string }>("/api/reportes", {
     method: "POST",

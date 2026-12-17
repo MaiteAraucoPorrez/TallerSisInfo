@@ -58,7 +58,6 @@ export default function PuentesDetectados({ puentes, cargando, error, onReintent
         </ul>
       )}
 
-      {/* No es un puente: va aparte, más chico y sin color, para que los puentes sean lo primero que se ve. */}
       {!cargando && !error && despues.length > 0 && (
         <section className={estilos.secundario} aria-labelledby="despues-titulo">
           <h3 id="despues-titulo" className={estilos.subtitulo}>

@@ -38,7 +38,6 @@ export function Pieza({
   children: React.ReactNode;
   className?: string;
   as?: "div" | "section" | "header" | "li";
-  /** Para portadas con `FondoVivo`: pasar `seguirPuntero` y la luz sigue al cursor. */
   onPointerMove?: (evento: React.PointerEvent<HTMLElement>) => void;
 }) {
   const Componente = motion[as];

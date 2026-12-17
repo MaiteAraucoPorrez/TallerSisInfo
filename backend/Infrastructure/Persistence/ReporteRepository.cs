@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Breaku.Infrastructure.Persistence;
 
-/// <summary>Reportes de los estudiantes. Con SQL, como el panel admin que los lee (la tabla reporte no está mapeada).</summary>
 public class ReporteRepository : IReporteRepository
 {
     private readonly AppDbContext _db;
@@ -20,7 +19,6 @@ public class ReporteRepository : IReporteRepository
 
     public async Task<bool> ObjetoExisteAsync(string objeto, int id, CancellationToken ct = default)
     {
-        // Una consulta fija por tabla: el nombre de la tabla no puede ir como parámetro.
         var consulta = objeto switch
         {
             ReglasReporte.ObjetoLugar => _db.Database.SqlQuery<long>($"SELECT COUNT(*) AS Value FROM lugar WHERE id = {id}"),

@@ -14,20 +14,15 @@ export type Recomendacion = {
   explicacion: string;
   feedback: "LIKE" | "DISLIKE" | null;
   fotoUrl?: string | null;
-  /** De 1 a 5, a partir de los votos de los estudiantes; null si nadie votó. */
   puntuacion?: number | null;
   votos?: number;
-  /** Verificado por el equipo de BreakU. */
   verificado?: boolean;
-  /** HU30: tipos de actividad del lugar que al estudiante le suelen gustar («Porque te gusta…»). */
   porQueTeGusta?: string[];
-  /** HU36: horario de atención; null si el lugar no lo tiene cargado («Horario no disponible»). */
   horario?: HorarioLugar | null;
 };
 
 export type RespuestaRecomendacion = {
   consultaId: number;
-  /** `SIN_ZONA`: el estudiante todavía no eligió su campus; se le muestra el enlace a Ubicación. */
   estado: "OK" | "SIN_RESULTADOS" | "SIN_ZONA";
   mensaje: string | null;
   recomendaciones: Recomendacion[];
@@ -65,12 +60,10 @@ export const guardarFeedback = (id: number, feedback: Valoracion) =>
     body: JSON.stringify({ feedback }),
   });
 
-/** «También en tu puente»: eventos y comunidades de hoy que caben en el puente (sin IA). `esHoy` es falso si el puente es de otro día. */
 export type EnTuPuente = {
   esHoy: boolean;
   eventos: EventoEnPuente[];
   comunidades: ComunidadActiva[];
-  /** Solo con una entrada escrita: de hoy y del mismo tema, pero que no caben en el puente. */
   eventosFuera?: EventoEnPuente[];
   comunidadesFuera?: ComunidadActiva[];
 };
@@ -80,7 +73,6 @@ export const pedirEnTuPuente = (puenteId: number, entrada?: string) =>
     `/api/recomendaciones/en-tu-puente?puenteId=${puenteId}${entrada ? `&entrada=${encodeURIComponent(entrada)}` : ""}`,
   );
 
-/** Cuántas cosas hay en el puente además de los lugares. */
 export const cuantosEnTuPuente = (datos: EnTuPuente | null | undefined) =>
   datos
     ? datos.eventos.length + datos.comunidades.length + (datos.eventosFuera?.length ?? 0) + (datos.comunidadesFuera?.length ?? 0)

@@ -30,8 +30,6 @@ const aMin = (h: string) => {
 export const duracionMin = (p: Puente) => aMin(p.horaFin) - aMin(p.horaInicio);
 export const hhmm = (h: string) => h.slice(0, 5);
 
-/** Tiempo libre desde la última clase del día hasta las 21:00 (no es un puente entre dos clases). */
 export const esDespuesDeClases = (p: Puente) => p.tipo === "DESPUES_DE_CLASES";
 export const soloEntreClases = (puentes: Puente[]) => puentes.filter((p) => !esDespuesDeClases(p));
-/** «tu puente» o «tu tiempo después de clases», para armar frases. */
 export const tuTiempo = (p?: Puente) => (p && esDespuesDeClases(p) ? "tu tiempo después de clases" : "tu puente");

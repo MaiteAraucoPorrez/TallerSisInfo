@@ -4,16 +4,10 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Application.Sanciones;
 
-/// <summary>Lo que hay que avisar en vivo, cuando la transacción ya se confirmó.</summary>
 public sealed record ResultadoPurga(
     IReadOnlyList<int> UsuariosAAvisar,
     IReadOnlyList<(int ComunidadId, int Confirmados)> ComunidadesActualizadas);
 
-/// <summary>
-/// HU28/HU29: la rutina de purga compartida. Borra lo del usuario de forma explícita, en una sola transacción y en el orden
-/// de <see cref="ReglasPurga.Pasos"/>. La BAJA (HU28) deja la fila de <c>usuario</c> anonimizada y conserva sus sanciones;
-/// la eliminación de cuenta (HU29) borra también las sanciones y la fila.
-/// </summary>
 public class PurgaUsuarioService
 {
     private readonly IPurgaRepository _repo;
@@ -29,7 +23,6 @@ public class PurgaUsuarioService
         _reloj = reloj;
     }
 
-    /// <summary>Si se llama dentro de otra transacción (la de la baja), se une a ella.</summary>
     public Task<ResultadoPurga> PurgarAsync(int usuarioId, bool eliminarCuenta, CancellationToken ct = default)
         => _transaccion.EjecutarAsync(async () =>
         {
@@ -71,7 +64,6 @@ public class PurgaUsuarioService
             return new ResultadoPurga(aAvisar.Where(id => id != usuarioId).Distinct().ToList(), actualizadas);
         }, ct);
 
-    /// <summary>Avisa en vivo (campanita y cupo de las comunidades). Un fallo acá no deshace nada: ya está confirmado.</summary>
     public async Task AvisarAsync(ResultadoPurga resultado, CancellationToken ct = default)
     {
         await _tiempoReal.AvisosCambiaronAsync(resultado.UsuariosAAvisar, ct);

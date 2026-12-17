@@ -2,7 +2,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Tests;
 
-/// <summary>HU39: qué se puede guardar en el catálogo de zonas y categorías.</summary>
 public class ReglasZonaCategoriaTests
 {
     private static DatosZona Zona(string? nombre = "Campus UCB Cochabamba", decimal? lat = -17.371672m,

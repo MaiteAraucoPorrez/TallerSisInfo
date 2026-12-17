@@ -2,7 +2,6 @@ import { HorarioLugar, avisosHorario, textoHorario } from "@/lib/reglasHorarioLu
 import { IconoReloj } from "./Iconos";
 import estilos from "./HorarioAtencion.module.css";
 
-/** HU36: a qué horas atiende un lugar y, si hace falta, el aviso para este puente («Cierra a las 14:00»). */
 export default function HorarioAtencion({ horario }: { horario: HorarioLugar | null | undefined }) {
   return (
     <p className={estilos.horario} data-sin-horario={!horario || undefined}>

@@ -4,7 +4,6 @@ public static class ReglasPuente
 {
     public const string MensajeRatoFuera = "Ese rato no cae dentro del puente.";
 
-    /// <summary>La parte del puente entre esas horas, o null si no se cruzan. No modifica el original.</summary>
     public static Puente? Recortar(Puente p, TimeOnly desde, TimeOnly hasta)
     {
         var inicio = desde > p.HoraInicio ? desde : p.HoraInicio;

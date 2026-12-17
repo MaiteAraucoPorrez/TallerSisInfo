@@ -2,46 +2,27 @@ using System.Text;
 
 namespace Breaku.Domain.Rules;
 
-/// <summary>Contraseñas y acceso con Google: reglas puras, sin base de datos ni HTTP.</summary>
 public static class ReglasCuenta
 {
     public const string DominioInstitucional = "ucb.edu.bo";
 
-    // ---------- intentos (fuerza bruta)
-
     public const string PoliticaLogin = "login";
     public const string PoliticaContrasena = "contrasena";
-    /// <summary>Por IP: alto porque en el campus muchos salen por la misma IP.</summary>
     public const int IntentosLoginPorMinuto = 30;
-    /// <summary>Por estudiante.</summary>
     public const int IntentosContrasenaPorMinuto = 5;
     public const string MensajeDemasiadosIntentos = "Hiciste muchos intentos seguidos. Espera un minuto y vuelve a intentarlo.";
 
-    // HU1: el formulario y la API deben dar el mismo mensaje cuando falta alguno de los dos campos.
     public const string MensajeCamposLogin = "Por favor, complete todos los campos";
 
-    /// <summary>Null si llegaron el correo y la contraseña; si no, el mensaje exacto de HU1.</summary>
     public static string? ValidarLogin(string? email, string? password)
         => string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password) ? MensajeCamposLogin : null;
-
-    // ---------- quién entra con contraseña
-    // HU31: los estudiantes se registran con su correo @ucb.edu.bo y una contraseña, y entran con ella una vez verificado el
-    // correo (también pueden entrar con Google). Entra con contraseña quien la tiene (password_hash); el login responde 403 si
-    // el correo no está verificado. Las cuentas que entran solo con Google no tienen contraseña de BREAKU.
 
     public const string MensajeEstudianteSoloGoogle =
         "Tu cuenta entra con Google institucional: no usa contraseña de BREAKU.";
 
-    /// <summary>
-    /// Perfil › Seguridad: el admin crea o cambia su contraseña; un estudiante solo la cambia si ya la tiene (se registró con
-    /// contraseña). Las cuentas de estudiante solo-Google no la crean: siguen entrando con Google.
-    /// </summary>
     public static bool ContrasenaEnPerfil(string rol, bool tieneContrasena) => rol == "ADMIN" || tieneContrasena;
 
-    // ---------- contraseñas
-
     public const int LargoMinimo = 8;
-    /// <summary>BCrypt solo usa los primeros 72 bytes: más allá, dos contraseñas distintas darían igual.</summary>
     public const int BytesMaximos = 72;
 
     public const string MensajeNoCoinciden = "Las contraseñas no coinciden.";
@@ -49,7 +30,6 @@ public static class ReglasCuenta
     public const string MensajeActualIncorrecta = "La contraseña actual no es correcta.";
     public const string MensajeFaltaActual = "Escribe tu contraseña actual.";
 
-    /// <summary>Null si la contraseña nueva es válida; si no, el mensaje para el estudiante.</summary>
     public static string? ValidarNueva(string? nueva, string? confirmacion)
     {
         if (string.IsNullOrEmpty(nueva)) return "Escribe la nueva contraseña.";
@@ -61,25 +41,18 @@ public static class ReglasCuenta
         return null;
     }
 
-    // ---------- Google
-
-    /// <summary>Lo que dice el token de Google, ya verificado (firma, emisor, audiencia y vencimiento).</summary>
     public sealed record IdentidadGoogle(string Sub, string Correo, bool CorreoVerificado, string? Nombre);
 
-    // Bloqueo: por qué la cuenta no puede entrar (suspensión o baja de HU28); null si puede.
-    // CorreoVerificado: false si se registró con contraseña y todavía nadie demostró que el correo es suyo.
     public sealed record CuentaExistente(int Id, string Rol, bool Activa, string? GoogleSub,
         ReglasSancion.BloqueoCuenta? Bloqueo = null, bool CorreoVerificado = true);
 
     public enum Accion { Entrar, Enlazar, Crear, Rechazar }
 
-    // DescartarContrasena: al enlazar una cuenta no verificada se borra la contraseña con la que se registró.
     public sealed record Decision(Accion Accion, int? UsuarioId = null, string? Mensaje = null,
         ReglasSancion.BloqueoCuenta? Bloqueo = null, bool DescartarContrasena = false)
     {
         public static Decision No(string mensaje) => new(Accion.Rechazar, Mensaje: mensaje);
 
-        /// <summary>Cuenta suspendida o dada de baja: se rechaza con el motivo (y la fecha de fin, si la hay).</summary>
         public static Decision Bloqueada(ReglasSancion.BloqueoCuenta bloqueo)
             => new(Accion.Rechazar, Mensaje: ReglasSancion.MensajeBloqueo(bloqueo), Bloqueo: bloqueo);
     }
@@ -93,30 +66,12 @@ public static class ReglasCuenta
     public const string MensajeContrasenaDescartada =
         "Por seguridad, borramos la contraseña con la que se registró esta cuenta: nadie había comprobado que el correo fuera tuyo. " +
         "Desde ahora entras solo con Google.";
-    // El frontend muestra este aviso en Perfil › Seguridad.
 
-    // ---------- correo verificado
-    // Quien se registra con contraseña queda sin verificar hasta abrir el enlace que le llega al correo (HU31, ReglasRegistro),
-    // o hasta entrar con Google (que ya comprobó que el correo @ucb.edu.bo es de esa persona).
-
-    /// <summary>Claim del JWT que marca una sesión abierta cuando el correo todavía no estaba verificado.</summary>
     public const string ClaimCorreoSinVerificar = "correo_sin_verificar";
 
-    /// <summary>
-    /// Una sesión abierta con el correo sin verificar deja de valer cuando el dueño real lo verifica con Google:
-    /// así, quien se registró con un correo ajeno pierde el acceso al instante (no solo cuando vence su token).
-    /// </summary>
     public static bool SesionVigente(bool tokenSinVerificar, bool correoVerificadoAhora)
         => !(tokenSinVerificar && correoVerificadoAhora);
 
-    /// <summary>
-    /// Qué hacer con quien entra con Google:
-    /// · Ya enlazada (mismo <c>sub</c>) → entra.
-    /// · Mismo correo sin Google → se enlaza y entra (Google ya verificó que el correo es suyo). Si la cuenta no estaba
-    ///   verificada (se registró con contraseña), esa contraseña se descarta: pudo crearla otra persona con un correo ajeno.
-    /// · Sin cuenta → se crea como estudiante, sin contraseña (los estudiantes entran solo con Google).
-    /// El administrador entra solo con contraseña: nadie se vuelve admin por una cuenta de Google.
-    /// </summary>
     public static Decision DecidirGoogle(IdentidadGoogle identidad, CuentaExistente? porSub, CuentaExistente? porCorreo)
     {
         if (!identidad.CorreoVerificado) return Decision.No(MensajeCorreoSinVerificar);
@@ -125,7 +80,6 @@ public static class ReglasCuenta
         var cuenta = porSub ?? porCorreo;
         if (cuenta is null) return new Decision(Accion.Crear);
         if (cuenta.Rol == "ADMIN") return Decision.No(MensajeAdmin);
-        // Una cuenta dada de baja conserva su fila (con correo y google_sub): por eso se la encuentra y nunca se crea otra.
         if (cuenta.Bloqueo is not null) return Decision.Bloqueada(cuenta.Bloqueo);
         if (!cuenta.Activa) return Decision.No(MensajeInactiva);
         if (porSub is not null) return new Decision(Accion.Entrar, porSub.Id);
@@ -141,7 +95,6 @@ public static class ReglasCuenta
                && string.Equals(valor[(arroba + 1)..], DominioInstitucional, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>El nombre que trae Google, o la parte del correo antes de la @ si no trae (máx. 100, como la columna).</summary>
     public static string NombreParaCuentaNueva(IdentidadGoogle identidad)
     {
         var nombre = string.IsNullOrWhiteSpace(identidad.Nombre) ? identidad.Correo.Split('@')[0] : identidad.Nombre.Trim();

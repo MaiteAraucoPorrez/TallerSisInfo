@@ -37,8 +37,6 @@ const COMPLETO: EventoLeido = {
 
 const MB = 1024 * 1024;
 
-// ---- campos «falta» ----
-
 test("un borrador completo prellena todo y no marca nada", () => {
   const { campos, marcados } = borradorACampos(COMPLETO, [], LUGARES);
 
@@ -110,8 +108,6 @@ test("la marca de lugar se quita con el catálogo o con texto, y las de visita a
   assert.equal(camposQueFaltan(sinLugar.marcados, { ...sinLugar.campos, asistencia: "FIJA" }).has("visitaMin"), false);
 });
 
-// ---- asistencia nula ----
-
 test("una asistencia nula NO se convierte en FIJA: queda sin elegir y marcada", () => {
   const { campos, marcados } = borradorACampos({ ...COMPLETO, asistencia: null, visitaMin: null, visitaMax: null }, [], LUGARES);
 
@@ -129,8 +125,6 @@ test("sin elegir la asistencia no se puede enviar; al elegirla sí", () => {
   assert.match(validarFormularioEvento(campos) ?? "", /Elige si hay que llegar a la hora/);
   assert.equal(validarFormularioEvento({ ...campos, asistencia: "FIJA" }), null);
 });
-
-// ---- avisos ----
 
 test("la imagen borrosa (INCOMPLETO con el mensaje del servidor) se avisa y se suman las advertencias sin repetir", () => {
   const avisos = avisosDelBorrador({
@@ -156,8 +150,6 @@ test("el aviso del lugar aparece solo mientras el lugar no coincida con el catá
   assert.equal(avisoLugarFueraDelCatalogo({ lugarId: "3", lugarTexto: "" }), null);
   assert.equal(avisoLugarFueraDelCatalogo({ lugarId: "", lugarTexto: "  " }), null);
 });
-
-// ---- foto ----
 
 test("la foto que cabe en 2 MB se usa tal cual; la más grande se intenta reducir", () => {
   assert.equal(planFoto({ type: "image/jpeg", size: FOTO_EVENTO_MAX_BYTES }), "usar");
@@ -221,8 +213,6 @@ test("el nombre de la foto reducida pasa a .jpg y los avisos dicen cuánto pesab
   assert.match(avisoFotoDescartada(7 * MB), /7 MB.*no se pudo reducir a 2 MB/);
   assert.match(avisoFotoDescartada(0), /No pudimos usar la imagen/);
 });
-
-// ---- origen ----
 
 test("el formulario envía Origen solo cuando se le indica (al crear)", () => {
   const campos = { ...borradorACampos(COMPLETO, [], LUGARES).campos };

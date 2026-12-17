@@ -144,7 +144,6 @@ test("motivos de revisión, como en el backend", () => {
   assert.deepEqual(motivosDeRevision("2026-11-18T20:00", "2026-11-18T21:30", true, false, ahora), ["Es fuera del horario del campus (07:15 a 21:00)."]);
   assert.deepEqual(motivosDeRevision("2026-11-18T20:00", "2026-11-19T09:00", true, false, ahora), ["Es fuera del horario del campus (07:15 a 21:00)."]);
   assert.deepEqual(motivosDeRevision("2026-11-17T09:00", "2026-11-17T11:00", true, false, ahora), ["La fecha de inicio ya pasó."]);
-  // Sin lugar todavía (ni del catálogo ni escrito) o con la fecha a medias, no se adelanta nada.
   assert.deepEqual(motivosDeRevision("2026-11-18T", "", false, false, ahora), []);
 });
 
@@ -191,7 +190,6 @@ test("HU26: rechazar o bajar exige un motivo de hasta 500 caracteres", () => {
   assert.equal(validarMotivoModeracion("", "bajar"), "Escribe el motivo para bajar el evento.");
   assert.equal(validarMotivoModeracion("x".repeat(501), "bajar"), "El motivo no puede superar 500 caracteres.");
   assert.equal(validarMotivoModeracion("Es spam", "bajar"), null);
-  // HU35: quitar una comunidad usa la misma regla.
   assert.equal(validarMotivoModeracion(" ", "quitar"), "Escribe el motivo para quitar la comunidad.");
   assert.equal(validarMotivoModeracion("x".repeat(501), "quitar"), "El motivo no puede superar 500 caracteres.");
 });

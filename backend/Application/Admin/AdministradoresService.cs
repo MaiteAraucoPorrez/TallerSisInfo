@@ -8,7 +8,6 @@ namespace Breaku.Application.Admin;
 
 public sealed record AdministradorDto(int Id, string Nombre, string Correo, bool Activo, bool EsTu, DateTime CreadoEn, string? AgregadoPor);
 
-/// <param name="ContrasenaTemporal">Se muestra una sola vez: no se guarda en claro en ningún lado.</param>
 public sealed record AltaAdministradorDto(AdministradorDto Administrador, string ContrasenaTemporal);
 
 public sealed record ContrasenaTemporalDto(string ContrasenaTemporal);
@@ -19,7 +18,6 @@ public sealed record CambiarEstadoAdministradorRequest(bool Activo);
 
 public sealed record MovimientoAdminDto(DateTime Fecha, int AdminId, string AdminNombre, string Tipo, int? ObjetoId, string Descripcion);
 
-/// <summary>Una cuenta ADMIN tal como la lee el repositorio (<c>AgregadoPor</c> sale del historial de su alta).</summary>
 public sealed record CuentaAdministrador(int Id, string Nombre, string Correo, bool Activo, DateTime CreadoEn, string? AgregadoPor);
 
 public interface IAdministradoresRepository
@@ -29,7 +27,6 @@ public interface IAdministradoresRepository
     Task<bool> ExisteCorreoAsync(string correo, CancellationToken ct = default);
     Task<int> ContarActivosAsync(CancellationToken ct = default);
 
-    /// <summary>Crea la cuenta ADMIN y deja su alta en el historial (con la marca de contraseña temporal), en una transacción.</summary>
     Task<int> CrearAsync(string nombre, string correo, string hashContrasena, int actorId, CancellationToken ct = default);
 
     Task CambiarEstadoAsync(int id, bool activo, int actorId, CancellationToken ct = default);
@@ -40,11 +37,6 @@ public interface IAdministradoresRepository
     Task<List<ReglasActividadAdmin.Movimiento>> ListarSancionesAsync(int? adminId, int limite, CancellationToken ct = default);
 }
 
-/// <summary>
-/// Cuentas de administración: cada persona con la suya, para saber quién aprobó, rechazó o sancionó qué. Un admin da de
-/// alta a otro con una contraseña temporal (se cambia al entrar); las cuentas se desactivan, no se borran. Sin migraciones:
-/// usa <c>usuario</c> y <c>historial_cambio</c>.
-/// </summary>
 public sealed class AdministradoresService
 {
     private readonly IAdministradoresRepository _repo;
@@ -93,7 +85,6 @@ public sealed class AdministradoresService
         if (cuenta.Activo == activo) return ADto(cuenta, actorId);
 
         await _repo.CambiarEstadoAsync(id, activo, actorId, ct);
-        // Una cuenta desactivada deja de poder usar la API ya, sin esperar al caché de sesiones.
         _sesiones?.Invalidar(id);
         return ADto(cuenta with { Activo = activo }, actorId);
     }
@@ -109,7 +100,6 @@ public sealed class AdministradoresService
         return new ContrasenaTemporalDto(temporal);
     }
 
-    /// <summary>Quién hizo qué: cambios del historial, reportes resueltos y sanciones, lo más reciente primero.</summary>
     public async Task<List<MovimientoAdminDto>> ActividadAsync(int? adminId, int? limite, CancellationToken ct = default)
     {
         var tope = ReglasActividadAdmin.Limite(limite);

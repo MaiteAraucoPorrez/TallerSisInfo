@@ -8,7 +8,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Breaku.Api.Controllers;
 
-/// <summary>HU12: el test de afinidad de «Libres contigo» (unos 2 minutos).</summary>
 [ApiController]
 [Authorize]
 [Route("api/afinidad")]
@@ -23,13 +22,11 @@ public class AfinidadController : ControllerBase
         int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub")
                   ?? throw new UnauthorizedAccessException());
 
-    /// <summary>Las preguntas del test y, si ya lo hiciste, tus respuestas.</summary>
     [HttpGet("test")]
     [ProducesResponseType(typeof(TestAfinidadDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Obtener(CancellationToken ct) => Ok(await _service.ObtenerAsync(UsuarioId, ct));
 
-    /// <summary>Guarda (o reemplaza) tus respuestas.</summary>
     [HttpPut("test")]
     [ProducesResponseType(typeof(TestAfinidadDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorNegocioDto), StatusCodes.Status400BadRequest)]
@@ -41,7 +38,6 @@ public class AfinidadController : ControllerBase
     }
 }
 
-/// <summary>HU12: saludar a quien coincide contigo y responder saludos.</summary>
 [ApiController]
 [Authorize]
 [Route("api/conexiones")]
@@ -62,13 +58,11 @@ public class ConexionesController : ControllerBase
         int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub")
                   ?? throw new UnauthorizedAccessException());
 
-    /// <summary>Saludos recibidos (pendientes), enviados (pendientes) y conexiones aceptadas (con correo).</summary>
     [HttpGet]
     [ProducesResponseType(typeof(ConexionesDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
     public async Task<IActionResult> Listar(CancellationToken ct) => Ok(await _service.ListarAsync(UsuarioId, ct));
 
-    /// <summary>Saluda a alguien que «Libres contigo» te muestra para ese puente.</summary>
     [HttpPost]
     [ProducesResponseType(typeof(ConexionDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ErrorNegocioDto), StatusCodes.Status400BadRequest)]
@@ -82,7 +76,6 @@ public class ConexionesController : ControllerBase
             return StatusCode(StatusCodes.Status201Created, creada);
         });
 
-    /// <summary>Acepta o rechaza un saludo recibido.</summary>
     [HttpPut("{id:int}")]
     [ProducesResponseType(typeof(ConexionDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorNegocioDto), StatusCodes.Status400BadRequest)]
@@ -92,10 +85,6 @@ public class ConexionesController : ControllerBase
     public Task<IActionResult> Responder(int id, ResponderConexionRequest req, CancellationToken ct)
         => Ejecutar(async () => Ok(await _service.ResponderAsync(UsuarioId, id, req, ct)));
 
-    /// <summary>
-    /// Qué se puede hacer hoy con una conexión aceptada: los ratos libres que comparten (para armar un plan), tus
-    /// comunidades y los eventos de hoy que caen en esos ratos (para invitarla).
-    /// </summary>
     [HttpGet("{id:int}/plan")]
     [ProducesResponseType(typeof(OpcionesPlanDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -103,10 +92,6 @@ public class ConexionesController : ControllerBase
     public Task<IActionResult> OpcionesPlan(int id, CancellationToken ct)
         => Ejecutar(async () => Ok(await _planes.OpcionesAsync(UsuarioId, id, ct)));
 
-    /// <summary>
-    /// Arma un plan para los dos: una comunidad privada (cupo 2) en el rato que comparten hoy, en un lugar de las
-    /// sugerencias de ese rato. La conexión recibe la invitación como cualquier comunidad («Voy / No voy»).
-    /// </summary>
     [HttpPost("{id:int}/plan")]
     [ProducesResponseType(typeof(PlanCreadoDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ErrorNegocioDto), StatusCodes.Status400BadRequest)]
@@ -116,7 +101,6 @@ public class ConexionesController : ControllerBase
     public Task<IActionResult> CrearPlan(int id, CrearPlanRequest req, CancellationToken ct)
         => Ejecutar(async () => StatusCode(StatusCodes.Status201Created, await _planes.CrearPlanAsync(UsuarioId, id, req, ct)));
 
-    /// <summary>Invita a la conexión a una comunidad tuya o a un evento de hoy que caiga en el rato que comparten.</summary>
     [HttpPost("{id:int}/invitaciones")]
     [ProducesResponseType(typeof(InvitacionEnviadaDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorNegocioDto), StatusCodes.Status400BadRequest)]

@@ -8,7 +8,6 @@ using MySqlConnector;
 
 namespace Breaku.Infrastructure.Persistence;
 
-/// <summary>HU12: el test de afinidad (tabla <c>test_afinidad</c>). Las respuestas se guardan como objeto JSON.</summary>
 public sealed class AfinidadRepository : IAfinidadRepository
 {
     private readonly AppDbContext _db;
@@ -39,7 +38,6 @@ public sealed class AfinidadRepository : IAfinidadRepository
         IReadOnlyCollection<int> usuarioIds, int version, CancellationToken ct = default)
     {
         if (usuarioIds.Count == 0) return [];
-        // Los ids son enteros: armar el IN a mano no abre la puerta a inyección.
         var filas = await _db.Database.SqlQueryRaw<FilaTest>($"""
                 SELECT usuario_id AS UsuarioId, CAST(version AS SIGNED) AS Version, CAST(respuestas AS CHAR) AS Respuestas,
                        actualizado_en AS ActualizadoEn
@@ -61,7 +59,6 @@ public sealed class AfinidadRepository : IAfinidadRepository
     }
 }
 
-/// <summary>HU12: los saludos entre estudiantes (tabla <c>conexion</c>) y sus avisos, con SQL explícito.</summary>
 public sealed class ConexionRepository : IConexionRepository
 {
     private readonly AppDbContext _db;
@@ -117,7 +114,6 @@ public sealed class ConexionRepository : IConexionRepository
         catch (Exception ex) when ((ex as MySqlException ?? ex.InnerException as MySqlException)
                                    is { ErrorCode: MySqlErrorCode.DuplicateKeyEntry })
         {
-            // Los dos se saludaron al mismo tiempo: uq_conexion_par deja pasar solo uno.
             throw new ReglaNegocioException(ReglasConexion.ErrorYaExiste, ReglasConexion.MensajeYaExiste(ReglasConexion.Pendiente, false));
         }
 
@@ -136,10 +132,8 @@ public sealed class ConexionRepository : IConexionRepository
                 UPDATE conexion SET estado = {estado}, respondida_en = {ahoraUtc}
                  WHERE id = {conexionId} AND estado = 'PENDIENTE'
                 """, ct);
-        // Otra pestaña respondió primero.
         if (cambiadas == 0) throw new ReglaNegocioException(ReglasConexion.ErrorYaRespondida, ReglasConexion.MensajeYaRespondida);
 
-        // El aviso del saludo ya cumplió: se apaga para el destinatario.
         await _db.Database.ExecuteSqlAsync($"""
                 UPDATE notificacion SET leida = TRUE, activa = FALSE
                  WHERE conexion_id = {conexionId} AND tipo = {Notificacion.TipoConexionSolicitada}
@@ -155,7 +149,6 @@ public sealed class ConexionRepository : IConexionRepository
         await tx.CommitAsync(ct);
     }
 
-    /// <summary>Como el resto de los avisos: no se crea si la persona apagó las notificaciones.</summary>
     private Task AvisarAsync(int usuarioId, string tipo, int conexionId, string mensaje, DateTime ahoraUtc, CancellationToken ct)
         => _db.Database.ExecuteSqlAsync($"""
                 INSERT INTO notificacion (usuario_id, tipo, conexion_id, mensaje, leida, activa, created_at)
@@ -163,7 +156,6 @@ public sealed class ConexionRepository : IConexionRepository
                   FROM usuario WHERE id = {usuarioId} AND notificaciones_activas = TRUE
                 """, ct);
 
-    /// <summary>Las columnas son fijas; el filtro lleva marcadores {0}, {1}… que EF manda como parámetros.</summary>
     private async Task<List<ConexionGuardada>> Consultar(string filtro, CancellationToken ct, params object[] valores)
     {
         var filas = await _db.Database.SqlQueryRaw<FilaConexion>($"{Columnas} {filtro}", valores).ToListAsync(ct);

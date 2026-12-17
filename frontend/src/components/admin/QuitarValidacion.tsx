@@ -12,11 +12,9 @@ const sinSuscripcion = () => () => {};
 type Props = {
   lugar: LugarAdmin;
   onCerrar: () => void;
-  /** Quita la validación; el padre cierra el diálogo cuando termina (bien o mal). */
   onConfirmar: (lugar: LugarAdmin) => Promise<void>;
 };
 
-/** HU16: confirmación antes de quitar la validación de un lugar. Validar no pide confirmación. */
 export default function QuitarValidacion({ lugar, onCerrar, onConfirmar }: Props) {
   const reducir = useReducedMotion();
   const enCliente = useSyncExternalStore(sinSuscripcion, () => true, () => false);

@@ -28,8 +28,6 @@ async function pedirRespuesta(ruta: string, init: RequestInit = {}): Promise<Res
   }
 
   if (res.status === 401) {
-    // HU28: el 401 de una cuenta sancionada trae { codigo: "CUENTA_SANCIONADA", mensaje }; el del token vencido, no.
-    // Una sola salida limpia: se cierra la sesión y el login muestra el aviso (los shells ya llevan al login).
     const sancionada = mensajeDeSesionSancionada(await res.json().catch(() => null));
     cerrarSesion();
     if (sancionada) {

@@ -200,8 +200,6 @@ public class SancionServiceTests
     private static async Task<ReglaNegocioException> Rechaza(Task tarea)
         => await Assert.ThrowsAsync<ReglaNegocioException>(() => tarea);
 
-    // ---------- crear
-
     [Fact]
     public async Task Sin_motivo_devuelve_un_error_de_validacion_y_no_guarda_nada()
     {
@@ -328,8 +326,6 @@ public class SancionServiceTests
         Assert.Equal(1, e.Tx.Ejecuciones);
     }
 
-    // ---------- escalera y conteo
-
     [Fact]
     public async Task Tras_tres_advertencias_el_sistema_sugiere_suspension_pero_no_la_aplica()
     {
@@ -354,10 +350,8 @@ public class SancionServiceTests
 
         Assert.Equal(2, detalle.Advertencias);
         Assert.Equal("ADVERTENCIA", detalle.SiguienteSancionSugerida);
-        Assert.Equal(3, detalle.Sanciones.Count); // el historial conserva la levantada
+        Assert.Equal(3, detalle.Sanciones.Count);
     }
-
-    // ---------- levantar
 
     [Fact]
     public async Task Levantar_registra_quien_y_cuando_y_la_suspension_deja_de_estar_vigente()
@@ -395,8 +389,6 @@ public class SancionServiceTests
         Assert.Equal("NO_ENCONTRADO", (await Rechaza(e.Servicio.LevantarAsync(Admin, Ana, 50))).Codigo);
     }
 
-    // ---------- baja
-
     [Fact]
     public async Task La_baja_purga_y_anonimiza_en_la_misma_transaccion_y_conserva_la_sancion()
     {
@@ -427,7 +419,6 @@ public class SancionServiceTests
     public async Task Si_la_purga_falla_no_queda_sancion_guardada_porque_el_error_deshace_la_transaccion()
     {
         var e = Armar();
-        // Repo cuya purga lanza: la excepción sube y el servicio no avisa ni invalida nada.
         var repoQueFalla = new PurgaQueFalla();
         var purga = new PurgaUsuarioService(repoQueFalla, e.Tx, e.Vivo, new Reloj());
         var servicio = new SancionService(e.Repo, purga, e.Tx, e.Vivo, e.Validador, new Reloj());
@@ -462,8 +453,6 @@ public class SancionServiceTests
         public Task AnonimizarUsuarioAsync(int usuarioId, string hashInutilizable, DateTime ahoraUtc, CancellationToken ct = default) => throw new NotSupportedException();
         public Task EliminarUsuarioAsync(int usuarioId, CancellationToken ct = default) => throw new NotSupportedException();
     }
-
-    // ---------- lista y detalle
 
     [Fact]
     public async Task La_lista_trae_estado_y_cantidad_de_sanciones_con_busqueda()
@@ -558,7 +547,6 @@ public class ValidadorSesionTests
         var validador = new ValidadorSesion(lector.Leer, new Reloj());
         Assert.False((await validador.ValidarAsync(10)).CorreoVerificado);
 
-        // Al enlazar con Google se invalida el caché: la siguiente petición ya ve el correo verificado.
         lector.Estado = new EstadoSesion(true, null, CorreoVerificado: true);
         validador.Invalidar(10);
         Assert.True((await validador.ValidarAsync(10)).CorreoVerificado);
@@ -581,7 +569,7 @@ public class ValidadorSesionTests
         Assert.Equal(1, lector.Lecturas);
 
         lector.Estado = new EstadoSesion(true, Suspension);
-        Assert.True(await validador.PuedeUsarApiAsync(10)); // todavía dentro del caché: tarda hasta ~1 minuto en surtir efecto
+        Assert.True(await validador.PuedeUsarApiAsync(10));
 
         reloj.Ahora = Inicio.AddSeconds(61);
         Assert.False(await validador.PuedeUsarApiAsync(10));
@@ -622,7 +610,7 @@ public class ValidadorSesionTests
         var validador = new ValidadorSesion(lector.Leer, reloj);
         Assert.False(await validador.PuedeUsarApiAsync(10));
 
-        lector.Estado = new EstadoSesion(true, null); // la fecha de fin llegó: la base ya no la devuelve como vigente
+        lector.Estado = new EstadoSesion(true, null);
         reloj.Ahora = Inicio.AddDays(7).AddSeconds(5);
 
         Assert.True(await validador.PuedeUsarApiAsync(10));

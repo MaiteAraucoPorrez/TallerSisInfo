@@ -27,10 +27,6 @@ public class BusquedaLugaresService : IRecuperadorLugares
     public Task<ResultadoBusquedaLugaresDto> BuscarParaPuenteAsync(int usuarioId, int puenteId, CancellationToken ct = default)
         => BuscarParaPuenteAsync(usuarioId, puenteId, null, ct);
 
-    /// <param name="rato">
-    /// Solo una parte del puente (el rato que compartes con una conexión). El tiempo, el horario y los avisos se calculan con
-    /// ese rato: un lugar que cierra antes de que empiece no es viable aunque esté abierto al inicio del puente.
-    /// </param>
     public async Task<ResultadoBusquedaLugaresDto> BuscarParaPuenteAsync(int usuarioId, int puenteId, (TimeOnly Desde, TimeOnly Hasta)? rato,
         CancellationToken ct = default)
     {
@@ -41,7 +37,6 @@ public class BusquedaLugaresService : IRecuperadorLugares
                      ?? throw new ReglaNegocioException("VALIDACION", ReglasPuente.MensajeRatoFuera);
         var disponible = MinutosDelPuente(puente);
 
-        // La lista de lugares viables (HU6) no se personaliza: muestra todo lo que cabe, por distancia.
         var busqueda = await BuscarAsync(usuarioId, puente, ReglasBusquedaLugares.MaximoLugaresListado, personalizar: false, ct);
         var zona = busqueda.Zona;
         var candidatos = busqueda.Candidatos;
@@ -56,10 +51,6 @@ public class BusquedaLugaresService : IRecuperadorLugares
         return new ResultadoBusquedaLugaresDto(EstadoOk, null, zonaDto, zona.RadioMaxM, disponible, candidatos.Select(c => ADto(c, puente)).ToList());
     }
 
-    /// <summary>
-    /// Los candidatos para el asistente (HU7). HU30: con 3 feedbacks o más, la afinidad del estudiante decide el orden (y
-    /// saca los lugares con «no me sirve» de los últimos 30 días) ANTES del recorte a 10, así decide cuáles llegan al LLM.
-    /// </summary>
     public async Task<ContextoRecuperado> RecuperarAsync(int usuarioId, Puente puente, CancellationToken ct = default)
     {
         var b = await BuscarAsync(usuarioId, puente, ReglasBusquedaLugares.MaximoCandidatosAsistente, personalizar: true, ct);
@@ -78,7 +69,6 @@ public class BusquedaLugaresService : IRecuperadorLugares
         var activos = (await _lugares.ListarActivosAsync(ct))
             .Where(l => l.Estado == ReglasBusquedaLugares.EstadoActivo);
 
-        // Los filtros de siempre (estado, métricas, radio, CabeEnElPuente y, desde HU36, que esté abierto): la afinidad solo reordena lo que queda.
         var queCaben = activos
             .Select(l =>
             {
@@ -104,14 +94,12 @@ public class BusquedaLugaresService : IRecuperadorLugares
                 etiquetas = await _lugares.ListarEtiquetasDeLugaresAsync(queCaben.Select(c => c.LugarId).ToList(), ct);
         }
 
-        // Sin personalización, Ordenar deja el orden de siempre (distancia y nombre).
         var candidatos = ReglasAfinidad
             .Ordenar(queCaben, c => new ReglasAfinidad.CandidatoAfinidad(c.LugarId, c.Nombre, c.DistanciaM,
                 etiquetas.GetValueOrDefault(c.LugarId) ?? []), perfil)
             .Take(maximo)
             .ToList();
 
-        // La puntuación sale de los votos de los estudiantes (HU9): una consulta para todos los candidatos.
         var votos = await _lugares.ContarVotosAsync(candidatos.Select(c => c.LugarId).ToList(), ct);
         candidatos = candidatos
             .Select(c => votos.TryGetValue(c.LugarId, out var v)

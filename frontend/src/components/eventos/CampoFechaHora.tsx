@@ -6,15 +6,12 @@ import { ahoraBoliviaParaFormulario, opcionesDeFecha, partirFechaHora, unirFecha
 import estilos from "./CampoFechaHora.module.css";
 
 type Props = {
-  /** «AAAA-MM-DDTHH:mm», o a medias («AAAA-MM-DDT» / «THH:mm») mientras falta una parte. */
   valor: string;
   onCambio: (valor: string) => void;
-  /** «inicio» o «fin»: se usa en las etiquetas para lectores de pantalla. */
   nombre: string;
   invalido?: boolean;
 };
 
-/** Fecha y hora con los selectores de la app (en vez del control nativo del navegador). Hora de Bolivia. */
 export default function CampoFechaHora({ valor, onCambio, nombre, invalido }: Props) {
   const { fecha, hora } = partirFechaHora(valor);
   const hoy = ahoraBoliviaParaFormulario().slice(0, 10);

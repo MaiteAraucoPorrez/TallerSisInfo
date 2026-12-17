@@ -31,12 +31,9 @@ const LARGO_MAXIMO_DESCRIPCION = 500;
 const sinSuscripcion = () => () => {};
 
 type Props = {
-  /** Sin id: lugar nuevo. Con id: se cargan sus datos para editarlo. */
   lugarId: number | null;
-  /** HU30: se abrió para activar un lugar que no tenía tipo de actividad: las etiquetas son obligatorias y al guardar queda ACTIVO. */
   activarAlGuardar?: boolean;
   onCerrar: () => void;
-  /** Se guardó: el panel recarga el catálogo y muestra el aviso. */
   onGuardado: (mensaje: string) => void;
 };
 
@@ -68,7 +65,6 @@ const VACIO: Campos = {
 
 const numero = (texto: string) => (texto.trim() === "" ? null : Number(texto.replace(",", ".")));
 
-/** Crear o editar un lugar del catálogo. Las reglas las valida el servidor; aquí solo se arma el pedido y se muestra su mensaje. */
 export default function FormularioLugar({ lugarId, activarAlGuardar = false, onCerrar, onGuardado }: Props) {
   const reducir = useReducedMotion();
   const enCliente = useSyncExternalStore(sinSuscripcion, () => true, () => false);
@@ -80,7 +76,6 @@ export default function FormularioLugar({ lugarId, activarAlGuardar = false, onC
   const [guardando, setGuardando] = useState(false);
   const [fotoActual, setFotoActual] = useState<string | null>(null);
   const [cambioFoto, setCambioFoto] = useState<CambioFoto>({ tipo: "igual" });
-  // HU30: etiquetas de tipo de actividad del lugar y si tiene que tener al menos una.
   const [catalogoEtiquetas, setCatalogoEtiquetas] = useState<EtiquetaAdmin[]>([]);
   const [etiquetas, setEtiquetas] = useState<number[]>([]);
   const [requiereEtiqueta, setRequiereEtiqueta] = useState(true);
@@ -99,7 +94,6 @@ export default function FormularioLugar({ lugarId, activarAlGuardar = false, onC
       .then(([cats, camps, etiqs, lugar]) => {
         if (!activo) return;
         setCategorias(cats);
-        // HU39: /categorias solo trae las activas; el lugar puede seguir usando una desactivada.
         setCategoriaDesactivada(lugar && !cats.some((c) => c.id === lugar.categoriaId)
           ? { id: lugar.categoriaId, nombre: lugar.categoriaNombre ?? "Desactivada" }
           : null);
@@ -122,7 +116,6 @@ export default function FormularioLugar({ lugarId, activarAlGuardar = false, onC
             minAPie: lugar.minAPieDesdeBloqueA === null ? "" : String(lugar.minAPieDesdeBloqueA),
           });
         } else {
-          // Un lugar nuevo arranca en el centro del campus: el admin solo ajusta las coordenadas.
           const centro = camps[0];
           setCampos({ ...VACIO, latitud: centro ? String(centro.latitud) : "", longitud: centro ? String(centro.longitud) : "" });
         }
@@ -133,7 +126,6 @@ export default function FormularioLugar({ lugarId, activarAlGuardar = false, onC
     };
   }, [editando, lugarId, activarAlGuardar]);
 
-  // Escape cierra (si no se está guardando).
   useEffect(() => {
     const alTeclear = (e: KeyboardEvent) => e.key === "Escape" && !guardando && onCerrar();
     window.addEventListener("keydown", alTeclear);
@@ -153,7 +145,6 @@ export default function FormularioLugar({ lugarId, activarAlGuardar = false, onC
     const faltaEtiqueta = errorEtiquetas(etiquetas, requiereEtiqueta);
     if (faltaEtiqueta) {
       setErrorEtiqueta(faltaEtiqueta);
-      // El error se ve donde se corrige: el modal puede estar desplazado hasta abajo.
       refEtiquetas.current?.scrollIntoView({ behavior: reducir ? "auto" : "smooth", block: "center" });
       refEtiquetas.current?.querySelector("button")?.focus({ preventScroll: true });
       return;
@@ -185,7 +176,6 @@ export default function FormularioLugar({ lugarId, activarAlGuardar = false, onC
           : `${lugar.nombre}: cambios guardados.`
         : `${lugar.nombre} ya está en el catálogo.`;
 
-      // La foto va después: al crear, recién ahora existe el id. Si falla, el lugar ya quedó guardado y se avisa.
       try {
         if (id !== null && cambioFoto.tipo === "nueva") await subirFotoLugarAdmin(id, cambioFoto.foto);
         if (id !== null && cambioFoto.tipo === "quitar") await quitarFotoLugarAdmin(id);

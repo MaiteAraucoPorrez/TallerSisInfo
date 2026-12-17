@@ -7,25 +7,23 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Tests;
 
-/// <summary>HU36: las reglas del horario de atención, solas.</summary>
 public class ReglasHorarioAtencionTests
 {
     private static TimeOnly H(string hora) => TimeOnly.Parse(hora);
 
     private static ReglasHorarioAtencion.Horario? Horario(string abre, string cierra) => ReglasHorarioAtencion.Leer(H(abre), H(cierra));
 
-    // Puente de 10:00 a 12:00, lugar a 10 min de ida y vuelta y actividad de 30 min.
     [Theory]
-    [InlineData("08:00", "20:00", true)]   // abierto todo el puente
-    [InlineData("07:00", "09:00", false)]  // cerró antes de que empiece
-    [InlineData("13:00", "20:00", false)]  // abre después de que termine
-    [InlineData("07:00", "10:00", false)]  // cierra justo cuando empieza
-    [InlineData("12:00", "20:00", false)]  // abre justo cuando termina
-    [InlineData("08:00", "10:35", true)]   // llega 10:05 y alcanza exacto
-    [InlineData("08:00", "10:34", false)]  // falta un minuto
-    [InlineData("11:25", "20:00", true)]   // abre 11:25, se va 11:55: exacto
+    [InlineData("08:00", "20:00", true)]
+    [InlineData("07:00", "09:00", false)]
+    [InlineData("13:00", "20:00", false)]
+    [InlineData("07:00", "10:00", false)]
+    [InlineData("12:00", "20:00", false)]
+    [InlineData("08:00", "10:35", true)]
+    [InlineData("08:00", "10:34", false)]
+    [InlineData("11:25", "20:00", true)]
     [InlineData("11:26", "20:00", false)]
-    [InlineData("10:30", "11:00", true)]   // abre y cierra dentro del puente
+    [InlineData("10:30", "11:00", true)]
     public void Solo_alcanza_si_esta_abierto_lo_que_dura_la_actividad(string abre, string cierra, bool esperado)
         => Assert.Equal(esperado, ReglasHorarioAtencion.AlcanzaAIr(Horario(abre, cierra), H("10:00"), H("12:00"), 10, 30));
 
@@ -48,7 +46,7 @@ public class ReglasHorarioAtencionTests
 
     [Theory]
     [InlineData("11:30", "11:30")]
-    [InlineData("12:00", null)]   // cierra justo al terminar el puente: no hace falta avisar
+    [InlineData("12:00", null)]
     [InlineData("20:00", null)]
     public void Avisa_el_cierre_solo_si_es_antes_de_que_termine_el_puente(string cierra, string? esperado)
         => Assert.Equal(esperado, ReglasHorarioAtencion.CierraDurante(Horario("08:00", cierra), H("12:00"))?.ToString("HH:mm"));
@@ -61,7 +59,6 @@ public class ReglasHorarioAtencionTests
         => Assert.Equal(esperado, ReglasHorarioAtencion.AbreDurante(Horario(abre, "20:00"), H("10:00"))?.ToString("HH:mm"));
 }
 
-/// <summary>HU36: el filtro va antes de la IA y las dos respuestas (recomendaciones y lugares viables) traen el horario.</summary>
 public class HorarioEnRecomendacionesTests
 {
     private const int Abierto = 1, CierraAntes = 2, Cerrado = 3, SinHorario = 4, AbreDespues = 5;
@@ -110,7 +107,6 @@ public class HorarioEnRecomendacionesTests
             => Task.FromResult(new Dictionary<int, string>());
     }
 
-    /// <summary>Un puente de 13:00 a 15:00, hora de Bolivia (en UTC serían las 17:00 a 19:00).</summary>
     private sealed class Puentes : IPuenteRepository
     {
         public Task<List<Puente>> ListarPorUsuarioAsync(int usuarioId, CancellationToken ct = default)
@@ -119,7 +115,6 @@ public class HorarioEnRecomendacionesTests
         public Task ReemplazarAsync(int usuarioId, IReadOnlyList<Puente> nuevos, CancellationToken ct = default) => Task.CompletedTask;
     }
 
-    /// <summary>Un asistente falso que recomienda lo que se le diga, aunque no esté entre los candidatos.</summary>
     private sealed class Asistente(params int[] ids) : IAsistenteIa
     {
         public PromptRag? Prompt { get; private set; }
@@ -163,7 +158,6 @@ public class HorarioEnRecomendacionesTests
         Assert.DoesNotContain("Cairo Restaurante", ia.Prompt!.Usuario);
         Assert.Contains("911 Fast Food", ia.Prompt.Usuario);
         Assert.DoesNotContain(guardadas.Log!.LugaresRecuperados, l => l.LugarId == Cerrado);
-        // Aunque la IA lo mencione igual, se descarta.
         Assert.Equal([Abierto], r.Recomendaciones.Select(x => x.LugarId));
     }
 
@@ -214,13 +208,11 @@ public class HorarioEnRecomendacionesTests
     [Fact]
     public async Task Con_una_parte_del_puente_se_mira_el_horario_de_ese_rato()
     {
-        // El puente es de 13:00 a 15:00, pero el rato en común empieza a las 14:00: 911 ya cerró.
         var tarde = await Busqueda().BuscarParaPuenteAsync(1, 1, (new(14, 0), new(15, 0)));
         Assert.DoesNotContain(tarde.Lugares, l => l.LugarId == CierraAntes);
         Assert.Contains(tarde.Lugares, l => l.LugarId == AbreDespues && l.Horario!.AbreALas is null);
         Assert.Equal(60, tarde.MinutosDisponibles);
 
-        // Y al revés: si el rato termina justo cuando cierra, sale sin aviso.
         var temprano = await Busqueda().BuscarParaPuenteAsync(1, 1, (new(12, 0), new(14, 0)));
         Assert.Null(temprano.Lugares.Single(l => l.LugarId == CierraAntes).Horario!.CierraALas);
         Assert.DoesNotContain(temprano.Lugares, l => l.LugarId == Cerrado);

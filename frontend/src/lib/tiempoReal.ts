@@ -5,15 +5,6 @@ import { useEffect, useRef } from "react";
 import { API_URL } from "./config";
 import { obtenerToken } from "@/services/authService";
 
-/**
- * HU18: una sola conexión de tiempo real para toda la app (campanita, Descubrir, «Quiénes van»).
- * - Se abre cuando algo la usa y se cierra cuando ya nadie la usa (por ejemplo, al cerrar sesión).
- * - Reintenta sin rendirse: rápido al principio y después cada 15 s (antes se rendía a los ~40 s y la página
- *   dejaba de actualizarse sin avisar).
- * - Al reconectar, vuelve a seguir lo que seguía y avisa a la página para que pida todo de nuevo (lo que pasó
- *   mientras estuvo desconectada).
- */
-
 type Oyente = (...args: never[]) => void;
 
 const ESPERAS_MS = [0, 2_000, 5_000, 10_000];
@@ -52,7 +43,6 @@ function sincronizar() {
   }
 }
 
-// Se agrupan los cambios: si una lista cambia, no se desuscribe y vuelve a suscribir las que siguen igual.
 function programarSincronizacion() {
   if (sincronizacion === null) sincronizacion = setTimeout(sincronizar, 0);
 }
@@ -84,7 +74,6 @@ function crear(): HubConnection {
     .configureLogging(LogLevel.None)
     .build();
   c.onreconnected(alConectar);
-  // Si se cerró del todo (no por nosotros), se vuelve a intentar.
   c.onclose(() => {
     if (conexion === c && usos > 0 && reintento === null) reintento = setTimeout(iniciar, ESPERA_LARGA_MS);
   });
@@ -111,7 +100,6 @@ function usar(): () => void {
   };
 }
 
-/** Escucha un evento del servidor. Devuelve la función para dejar de escucharlo. */
 export function escuchar(evento: string, oyente: Oyente): () => void {
   const soltar = usar();
   const c = conexion!;
@@ -122,7 +110,6 @@ export function escuchar(evento: string, oyente: Oyente): () => void {
   };
 }
 
-/** Recibe `comunidadActualizada` de esta comunidad. */
 export function seguirComunidad(id: number): () => void {
   const soltar = usar();
   seguidas.set(id, (seguidas.get(id) ?? 0) + 1);
@@ -136,7 +123,6 @@ export function seguirComunidad(id: number): () => void {
   };
 }
 
-/** Recibe `comunidadesCambiaron` cuando alguien de tu sede crea una comunidad. */
 export function seguirDescubrir(): () => void {
   const soltar = usar();
   siguiendoDescubrir++;
@@ -147,15 +133,11 @@ export function seguirDescubrir(): () => void {
   };
 }
 
-/** Después de cambiar algo que define qué sede ves (aceptar el matching), el servidor lo vuelve a calcular. */
 export function volverASeguirDescubrir() {
   descubrirEnServidor = false;
   programarSincronizacion();
 }
 
-// ---------- hooks
-
-/** Llama a `oyente` cada vez que llega el evento (no hace falta memorizarlo). */
 export function useEventoEnVivo<T extends unknown[]>(evento: string, oyente: (...args: T) => void) {
   const actual = useRef(oyente);
   useEffect(() => {
@@ -164,7 +146,6 @@ export function useEventoEnVivo<T extends unknown[]>(evento: string, oyente: (..
   useEffect(() => escuchar(evento, ((...args: T) => actual.current(...args)) as unknown as Oyente), [evento]);
 }
 
-/** Llama a `alVolver` cada vez que la conexión se (re)establece: es el momento de pedir todo de nuevo. */
 export function useAlReconectar(alVolver: () => void) {
   const actual = useRef(alVolver);
   useEffect(() => {

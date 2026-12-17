@@ -29,8 +29,6 @@ public class NotificacionService
 
         var hora = TimeOnly.FromDateTime(ahoraLocal);
 
-        // Todos los puentes de hoy que ya empezaron y siguen en curso, sin aviso todavía. Así el aviso llega aunque ningún
-        // servidor estuviera prendido justo al empezar, y le llega a cada estudiante esté o no usando la app.
         var puentes = await _repo.ListarPuentesPorAvisarAsync(dia, fecha, hora, ct);
 
         var avisados = new List<int>();
@@ -58,7 +56,6 @@ public class NotificacionService
             if (await _repo.AgregarAsync(aviso, ct)) avisados.Add(p.UsuarioId);
         }
 
-        // HU18: el aviso aparece en la campanita al momento, no en la próxima consulta.
         await _tiempoReal.AvisosCambiaronAsync(avisados, ct);
         return avisados.Count;
     }

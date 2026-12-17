@@ -5,11 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Breaku.Infrastructure.Persistence;
 
-/// <summary>
-/// HU28/HU29: cada paso de la purga como SQL explícito. Ninguna clave foránea de estas tablas lleva ON DELETE CASCADE
-/// (salvo <c>evento_imagen</c>), así que cada método borra primero lo que apunta a lo que va a borrar.
-/// El orden entre métodos lo fija <see cref="ReglasPurga.Pasos"/> y lo ejecuta <see cref="PurgaUsuarioService"/>.
-/// </summary>
 public sealed class PurgaRepository : IPurgaRepository
 {
     private readonly AppDbContext _db;
@@ -32,7 +27,6 @@ public sealed class PurgaRepository : IPurgaRepository
     }
 
     public Task CambiarCreadorAsync(int comunidadId, int nuevoCreadorId, DateTime ahoraUtc, CancellationToken ct = default)
-        // log_id en NULL antes de borrar los logs; texto_original es NOT NULL sin CHECK: se guarda vacío.
         => _db.Database.ExecuteSqlAsync($"""
                 UPDATE comunidad_efimera
                 SET creador_id = {nuevoCreadorId}, log_id = NULL, texto_original = '', updated_at = {ahoraUtc}
@@ -65,14 +59,12 @@ public sealed class PurgaRepository : IPurgaRepository
         return resultado;
     }
 
-    // HU32: también las alertas de los admins SOBRE este usuario (fk_notif_usuario_objetivo no lleva ON DELETE).
     public Task EliminarNotificacionesAsync(int usuarioId, CancellationToken ct = default)
         => _db.Database.ExecuteSqlAsync(
             $"DELETE FROM notificacion WHERE usuario_id = {usuarioId} OR usuario_objetivo_id = {usuarioId}", ct);
 
     public async Task EliminarConexionesAsync(int usuarioId, CancellationToken ct = default)
     {
-        // fk_notif_conexion no lleva ON DELETE: primero los avisos de OTROS usuarios que apuntan a sus conexiones.
         await _db.Database.ExecuteSqlAsync($"""
                 DELETE FROM notificacion WHERE conexion_id IN (
                   SELECT id FROM conexion WHERE solicitante_id = {usuarioId} OR destinatario_id = {usuarioId})
@@ -84,7 +76,6 @@ public sealed class PurgaRepository : IPurgaRepository
 
     public async Task EliminarEventosAsync(int usuarioId, CancellationToken ct = default)
     {
-        // fk_notif_evento y fk_rep_evento no llevan ON DELETE: primero lo de OTROS usuarios que apunta a estos eventos.
         await _db.Database.ExecuteSqlAsync($"""
                 DELETE FROM notificacion WHERE reporte_id IN (
                   SELECT r.id FROM reporte r JOIN evento e ON e.id = r.evento_id WHERE e.creador_id = {usuarioId})
@@ -95,7 +86,6 @@ public sealed class PurgaRepository : IPurgaRepository
             $"DELETE FROM reporte WHERE evento_id IN (SELECT id FROM evento WHERE creador_id = {usuarioId})", ct);
         await _db.Database.ExecuteSqlAsync(
             $"DELETE FROM historial_cambio WHERE entidad = 'EVENTO' AND entidad_id IN (SELECT id FROM evento WHERE creador_id = {usuarioId})", ct);
-        // evento_imagen se borra por cascada con el evento.
         await _db.Database.ExecuteSqlAsync($"DELETE FROM evento WHERE creador_id = {usuarioId}", ct);
     }
 
@@ -103,7 +93,6 @@ public sealed class PurgaRepository : IPurgaRepository
     {
         await _db.Database.ExecuteSqlAsync(
             $"DELETE FROM notificacion WHERE reporte_id IN (SELECT id FROM reporte WHERE usuario_id = {usuarioId})", ct);
-        // sancion.reporte_id es ON DELETE SET NULL: la sanción conserva su motivo.
         await _db.Database.ExecuteSqlAsync($"DELETE FROM reporte WHERE usuario_id = {usuarioId}", ct);
     }
 
@@ -141,9 +130,6 @@ public sealed class PurgaRepository : IPurgaRepository
     {
         await _db.Database.ExecuteSqlAsync($"UPDATE usuario SET updated_by = NULL WHERE updated_by = {usuarioId}", ct);
 
-        // Las demás son NOT NULL o las exige un CHECK (un reporte revisado tiene revisor; una sanción levantada, quién la
-        // levantó). Solo existen si la cuenta fue administradora: pasan al administrador activo más antiguo. Si no hubiera
-        // otro, no se tocan y el DELETE falla, así que la transacción no borra nada.
         var otroAdmin = await _db.Usuarios.AsNoTracking()
             .Where(u => u.Rol == "ADMIN" && u.Activo && u.Id != usuarioId)
             .OrderBy(u => u.Id).Select(u => (int?)u.Id).FirstOrDefaultAsync(ct);
@@ -162,8 +148,6 @@ public sealed class PurgaRepository : IPurgaRepository
     }
 
     public Task AnonimizarUsuarioAsync(int usuarioId, string hashInutilizable, DateTime ahoraUtc, CancellationToken ct = default)
-        // Se conservan correo, google_sub, rol y created_at. ck_usuario_credencial exige password_hash o google_sub:
-        // el hash inutilizable cubre las cuentas que solo entraban con contraseña.
         => _db.Database.ExecuteSqlAsync($"""
                 UPDATE usuario
                 SET nombre = {ReglasSancion.NombreCuentaDeBaja}, carrera = NULL, semestre = NULL,

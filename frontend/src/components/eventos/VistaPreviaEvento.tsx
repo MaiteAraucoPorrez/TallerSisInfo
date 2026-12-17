@@ -11,9 +11,7 @@ type Props = {
   descripcion: string;
   inicio: string;
   fin: string;
-  /** Nombre del lugar elegido del catálogo o el escrito a mano. */
   lugar: string;
-  /** Por qué pasaría por revisión (`motivosDeRevision`); vacío = se publica al instante. */
   revision: string[];
   asistencia: "FIJA" | "LIBRE" | "";
   visitaMin: string;
@@ -22,7 +20,6 @@ type Props = {
   fotoActual: string | null;
 };
 
-/** Cómo verá la comunidad el evento mientras se llena el formulario (a la derecha en pantallas anchas). */
 export default function VistaPreviaEvento(p: Props) {
   const hoy = ahoraBoliviaParaFormulario().slice(0, 10);
   const cuando = rangoLegible(p.inicio, p.fin, hoy);

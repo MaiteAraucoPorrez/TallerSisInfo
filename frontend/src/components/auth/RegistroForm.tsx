@@ -17,10 +17,8 @@ import styles from "./LoginForm.module.css";
 
 const VACIO: DatosRegistro = { nombre: "", correo: "", contrasena: "", confirmacion: "" };
 
-/** A dónde llegó el registro: el correo salió, o la cuenta quedó creada pero el correo no se pudo enviar. */
 type Enviado = { correo: string; fallo?: string };
 
-/** HU31: «Crear cuenta» con correo institucional y, al terminar, «Revisa tu correo». */
 export default function RegistroForm({ google }: { google: React.ReactNode }) {
   const [datos, setDatos] = useState(VACIO);
   const [errores, setErrores] = useState<ErroresRegistro>({});

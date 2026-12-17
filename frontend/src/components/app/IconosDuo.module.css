@@ -62,7 +62,6 @@
   stroke-linecap: round;
 }
 
-/* Mecido lento con pausa larga: Inicio se ve muchas veces al día, así que casi no se nota. */
 @media (prefers-reduced-motion: no-preference) {
   .vivo .acento {
     animation: mecer 6s var(--curva-movimiento) infinite;
@@ -83,7 +82,6 @@
   }
 }
 
-/* Un brinco corto del acento al pasar el mouse por la tarjeta: una vez, no en bucle. */
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   :global(.icono-duo-anfitrion):hover .acento {
     animation: brinco 520ms var(--curva-salida);

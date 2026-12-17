@@ -57,7 +57,6 @@ export default function Recomendaciones({ estadoInicial, minutosLibres, puenteIn
   const [error, setError] = useState("");
   const [intento, setIntento] = useState(0);
   const pedido = useRef<string | null>(null);
-  // Eventos y grupos de hoy en el puente elegido (sin IA). Se guarda con su puente para no mostrar los de otro.
   const [enTuPuente, setEnTuPuente] = useState<{ puenteId: number; datos: EnTuPuente | null } | null>(null);
 
   useEffect(() => {
@@ -80,7 +79,6 @@ export default function Recomendaciones({ estadoInicial, minutosLibres, puenteIn
     let activo = true;
     pedirEnTuPuente(puenteActual)
       .then((datos) => activo && setEnTuPuente({ puenteId: puenteActual, datos }))
-      // Es un complemento: si falla, «Para ti» sigue con los lugares de siempre.
       .catch(() => activo && setEnTuPuente({ puenteId: puenteActual, datos: null }));
     return () => {
       activo = false;
@@ -252,7 +250,6 @@ export default function Recomendaciones({ estadoInicial, minutosLibres, puenteIn
         </p>
       )}
 
-      {/* Sin sede no hay desde dónde medir: en vez de «no hay opciones», se le pide elegir su campus. */}
       {respuesta?.estado === "SIN_ZONA" && (
         <motion.div className={estilos.sinResultados} initial={reducir ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
           <span className={estilos.sinResultadosIcono} aria-hidden="true">

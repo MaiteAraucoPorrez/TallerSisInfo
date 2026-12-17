@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Breaku.Infrastructure.Persistence;
 
-/// <summary>HU40: enlaces para restablecer la contraseña. Las reglas viven en Domain.</summary>
 public sealed class RestablecimientoRepository : IRestablecimientoRepository
 {
     private readonly AppDbContext _db;
@@ -36,7 +35,6 @@ public sealed class RestablecimientoRepository : IRestablecimientoRepository
     public async Task<bool> RestablecerAsync(long tokenId, int usuarioId, string hashContrasena, DateTime ahoraUtc, CancellationToken ct = default)
     {
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
-        // El UPDATE condicional es lo que garantiza el uso único aunque lleguen dos pedidos a la vez.
         var usados = await _db.RestablecimientosContrasena
             .Where(r => r.Id == tokenId && r.UsuarioId == usuarioId && r.UsadoEn == null && r.ExpiraEn > ahoraUtc)
             .ExecuteUpdateAsync(s => s.SetProperty(r => r.UsadoEn, ahoraUtc), ct);
@@ -50,7 +48,6 @@ public sealed class RestablecimientoRepository : IRestablecimientoRepository
             .SetProperty(u => u.UpdatedBy, usuarioId), ct);
         await VencerPendientesAsync(usuarioId, ahoraUtc, ct);
 
-        // Igual que el cambio desde Perfil: sin la contraseña. Además quita la marca de «temporal» de un admin.
         var antes = JsonSerializer.Serialize(new { contrasena = tenia ? "(oculta)" : null });
         var despues = JsonSerializer.Serialize(new { contrasena = tenia ? "cambiada" : "creada" });
         await _db.Database.ExecuteSqlAsync($"""

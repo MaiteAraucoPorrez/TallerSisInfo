@@ -6,7 +6,6 @@ using MySqlConnector;
 
 namespace Breaku.Infrastructure.Persistence;
 
-/// <summary>HU39: zonas y categorías del catálogo (sus tablas están mapeadas en EF, pero se consultan con SQL).</summary>
 public class AdminCatalogoRepository : IAdminCatalogoRepository
 {
     private readonly AppDbContext _db;
@@ -108,8 +107,6 @@ public class AdminCatalogoRepository : IAdminCatalogoRepository
     public async Task<bool?> CambiarActivaZonaAsync(int zonaId, bool activa, int adminId, CancellationToken ct = default)
     {
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
-        // Primero se bloquean todas las activas, siempre en el mismo orden: si dos admins desactivan zonas distintas a la vez,
-        // el segundo espera y ve lo que hizo el primero, sin quedarse ninguna activa ni bloquearse entre ellos.
         var activas = await _db.Database.SqlQueryRaw<int>("SELECT id AS Value FROM zona WHERE activa = TRUE ORDER BY id FOR UPDATE").ToListAsync(ct);
         var filas = await _db.Database.SqlQuery<long>(
             $"SELECT CAST(activa AS SIGNED) AS Value FROM zona WHERE id = {zonaId} FOR UPDATE").ToListAsync(ct);

@@ -81,7 +81,6 @@ export const obtenerToken = (): string | null => obtenerSesion()?.token ?? null;
 
 export const esAdmin = (s: Sesion | null): boolean => s?.usuario.rol === "ADMIN";
 
-// Si al entrar con Google se descartó la contraseña no verificada, se entra directo a Seguridad para crear otra.
 export const rutaDeEntrada = (s: Sesion | null): string =>
   esAdmin(s) ? "/admin/inicio" : hayAvisoCuenta() ? RUTA_AVISO_CUENTA : "/inicio";
 
@@ -96,10 +95,8 @@ export function cerrarSesion() {
 
 export class ErrorAuth extends Error {}
 
-/** HU31: la contraseña es correcta pero el correo no está verificado (403 CORREO_SIN_VERIFICAR). */
 export class ErrorCorreoSinVerificar extends ErrorAuth {}
 
-// HU28: si el servidor corta la sesión por una sanción, el motivo se guarda aquí para mostrarlo una sola vez en el login.
 const CLAVE_AVISO_LOGIN = "breaku.aviso_login";
 
 export function guardarAvisoLogin(mensaje: string) {
@@ -120,7 +117,6 @@ export function suscribirAvisoLogin(oyente: () => void): () => void {
   };
 }
 
-/** El aviso ya se vio (o la persona pasó a otra cosa): se borra y no vuelve a salir. */
 export function descartarAvisoLogin() {
   avisoLeido = "";
   try {
@@ -130,7 +126,6 @@ export function descartarAvisoLogin() {
   oyentesAviso.forEach((oyente) => oyente());
 }
 
-/** Lee (y borra del almacén) el aviso pendiente; devuelve el mismo texto hasta que se descarta. */
 export function tomarAvisoLogin(): string {
   if (avisoLeido !== null) return avisoLeido;
   try {
@@ -142,8 +137,6 @@ export function tomarAvisoLogin(): string {
   return avisoLeido;
 }
 
-// Aviso que trae la respuesta de Google (hoy: se descartó la contraseña con la que alguien registró este correo sin
-// verificarlo). Se muestra una vez en Perfil → Seguridad, que es donde se crea la contraseña nueva.
 const CLAVE_AVISO_CUENTA = "breaku.aviso_cuenta";
 export const RUTA_AVISO_CUENTA = "/perfil?pestana=seguridad";
 
@@ -165,7 +158,6 @@ function hayAvisoCuenta(): boolean {
 
 let avisoCuentaLeido: string | null = null;
 
-/** Lee (y borra del almacén) el aviso de la cuenta; mientras la página siga abierta devuelve el mismo texto. */
 export function tomarAvisoCuenta(): string {
   if (avisoCuentaLeido !== null) return avisoCuentaLeido;
   try {
@@ -177,7 +169,6 @@ export function tomarAvisoCuenta(): string {
   return avisoCuentaLeido;
 }
 
-/** Ya se leyó: no se vuelve a mostrar al volver a Perfil. */
 export function descartarAvisoCuenta() {
   avisoCuentaLeido = "";
 }
@@ -203,7 +194,6 @@ async function autenticar(ruta: "login" | "google", cuerpo: object, rolRequerido
   if (res.status === 403 && datos?.codigo === "CORREO_SIN_VERIFICAR") {
     throw new ErrorCorreoSinVerificar(MENSAJE_VERIFICA_TU_CORREO);
   }
-  // HU28: cuenta suspendida o dada de baja (403): el backend manda el motivo y la fecha de fin ya redactados.
   const bloqueada = mensajeDeLoginBloqueado(res.status, datos);
   if (bloqueada) throw new ErrorAuth(bloqueada);
   if (!res.ok) {
@@ -215,7 +205,6 @@ async function autenticar(ruta: "login" | "google", cuerpo: object, rolRequerido
   const r = datos as RespuestaAuth;
   if (rolRequerido && r.rol !== rolRequerido) throw new ErrorAuth("Esta cuenta no tiene permisos de administración.");
   const nueva: Sesion = { token: r.token, usuario: { id: r.userId, nombre: r.nombre, correo: r.email, rol: r.rol ?? "ESTUDIANTE" } };
-  // Antes de establecer la sesión: el login redirige apenas la ve, y la ruta depende de este aviso.
   if (r.aviso) guardarAvisoCuenta(r.aviso);
   establecerSesion(nueva);
   return nueva;
@@ -227,5 +216,4 @@ export const iniciarSesion = (correo: string, password: string) =>
 export const iniciarSesionAdmin = (correo: string, password: string) =>
   autenticar("login", { email: correo, password }, "ADMIN");
 
-/** Entra (o se registra) con el ID token que dio Google. El backend lo verifica y solo acepta cuentas @ucb.edu.bo. */
 export const iniciarSesionConGoogle = (credencial: string) => autenticar("google", { credencial });

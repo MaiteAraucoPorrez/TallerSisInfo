@@ -59,7 +59,6 @@ public class ComunidadesController : ControllerBase
         try
         {
             var invitacion = await _service.InvitarDeNuevoAsync(UsuarioId, id, ct);
-            // HU18: a los nuevos invitados les llega la invitación al momento.
             await _tiempoReal.AvisosDeComunidadAsync(id, ct);
             return Ok(invitacion);
         }
@@ -83,7 +82,6 @@ public class ComunidadesController : ControllerBase
         {
             var respuesta = await _asistencia.ResponderAsync(UsuarioId, id, body.Asisto, ct);
             await _tiempoReal.ComunidadActualizadaAsync(respuesta.ComunidadId, ComunidadEfimera.EstadoActiva, respuesta.Confirmados, ct);
-            // HU18: si se llenó (o se reabrió), los pendientes ven «El grupo se llenó» al momento.
             await _tiempoReal.AvisosDeComunidadAsync(id, ct);
             return Ok(respuesta);
         }

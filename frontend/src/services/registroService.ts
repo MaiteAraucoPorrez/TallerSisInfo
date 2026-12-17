@@ -1,7 +1,6 @@
 import { API_URL } from "@/lib/config";
 import { MENSAJE_ENLACE_INVALIDO } from "@/lib/reglasRegistro";
 
-/** HU31 y HU40: error de registro, verificación, reenvío o restablecimiento. `codigo` es el del backend; `esperaSegundos` viene con el límite de envíos. */
 export class ErrorRegistro extends Error {
   constructor(
     mensaje: string,
@@ -27,7 +26,6 @@ async function enviar(ruta: Ruta, cuerpo: object): Promise<void> {
   }
   if (res.ok) return;
 
-  // Los errores de estos endpoints son ProblemDetails (detail); el límite por IP responde { codigo, mensaje }.
   const datos = await res.json().catch(() => null);
   throw new ErrorRegistro(
     datos?.detail ?? datos?.mensaje ?? "No pudimos completar la solicitud. Inténtalo de nuevo en unos minutos.",
@@ -41,17 +39,12 @@ export const registrar = (datos: { nombre: string; correo: string; contrasena: s
 
 export const reenviarVerificacion = (correo: string) => enviar("reenviar-verificacion", { correo });
 
-/** HU40: responde igual exista o no la cuenta. */
 export const pedirRestablecimiento = (correo: string) => enviar("olvide-contrasena", { correo });
 
 export const restablecerContrasena = (token: string, nueva: string) => enviar("restablecer-contrasena", { token, nueva });
 
 const verificaciones = new Map<string, Promise<void>>();
 
-/**
- * El enlace sirve una sola vez: la misma página no puede llamar dos veces (en desarrollo React monta los efectos dos veces
- * y la segunda llamada respondería «ya usado»). Si el enlace no quedó descartado, se olvida para poder reintentar.
- */
 export function verificarCorreo(token: string): Promise<void> {
   if (!token) return Promise.reject(new ErrorRegistro(MENSAJE_ENLACE_INVALIDO, "ENLACE_INVALIDO"));
   let pendiente = verificaciones.get(token);

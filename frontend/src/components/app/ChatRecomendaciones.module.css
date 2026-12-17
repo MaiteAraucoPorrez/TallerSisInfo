@@ -47,7 +47,6 @@
   background: var(--ucb-amarillo-suave);
 }
 
-/* Chat vacío: Breaki se presenta arriba, con un halo amarillo detrás. */
 .presentacion {
   display: flex;
   align-items: center;
@@ -289,7 +288,6 @@
   }
 }
 
-/* Sin sede: el asistente pide elegir el campus y deja el atajo a Ubicación. */
 .elegirCampus {
   justify-self: start;
   margin-top: 8px;

@@ -1,10 +1,8 @@
-/* Sin tope propio: ocupa el ancho de la página, como Campus (las tarjetas ya se reparten en columnas). */
 .seccion {
   display: grid;
   gap: 10px;
 }
 
-/* Título a la izquierda y, en pantallas anchas, la escena de cómo se coincide a la derecha. */
 .cabecera {
   display: grid;
   gap: 18px;
@@ -251,7 +249,6 @@
   color: #ffffff;
 }
 
-/* Después de clases: se puede elegir, pero se ve en segundo plano frente a los puentes. */
 .puente.tras {
   border-style: dashed;
   background: transparent;
@@ -537,8 +534,6 @@
   }
 }
 
-/* ---------- HU12: invitación al test ---------- */
-
 .invitacion {
   position: relative;
   isolation: isolate;
@@ -636,7 +631,6 @@
   box-shadow: 0 14px 28px -14px rgba(0, 0, 0, 0.6);
 }
 
-/* Una tarjeta de ejemplo: muestra qué vas a ver cuando termines. */
 .invitacionVista {
   display: grid;
   gap: 10px;
@@ -703,8 +697,6 @@
   font-size: 0.8rem;
   font-weight: 800;
 }
-
-/* ---------- HU12: test hecho, lo que los conecta y saludos ---------- */
 
 .barraTest {
   display: flex;
@@ -830,7 +822,6 @@
   font-weight: 800;
 }
 
-/* Dentro de la tarjeta: «Te saludó» arriba y los dos botones a lo ancho, en partes iguales. */
 .accion .respuestas {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -860,8 +851,6 @@
   margin-top: 2px;
   color: var(--exito);
 }
-
-/* ---------- HU12: te quieren conocer y tus conexiones ---------- */
 
 .conexiones {
   display: grid;
@@ -1045,7 +1034,6 @@
   }
 }
 
-/* Los íconos de los estados vacíos flotan suave: la pantalla no queda muerta mientras no hay nada. */
 @media (prefers-reduced-motion: no-preference) {
   .estadoIcono {
     animation: flotarIcono 4s ease-in-out infinite;

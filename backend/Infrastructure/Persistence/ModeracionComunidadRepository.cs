@@ -5,10 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Breaku.Infrastructure.Persistence;
 
-/// <summary>
-/// HU35: quitar y restaurar comunidades. motivo_baja y fecha_baja (migración 034) solo se leen y escriben aquí, con SQL: la
-/// entidad ComunidadEfimera no las mapea, así el resto de la app no depende de esas columnas.
-/// </summary>
 public sealed class ModeracionComunidadRepository : IModeracionComunidadRepository
 {
     private readonly AppDbContext _db;
@@ -63,7 +59,6 @@ public sealed class ModeracionComunidadRepository : IModeracionComunidadReposito
 
         var avisados = await AvisarAsync(comunidadId, comunidad, Notificacion.TipoComunidadBajada, aviso(comunidad.Actividad), ahoraUtc, ct);
 
-        // Lo que ya no sirve: el aviso de restaurada de una vez anterior y las invitaciones o avisos de cupo pendientes.
         await _db.Database.ExecuteSqlAsync($"""
                 UPDATE notificacion SET activa = FALSE
                 WHERE comunidad_id = {comunidadId}
@@ -114,10 +109,6 @@ public sealed class ModeracionComunidadRepository : IModeracionComunidadReposito
             ReglasDescubrir.Confirmados(confirmados, creadorEnTabla), null);
     }
 
-    /// <summary>
-    /// El aviso a quien la creó y a quienes iban (CONFIRMADO). uq_notif_comunidad (usuario, comunidad, tipo): si ya lo tenían
-    /// de una vez anterior, se actualiza y vuelve a quedar sin leer.
-    /// </summary>
     private async Task<List<int>> AvisarAsync(int comunidadId, FilaComunidad comunidad, string tipo, string mensaje, DateTime ahoraUtc,
         CancellationToken ct)
     {

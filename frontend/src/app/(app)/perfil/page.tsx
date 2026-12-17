@@ -59,14 +59,12 @@ const PESTANAS: { id: Pestana; nombre: string; corto: string; Icono: typeof Icon
   { id: "ajustes", nombre: "Ajustes", corto: "Ajustes", Icono: IconoAjustes },
   { id: "seguridad", nombre: "Seguridad", corto: "Seguridad", Icono: IconoCandado },
   { id: "reportar", nombre: "Reportar", corto: "Reportar", Icono: IconoBandera },
-  // HU27: el seguimiento de lo que reportó, con la respuesta del admin. La campanita lleva aquí (?pestana=mis-reportes).
   { id: "mis-reportes", nombre: "Mis reportes", corto: "Mis reportes", Icono: IconoReloj },
 ];
 
 const esPestana = (valor: string | null): valor is Pestana => PESTANAS.some((p) => p.id === valor);
 const sinSuscripcion = () => () => {};
 
-/** useSearchParams necesita un Suspense alrededor para que la página se pueda prerenderizar. */
 export default function PaginaPerfil() {
   return (
     <Suspense fallback={null}>
@@ -85,7 +83,6 @@ function Perfil() {
   const reducir = useReducedMotion();
   const [pestana, setPestana] = useState<Pestana>(esPestana(pestanaPedida) ? pestanaPedida : "informacion");
   const [pestanaDeUrl, setPestanaDeUrl] = useState(pestanaPedida);
-  // Si la campanita abre «Mis reportes» con el perfil ya abierto, cambia de pestaña igual.
   if (pestanaPedida !== pestanaDeUrl) {
     setPestanaDeUrl(pestanaPedida);
     if (esPestana(pestanaPedida)) setPestana(pestanaPedida);
@@ -97,7 +94,6 @@ function Perfil() {
   const [contrasenaConfirmacion, setContrasenaConfirmacion] = useState("");
   const [errorContrasena, setErrorContrasena] = useState("");
   const [guardandoContrasena, setGuardandoContrasena] = useState(false);
-  // Al entrar con Google se descartó la contraseña no verificada: se explica una vez, arriba de Seguridad.
   const avisoCuenta = useSyncExternalStore(sinSuscripcion, tomarAvisoCuenta, () => "");
   const [avisoCuentaVisto, setAvisoCuentaVisto] = useState(false);
   const cerrarAvisoCuenta = () => {
@@ -124,7 +120,6 @@ function Perfil() {
   const [tipoReporte, setTipoReporte] = useState<MotivoReporte>("ERROR_APP");
   const [textoReporte, setTextoReporte] = useState("");
   const [errorReporte, setErrorReporte] = useState("");
-  // El lugar solo se pide con «Información incorrecta de un lugar»; la lista se trae la primera vez que hace falta.
   const [lugaresReportables, setLugaresReportables] = useState<LugarReportable[] | null>(null);
   const [lugarReporte, setLugarReporte] = useState("");
   const [enviandoReporte, setEnviandoReporte] = useState(false);
@@ -257,7 +252,6 @@ function Perfil() {
           <h1 className={estilos.nombre}>{usuario?.nombre}</h1>
           <p className={estilos.correo}>{usuario?.correo}</p>
           <div className={estilos.insignias}>
-            {/* Solo Google comprueba que el correo es de la persona: sin Google, la cuenta no está verificada. */}
             {perfil?.conGoogle && (
               <span className={estilos.verificado} title="Google comprobó que este correo institucional es tuyo">
                 <IconoCheck tamano={14} /> Verificado con Google
@@ -477,7 +471,6 @@ function Perfil() {
             )}
 
             {pestana === "seguridad" && perfil?.usaContrasena === false && (
-              // Cuenta solo-Google: no hay contraseña de BREAKU que cambiar ni recuperar.
               <section className={estilos.formulario}>
                 <h2 className={estilos.seccion}>Seguridad</h2>
                 {avisoCuentaVisible}

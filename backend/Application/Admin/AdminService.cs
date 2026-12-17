@@ -25,8 +25,6 @@ public class AdminService
         _avisos = avisos;
     }
 
-    // ---------- HU30: catálogo de etiquetas de tipo de actividad ----------
-
     public Task<List<EtiquetaDto>> ListarEtiquetasAsync(CancellationToken ct = default) => Etiquetas.ListarAsync(ct);
 
     public async Task<EtiquetaDto> CrearEtiquetaAsync(NuevaEtiquetaDto req, CancellationToken ct = default)
@@ -50,7 +48,6 @@ public class AdminService
         if (!EstadosLugar.Contains(estado))
             throw new ReglaNegocioException("VALIDACION", "El estado tiene que ser ACTIVO, EN_REVISION o INACTIVO.");
 
-        // HU30: un lugar recomendable no se activa sin al menos una etiqueta del catálogo.
         if (estado == "ACTIVO" && _etiquetas is not null
             && await _etiquetas.EstadoDelLugarAsync(lugarId, ct) is { } actual
             && !ReglasEtiquetas.PuedeActivarse(actual.Recomendable, actual.Etiquetas))
@@ -76,10 +73,8 @@ public class AdminService
     public async Task<LugarDetalleAdminDto> ObtenerLugarAsync(int lugarId, CancellationToken ct = default)
         => await _repo.ObtenerLugarAsync(lugarId, ct) ?? throw new ReglaNegocioException("NO_ENCONTRADO", "El lugar no existe.");
 
-    /// <summary>Crea un lugar en el catálogo: queda ACTIVO y validado (lo cargó el admin) y se puede recomendar.</summary>
     public async Task<LugarCreadoDto> CrearLugarAsync(GuardarLugarDto req, int adminId, CancellationToken ct = default)
     {
-        // Se crea ACTIVO y recomendable: HU30 pide al menos una etiqueta.
         var datos = await ValidarLugarAsync(req, null, quedaActivoYRecomendable: true, ct);
         return new LugarCreadoDto(await _repo.CrearLugarAsync(datos, adminId, ct));
     }
@@ -92,10 +87,6 @@ public class AdminService
             throw new ReglaNegocioException("NO_ENCONTRADO", "El lugar no existe.");
     }
 
-    /// <summary>
-    /// Elimina un lugar que nunca se usó (por ejemplo, uno cargado por error). Si ya aparece en recomendaciones, reportes o
-    /// comunidades, borrarlo rompería ese historial: se responde EN_USO y se sugiere desactivarlo.
-    /// </summary>
     public async Task EliminarLugarAsync(int lugarId, int adminId, CancellationToken ct = default)
     {
         if (await _repo.ObtenerLugarAsync(lugarId, ct) is null) throw new ReglaNegocioException("NO_ENCONTRADO", "El lugar no existe.");
@@ -110,8 +101,6 @@ public class AdminService
         var datos = new DatosLugar(ReglasLugar.LimpiarNombre(req.Nombre), ReglasLugar.LimpiarDescripcion(req.Descripcion),
             req.CategoriaId, req.Latitud, req.Longitud, req.DuracionEstimadaMin, apertura, cierre, req.MinAPieDesdeBloqueA);
 
-        // HU39: una zona o categoría desactivada sigue siendo válida para el lugar que ya la usaba; solo se exige que esté
-        // activa si el admin la cambia por otra.
         var anterior = lugarId is null ? null : await _repo.ObtenerLugarAsync(lugarId.Value, ct);
         var conservaUbicacion = anterior is not null && anterior.Latitud == datos.Latitud && anterior.Longitud == datos.Longitud;
         var conservaCategoria = anterior is not null && anterior.CategoriaId == datos.CategoriaId;
@@ -126,7 +115,6 @@ public class AdminService
         if (await _repo.NombreEnUsoAsync(datos.Nombre!, lugarId, ct))
             throw new ReglaNegocioException("NOMBRE_REPETIDO", ReglasLugar.MensajeNombreRepetido);
 
-        // HU30: etiquetas del catálogo. Al crear son obligatorias; al editar, si no vienen, el lugar conserva las suyas.
         if (_etiquetas is null) return datos;
         var etiquetaIds = ReglasEtiquetas.Normalizar(req.EtiquetaIds) ?? (lugarId is null ? [] : null);
         if (etiquetaIds is null) return datos;
@@ -136,7 +124,6 @@ public class AdminService
             throw new ReglaNegocioException("VALIDACION", errorEtiquetas);
         return datos with { EtiquetaIds = etiquetaIds };
 
-        // Una hora que vino pero no se puede leer cuenta como horario inválido (no como «sin horario»).
         TimeOnly? LeerHora(string? texto)
         {
             if (string.IsNullOrWhiteSpace(texto)) return null;
@@ -151,21 +138,17 @@ public class AdminService
         var decision = ReglasReporte.LeerDecision(req.Estado)
                        ?? throw new ReglaNegocioException("VALIDACION", ReglasReporte.MensajeDecisionInvalida);
 
-        // HU27: respuesta opcional, sin caracteres de control y de hasta 500 caracteres.
         var respuesta = ReglasReporte.LimpiarRespuesta(req.Respuesta is null ? null : ReglasSeguridadIa.Sanear(req.Respuesta));
         if (ReglasReporte.ValidarRespuesta(respuesta) is { } error) throw new ReglaNegocioException("VALIDACION", error);
 
-        // La decisión, la respuesta y el aviso al estudiante se guardan juntos (una transacción en el repositorio).
         var revision = await _repo.ResolverReporteAsync(reporteId, decision, respuesta, adminId, ct)
                        ?? throw new ReglaNegocioException("NO_ENCONTRADO", ReglasReporte.MensajeNoExiste);
         if (!ReglasReporte.SePuedeRevisar(revision.EstadoAnterior))
             throw new ReglaNegocioException("YA_REVISADO", ReglasReporte.MensajeYaRevisado);
 
-        // La campanita del estudiante se actualiza en vivo; si el canal falla, el aviso ya quedó guardado.
         try { await _tiempoReal.AvisosCambiaronAsync([revision.UsuarioId], ct); }
         catch (Exception ex) when (ex is not OperationCanceledException) { }
 
-        // Ya no está pendiente: el aviso «Nuevo reporte» queda leído para todos los admins.
         if (_avisos is not null) await _avisos.ReporteRevisadoAsync(reporteId, ct);
     }
 

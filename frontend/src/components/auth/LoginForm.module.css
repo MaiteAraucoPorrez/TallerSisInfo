@@ -124,7 +124,6 @@
   color: var(--ucb-marino);
 }
 
-/* Aviso de un solo uso, con botón para cerrarlo. */
 .avisoCerrable {
   display: flex;
   align-items: flex-start;
@@ -289,7 +288,6 @@
   }
 }
 
-/* HU31: regla de la contraseña, «Reenviar correo» y verificación del enlace. */
 .ayuda {
   color: var(--texto-tenue);
   font-size: 0.84rem;
@@ -325,7 +323,6 @@ a.secundario {
   opacity: 0.7;
 }
 
-/* «Continuar con Google»: el botón lo dibuja Google (exige su diseño); acá solo el separador y el espacio. */
 .google {
   display: grid;
   gap: 14px;
@@ -353,7 +350,6 @@ a.secundario {
   min-height: 44px;
 }
 
-/* Sobre el video del login (pantallas anchas): textos claros, enlaces y botón principal en amarillo. */
 @media (min-width: 900px) {
   .sobreVideo .titulo,
   .sobreVideo .campo label {
@@ -395,7 +391,6 @@ a.secundario {
     border-top-color: var(--ucb-marino);
   }
 
-  /* El aviso de administración ya es azul marino: sobre el vidrio, un poco más claro para que se distinga. */
   .sobreVideo .accesoAdmin {
     background: rgba(255, 255, 255, 0.1);
     border: 1px solid rgba(255, 255, 255, 0.16);

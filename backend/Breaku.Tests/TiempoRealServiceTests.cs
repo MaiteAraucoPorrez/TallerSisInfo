@@ -4,7 +4,6 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Breaku.Tests;
 
-/// <summary>HU18/HU20: Application decide a quién avisar; el canal (SignalR) solo envía.</summary>
 public class TiempoRealServiceTests
 {
     private static (TiempoRealService, Canal, ComunidadServiceTests.RepositorioFalso) Armar()
@@ -25,7 +24,7 @@ public class TiempoRealServiceTests
 
         await servicio.ComunidadCreadaAsync(12);
 
-        Assert.Equal([3], canal.Sedes);   // la sede del creador (zona 3 en el repositorio falso)
+        Assert.Equal([3], canal.Sedes);
         Assert.Equal([ComunidadServiceTests.Yo, 30, 31], Assert.Single(canal.Avisos));
     }
 

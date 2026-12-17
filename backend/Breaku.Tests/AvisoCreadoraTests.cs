@@ -4,7 +4,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Tests;
 
-/// <summary>Aviso a quien creó una comunidad cuando alguien se suma o se baja (migración 031).</summary>
 public class AvisoCreadoraTests
 {
     private const string Confirmado = Participacion.EstadoConfirmado;
@@ -49,8 +48,6 @@ public class AvisoCreadoraTests
         Assert.Contains("…»", mensaje);
         Assert.EndsWith("Van 2 de 4.", mensaje);
     }
-
-    // ---------- Servicio ----------
 
     private sealed class Repositorio(ContextoAsistencia contexto) : IAsistenciaRepository
     {

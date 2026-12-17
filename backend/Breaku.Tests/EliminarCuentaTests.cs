@@ -8,7 +8,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Tests;
 
-/// <summary>HU29: eliminar mi cuenta (reglas puras y orquestación con repositorios falsos).</summary>
 public class ReglasEliminarCuentaTests
 {
     private static readonly DateTime Ahora = new(2026, 11, 13, 15, 0, 0, DateTimeKind.Utc);
@@ -225,8 +224,6 @@ public class EliminarCuentaServiceTests
     private static ReglasPurga.ParticipanteComunidad P(int usuario, string estado, int? minutos = null)
         => new(usuario, estado, minutos is null ? null : Ahora.UtcDateTime.AddMinutes(minutos.Value));
 
-    // ---------- el camino feliz
-
     [Fact]
     public async Task Con_la_contrasena_correcta_purga_con_eliminarCuenta_y_borra_la_fila_al_final()
     {
@@ -273,8 +270,6 @@ public class EliminarCuentaServiceTests
         Assert.Equal("EliminarUsuario", c.Purga.Llamadas[^1]);
         Assert.Equal([Yo], c.Validador.Invalidados);
     }
-
-    // ---------- reautenticación
 
     [Fact]
     public async Task Con_la_contrasena_incorrecta_se_rechaza_sin_borrar_nada()
@@ -381,8 +376,6 @@ public class EliminarCuentaServiceTests
         Assert.Empty(c.Purga.Llamadas);
     }
 
-    // ---------- confirmación, rol y sanciones
-
     [Theory]
     [InlineData("eliminar")]
     [InlineData("")]
@@ -450,8 +443,6 @@ public class EliminarCuentaServiceTests
 
         Assert.Equal("NO_ENCONTRADO", ex.Codigo);
     }
-
-    // ---------- comunidades y eventos (orden de borrado)
 
     [Fact]
     public async Task Comunidad_activa_con_otros_confirmados_cambia_de_creador_antes_de_borrar_los_logs()

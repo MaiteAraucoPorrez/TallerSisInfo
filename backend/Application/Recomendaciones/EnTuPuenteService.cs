@@ -7,9 +7,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Application.Recomendaciones;
 
-/// <param name="EsHoy">Falso si el puente elegido es de otro día: los eventos y las comunidades son de hoy.</param>
-/// <param name="EventosFuera">Con una entrada escrita: eventos de hoy de ese tema que no caben en el puente (15 min o más).</param>
-/// <param name="ComunidadesFuera">Con una entrada escrita: comunidades de hoy de ese tema que no caben en el puente.</param>
 public sealed record EnTuPuenteDto(
     bool EsHoy,
     List<EventoEnPuenteDto> Eventos,
@@ -21,11 +18,6 @@ public sealed record EnTuPuenteDto(
         : this(esHoy, eventos, comunidades, [], []) { }
 }
 
-/// <summary>
-/// Lo que pasa en el puente elegido, además de los lugares del RAG: eventos publicados (HU25) y comunidades abiertas (Descubrir).
-/// Sin entrada no llama a la IA ni escribe nada. Con una entrada escrita en el chat, deja solo lo que trata del mismo tema
-/// (lo decide la IA; si falla o tarda, por palabras) y separa lo que cabe en el puente de lo que no.
-/// </summary>
 public sealed class EnTuPuenteService
 {
     private readonly IPuenteRepository _puentes;

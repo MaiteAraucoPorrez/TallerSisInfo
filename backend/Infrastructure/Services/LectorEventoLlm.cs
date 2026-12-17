@@ -8,7 +8,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Breaku.Infrastructure.Services;
 
-/// <summary>HU24: lee el flyer con el modelo de imagen (API compatible con OpenAI), con salida JSON estricta.</summary>
 public class LectorEventoLlm : ILectorEventoFlyer
 {
     private const string Esquema = """
@@ -147,7 +146,6 @@ public class LectorEventoLlm : ILectorEventoFlyer
     private sealed record SesionJson(string? Inicio, string? Fin);
 }
 
-/// <summary>Sin LLM_API_KEY: no llama a nada.</summary>
 public class LectorEventoNoDisponible : ILectorEventoFlyer
 {
     public Task<LecturaEvento> LeerAsync(SolicitudLecturaEvento solicitud, CancellationToken ct = default) =>

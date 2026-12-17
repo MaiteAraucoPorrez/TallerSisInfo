@@ -8,10 +8,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Breaku.Presentation.Controllers;
 
-/// <summary>
-/// HU35: el admin quita una comunidad inapropiada (queda BAJADA: no se borra nada y no sanciona a quien la creó) y puede
-/// restaurarla. Desde el panel o desde un reporte de esa comunidad (el reporte queda RESUELTO).
-/// </summary>
 [ApiController]
 [Authorize(Roles = "ADMIN")]
 [Route("api/admin/comunidades")]
@@ -27,9 +23,6 @@ public sealed class AdminComunidadesController : ControllerBase
         int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub")
                   ?? throw new UnauthorizedAccessException());
 
-    /// <summary>Las comunidades ACTIVAS que no terminaron (por inicio) o las BAJADAS (la última quitada primero). Hasta 100.</summary>
-    /// <param name="estado"><c>ACTIVA</c> (por defecto) o <c>BAJADA</c>.</param>
-    /// <param name="ct">Cancelación de la petición.</param>
     [HttpGet]
     [ProducesResponseType(typeof(List<ComunidadAdminDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorNegocioDto), StatusCodes.Status400BadRequest)]
@@ -38,10 +31,6 @@ public sealed class AdminComunidadesController : ControllerBase
     public Task<IActionResult> Listar([FromQuery] string? estado, CancellationToken ct)
         => Ejecutar(async () => Ok(await _service.ListarAsync(estado, ct)));
 
-    /// <summary>
-    /// Quita una comunidad ACTIVA con un motivo obligatorio. Avisa (COMUNIDAD_BAJADA) a quien la creó y a quienes iban. Con
-    /// <c>reporteId</c>, ese reporte queda RESUELTO y quien reportó recibe REPORTE_RESUELTO, en la misma transacción.
-    /// </summary>
     [HttpPatch("{id:int}/baja")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(typeof(ErrorNegocioDto), StatusCodes.Status400BadRequest)]
@@ -56,7 +45,6 @@ public sealed class AdminComunidadesController : ControllerBase
             return NoContent();
         });
 
-    /// <summary>Restaura una comunidad BAJADA: vuelve a ACTIVA y avisa (COMUNIDAD_RESTAURADA). Si ya terminó, el cierre automático la archiva.</summary>
     [HttpPatch("{id:int}/restauracion")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

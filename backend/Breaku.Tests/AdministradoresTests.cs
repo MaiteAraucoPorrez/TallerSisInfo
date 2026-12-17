@@ -7,12 +7,9 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Tests;
 
-/// <summary>Una cuenta de administración por persona: alta, desactivar, contraseña temporal y «quién hizo qué».</summary>
 public sealed class AdministradoresTests
 {
     private const int Maite = 1, Ana = 2;
-
-    // ---------- Reglas ----------
 
     [Theory]
     [InlineData("Ana Quiroga", "ana.quiroga@ucb.edu.bo", null)]
@@ -41,8 +38,8 @@ public sealed class AdministradoresTests
         Assert.Equal(ReglasAdministradores.ErrorATiMismo, ReglasAdministradores.ValidarCambioDeEstado(Maite, Maite, true, false, 3)?.Codigo);
         Assert.Equal(ReglasAdministradores.ErrorUltimoAdmin, ReglasAdministradores.ValidarCambioDeEstado(Maite, Ana, true, false, 1)?.Codigo);
         Assert.Null(ReglasAdministradores.ValidarCambioDeEstado(Maite, Ana, true, false, 2));
-        Assert.Null(ReglasAdministradores.ValidarCambioDeEstado(Maite, Ana, false, true, 1)); // reactivar siempre se puede
-        Assert.Null(ReglasAdministradores.ValidarCambioDeEstado(Maite, Maite, true, true, 1)); // sin cambio
+        Assert.Null(ReglasAdministradores.ValidarCambioDeEstado(Maite, Ana, false, true, 1));
+        Assert.Null(ReglasAdministradores.ValidarCambioDeEstado(Maite, Maite, true, true, 1));
     }
 
     [Theory]
@@ -52,8 +49,6 @@ public sealed class AdministradoresTests
     [InlineData(null, false)]
     public void La_contrasena_es_temporal_hasta_que_la_persona_la_cambia(string? marca, bool temporal)
         => Assert.Equal(temporal, ReglasAdministradores.EsTemporal(marca));
-
-    // ---------- Actividad ----------
 
     private static ReglasActividadAdmin.CambioRegistrado Cambio(string entidad, int entidadId, string accion, string? antes, string? despues,
         string? nombreActual = null, int adminId = Maite)
@@ -123,8 +118,6 @@ public sealed class AdministradoresTests
     public void El_limite_de_actividad_tiene_tope(int? pedido, int esperado)
         => Assert.Equal(esperado, ReglasActividadAdmin.Limite(pedido));
 
-    // ---------- Servicio ----------
-
     [Fact]
     public async Task Agregar_crea_la_cuenta_con_contrasena_temporal_y_la_devuelve_una_sola_vez()
     {
@@ -173,7 +166,6 @@ public sealed class AdministradoresTests
         var propia = await Assert.ThrowsAsync<ReglaNegocioException>(() => servicio.CambiarEstadoAsync(Maite, Maite, false));
         Assert.Equal(ReglasAdministradores.ErrorATiMismo, propia.Codigo);
 
-        // Ana está desactivada: Maite es la única activa y nadie puede dejar el sistema sin administradores.
         repo.Cuentas.Add(new CuentaAdministrador(Ana, "Ana Quiroga", "ana@ucb.edu.bo", false, DateTime.UtcNow, null));
         var ultima = await Assert.ThrowsAsync<ReglaNegocioException>(() => servicio.CambiarEstadoAsync(Ana, Maite, false));
         Assert.Equal(ReglasAdministradores.ErrorUltimoAdmin, ultima.Codigo);
@@ -211,8 +203,6 @@ public sealed class AdministradoresTests
             actividad.Select(m => m.Descripcion));
         Assert.Equal("Ana Quiroga", actividad[0].AdminNombre);
     }
-
-    // ---------- Armado ----------
 
     private static (AdministradoresService Servicio, RepoFalso Repo) Servicio()
     {

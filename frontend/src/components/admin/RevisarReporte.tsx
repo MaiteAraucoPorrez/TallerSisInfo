@@ -11,28 +11,15 @@ import estilos from "./RevisarReporte.module.css";
 type Decision = "RESUELTO" | "DESCARTADO";
 
 type Props = {
-  /** Para los aria-label: «el reporte de …». */
   objeto: string;
   ocupado: boolean;
   onRevisar: (decision: Decision, respuesta: string) => Promise<boolean>;
   claseResolver: string;
   claseDescartar: string;
-  /**
-   * HU35: solo en reportes de una comunidad. Quita la comunidad con el motivo (obligatorio) y deja el reporte resuelto.
-   * No sanciona a quien la creó: «Sancionar» sigue aparte.
-   */
   onQuitarComunidad?: (motivo: string) => Promise<boolean>;
-  /**
-   * HU38: solo en reportes de un evento PUBLICADO. Baja el evento con el motivo (obligatorio) y deja el reporte resuelto.
-   * No sanciona a quien lo creó. Si llegan los dos, manda la comunidad (un reporte es de una cosa o de la otra).
-   */
   onBajarEvento?: (motivo: string) => Promise<boolean>;
 };
 
-/**
- * HU27: resolver o descartar un reporte pendiente con una respuesta opcional para el estudiante (hasta 500 caracteres).
- * La respuesta queda oculta tras «Responder al estudiante» para que la bandeja siga siendo fácil de recorrer.
- */
 export default function RevisarReporte({
   objeto,
   ocupado,
@@ -51,7 +38,6 @@ export default function RevisarReporte({
   const [motivo, setMotivo] = useState("");
   const [errorMotivo, setErrorMotivo] = useState("");
   const larga = respuesta.trim().length > LARGO_MAXIMO_RESPUESTA;
-  // HU35 / HU38: quitar la comunidad o bajar el evento reportado; los textos viven en reglasAdmin.ts.
   const moderar = onQuitarComunidad ? onQuitarComunidad : onBajarEvento;
   const accion = onQuitarComunidad ? "quitar" : onBajarEvento ? "bajar" : null;
   const textos = accion ? TEXTOS_MODERACION_REPORTE[accion] : null;

@@ -23,10 +23,8 @@ export type LugarAdmin = {
   validado: boolean;
   recomendable: boolean;
   tipoLugar: string | null;
-  /** De 1 a 5, a partir de los votos de los estudiantes; null si nadie votó. */
   puntuacion?: number | null;
   votos?: number;
-  /** HU30: los nombres de sus etiquetas de tipo de actividad. */
   etiquetas?: string[];
 };
 
@@ -38,22 +36,17 @@ export type ReporteAdmin = {
   objeto: string;
   autor: string;
   creadoEn: string;
-  /** HU28: el creador de la comunidad o del evento reportado (estudiante); null si no aplica o ya no existe. */
   usuarioReportadoId?: number | null;
   usuarioReportadoNombre?: string | null;
-  /** HU27: a qué apunta (null en «algo no funciona» y sugerencias), su id, y la revisión del admin. */
   objetoTipo?: "LUGAR" | "COMUNIDAD" | "EVENTO" | null;
   objetoId?: number | null;
   respuesta?: string | null;
   revisadoEn?: string | null;
-  /** HU38: estado del evento o la comunidad reportada (p. ej. PUBLICADO, RECHAZADO, ACTIVA, BAJADA). */
   objetoEstado?: string | null;
 };
 
-/** HU27: la respuesta opcional al resolver o descartar un reporte. */
 export const LARGO_MAXIMO_RESPUESTA = 500;
 
-/** HU27: cómo se nombra el objeto del reporte en la bandeja. */
 export const TIPO_OBJETO_REPORTE: Record<"LUGAR" | "COMUNIDAD" | "EVENTO", string> = {
   LUGAR: "Lugar",
   COMUNIDAD: "Comunidad",
@@ -74,7 +67,6 @@ export type ConsultaRag = {
   lugaresRecuperados: number;
   recomendados: number;
   motivoRechazo?: MotivoRechazo | null;
-  /** Lo que contestó el estudiante en los turnos siguientes (crear una actividad: «¿A qué hora?» → «5»). */
   respuestas?: string[];
   turnos?: number;
 };
@@ -90,7 +82,6 @@ export type MetricasAdmin = {
   meGusta: number;
   noMeSirve: number;
   rechazosPorMotivo?: { motivo: MotivoRechazo | "SIN_MOTIVO"; cantidad: number }[];
-  /** HU19: lo que esperaron las recomendaciones frente al objetivo de 3,5 s. */
   rendimiento?: {
     consultas: number;
     objetivoMs: number;
@@ -107,14 +98,11 @@ export const cambiarEstadoLugar = (id: number, estado: EstadoLugar) =>
   pedirApi<void>(`/api/admin/lugares/${id}/estado`, { method: "PATCH", body: JSON.stringify({ estado }) });
 export const cambiarValidacionLugar = (id: number, validado: boolean) =>
   pedirApi<void>(`/api/admin/lugares/${id}/validacion`, { method: "PATCH", body: JSON.stringify({ validado }) });
-// ---------- Catálogo: crear, editar y eliminar lugares ----------
 
 export type CategoriaAdmin = { id: number; nombre: string };
 
-/** Campus activo: un lugar tiene que quedar dentro de su radio. */
 export type CampusAdmin = { id: number; nombre: string; latitud: number; longitud: number; radioMaxM: number };
 
-/** Lo que se envía al crear o editar un lugar. Las horas en "HH:mm"; apertura y cierre van juntas o ninguna. */
 export type GuardarLugar = {
   nombre: string;
   descripcion: string | null;
@@ -125,11 +113,9 @@ export type GuardarLugar = {
   horaApertura: string | null;
   horaCierre: string | null;
   minAPieDesdeBloqueA: number | null;
-  /** HU30: las etiquetas del catálogo. Al crear, al menos una; si no se manda al editar, se conservan. */
   etiquetaIds?: number[];
 };
 
-/** HU30: una etiqueta del catálogo de tipos de actividad. */
 export type EtiquetaAdmin = { id: number; nombre: string };
 
 export type LugarDetalleAdmin = GuardarLugar & {
@@ -139,7 +125,6 @@ export type LugarDetalleAdmin = GuardarLugar & {
   fotoUrl: string | null;
   etiquetas?: EtiquetaAdmin[];
   recomendable?: boolean;
-  /** Nombre de la categoría actual, aunque esté desactivada (no viene en /categorias). */
   categoriaNombre?: string;
 };
 
@@ -154,17 +139,14 @@ export const crearLugarAdmin = (lugar: GuardarLugar) =>
   pedirApi<{ id: number }>("/api/admin/lugares", { method: "POST", body: JSON.stringify(lugar) });
 export const editarLugarAdmin = (id: number, lugar: GuardarLugar) =>
   pedirApi<void>(`/api/admin/lugares/${id}`, { method: "PUT", body: JSON.stringify(lugar) });
-/** Sube o reemplaza la foto del lugar (ya achicada con `achicarFoto`). */
 export function subirFotoLugarAdmin(id: number, foto: Blob) {
   const datos = new FormData();
   datos.append("foto", foto, foto.type === "image/webp" ? "foto.webp" : "foto.jpg");
   return pedirApi<{ fotoUrl: string }>(`/api/admin/lugares/${id}/foto`, { method: "PUT", body: datos });
 }
 export const quitarFotoLugarAdmin = (id: number) => pedirApi<void>(`/api/admin/lugares/${id}/foto`, { method: "DELETE" });
-/** Solo si nunca se usó; si no, responde EN_USO y hay que desactivarlo. */
 export const eliminarLugarAdmin = (id: number) => pedirApi<void>(`/api/admin/lugares/${id}`, { method: "DELETE" });
 
-/** Cómo se lee el motivo de cada reporte en el panel. */
 export const MOTIVO_REPORTE: Record<string, string> = {
   ERROR_APP: "Algo no funciona",
   SUGERENCIA: "Sugerencia",
@@ -174,7 +156,6 @@ export const MOTIVO_REPORTE: Record<string, string> = {
 };
 
 export const listarReportes = () => pedirApi<ReporteAdmin[]>("/api/admin/reportes");
-/** La respuesta vacía no se manda: es opcional. */
 export const resolverReporte = (id: number, estado: "RESUELTO" | "DESCARTADO", respuesta = "") =>
   pedirApi<void>(`/api/admin/reportes/${id}`, {
     method: "PATCH",

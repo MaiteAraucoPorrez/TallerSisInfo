@@ -16,7 +16,6 @@ public static class ReglasBusquedaLugares
 
     public const string MensajeSinZona = "Elige tu campus para ver lugares cercanos.";
 
-    /// <summary>HU39: un lugar con la categoría desactivada ya no se ofrece en recomendaciones.</summary>
     public static Expression<Func<Lugar, bool>> CandidatoRecomendable =>
         l => l.Estado == EstadoActivo && l.Recomendable && l.Categoria.Activa;
 

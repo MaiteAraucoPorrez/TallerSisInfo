@@ -6,10 +6,8 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Tests;
 
-/// <summary>Catálogo de lugares: qué se puede guardar.</summary>
 public class ReglasLugarTests
 {
-    // Campus UCB Cochabamba (centro y radio de 500 m).
     private static readonly CampusRef Cochabamba = new("Campus UCB Cochabamba", -17.3716m, -66.1439m, 500);
 
     private static DatosLugar Lugar(string? nombre = "Biblioteca Central", decimal? lat = -17.3716m, decimal? lng = -66.1439m,
@@ -38,7 +36,7 @@ public class ReglasLugarTests
 
     [Fact]
     public void Un_lugar_a_mas_de_500_metros_del_campus_no_se_acepta()
-        => Assert.Equal(ReglasLugar.MensajeFueraDelCampus, Validar(Lugar(lat: -17.3666m)));   // ~550 m al norte
+        => Assert.Equal(ReglasLugar.MensajeFueraDelCampus, Validar(Lugar(lat: -17.3666m)));
 
     [Fact]
     public void Sin_coordenadas_no_se_acepta() => Assert.Equal(ReglasLugar.MensajeUbicacion, Validar(Lugar(lat: null)));
@@ -78,7 +76,6 @@ public class ReglasLugarTests
     }
 }
 
-/// <summary>Reportes del estudiante: qué se puede enviar.</summary>
 public class ReglasReporteNuevoTests
 {
     [Theory]
@@ -102,7 +99,6 @@ public class ReglasReporteNuevoTests
         => Assert.Equal(ReglasReporte.MensajeDescripcionLarga, ReglasReporte.ValidarNuevo("SUGERENCIA", null, new string('a', 501)));
 }
 
-/// <summary>Casos de uso del catálogo (admin) con un repositorio falso.</summary>
 public class CatalogoAdminServiceTests
 {
     private sealed class RepositorioFalso : IAdminRepository
@@ -123,7 +119,7 @@ public class CatalogoAdminServiceTests
             => Task.FromResult(Existentes.Contains(lugarId)
                 ? new LugarDetalleAdminDto(lugarId, "x", null, 2, -17.3716m, -66.1439m, 30, null, null, null, "ACTIVO", true) : null);
         public Task<bool> NombreEnUsoAsync(string nombre, int? excluirId, CancellationToken ct = default)
-            => Task.FromResult(Nombres.Contains(nombre) && excluirId != 1);   // el lugar 1 se llama «Biblioteca Central»
+            => Task.FromResult(Nombres.Contains(nombre) && excluirId != 1);
         public Task<int> CrearLugarAsync(DatosLugar datos, int adminId, CancellationToken ct = default)
         {
             Llamadas.Add(("crear", datos));
@@ -196,8 +192,8 @@ public class CatalogoAdminServiceTests
     public async Task Editar_un_lugar_con_categoria_y_zona_desactivadas_conserva_sus_datos()
     {
         var (servicio, repo) = Crear();
-        repo.CategoriasActivas.Clear();   // la categoría del lugar ya no se ofrece en formularios nuevos
-        repo.CampusActivos.Clear();       // la zona del lugar ya no está activa
+        repo.CategoriasActivas.Clear();
+        repo.CampusActivos.Clear();
 
         await servicio.EditarLugarAsync(1, Pedido(nombre: "Biblioteca Central", categoria: 2), 7);
 
@@ -221,9 +217,9 @@ public class CatalogoAdminServiceTests
     }
 
     [Theory]
-    [InlineData(9, "07:30", "20:00")]   // categoría que no existe
-    [InlineData(1, "25:00", "20:00")]   // hora ilegible
-    [InlineData(1, "07:30", null)]      // horario a medias
+    [InlineData(9, "07:30", "20:00")]
+    [InlineData(1, "25:00", "20:00")]
+    [InlineData(1, "07:30", null)]
     public async Task Datos_invalidos_no_llegan_a_la_base(int categoria, string? abre, string? cierra)
     {
         var (servicio, repo) = Crear();
@@ -266,7 +262,6 @@ public class CatalogoAdminServiceTests
     }
 }
 
-/// <summary>Reportes del estudiante con un repositorio falso.</summary>
 public class ReporteServiceTests
 {
     private sealed class RepositorioFalso : IReporteRepository

@@ -3,7 +3,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Application.Matching;
 
-/// <summary>HU12: el test de afinidad. Las preguntas salen de <see cref="ReglasAfinidad"/>; el frontend no las repite.</summary>
 public class AfinidadService
 {
     private readonly IAfinidadRepository _repo;
@@ -30,7 +29,6 @@ public class AfinidadService
 
     private static TestAfinidadDto ATest(TestGuardado? test)
     {
-        // Un test de una versión vieja no cuenta: se pide de nuevo (con las preguntas nuevas).
         var vigente = test is not null && test.Version == ReglasAfinidad.Version;
         return new TestAfinidadDto(
             ReglasAfinidad.Version,

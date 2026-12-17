@@ -27,7 +27,6 @@
   border-radius: 18px;
 }
 
-/* Sobre la imagen: verificado arriba a la derecha y la puntuación abajo a la izquierda. */
 .sello,
 .puntaje {
   position: absolute;

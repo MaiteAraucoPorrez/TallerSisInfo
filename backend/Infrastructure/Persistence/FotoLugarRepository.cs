@@ -63,7 +63,6 @@ public class FotoLugarRepository : IFotoLugarRepository
     private async Task<bool> TieneFotoAsync(int lugarId, CancellationToken ct)
         => (await _db.Database.SqlQuery<long>($"SELECT COUNT(*) AS Value FROM lugar_foto WHERE lugar_id = {lugarId}").ToListAsync(ct)).Single() > 0;
 
-    // En el historial queda qué pasó con la foto y quién lo hizo; los bytes no.
     private Task<int> HistorialAsync(int lugarId, string antes, string despues, int adminId, CancellationToken ct)
         => _db.Database.ExecuteSqlAsync($"""
                 INSERT INTO historial_cambio (entidad, entidad_id, accion, valores_anteriores, valores_nuevos, usuario_id)

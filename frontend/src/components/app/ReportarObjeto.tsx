@@ -23,17 +23,11 @@ const TEXTOS = {
 
 type Props = {
   tipo: keyof typeof MOTIVO_DE_OBJETO;
-  /** Id de la comunidad o del evento. */
   id: number;
-  /** Actividad de la comunidad o título del evento (se muestra en el diálogo). */
   nombre: string;
   className?: string;
 };
 
-/**
- * HU27: botón «Reportar» de una comunidad o un evento. Envía COMUNIDAD_INAPROPIADA con `comunidadId` o EVENTO_INAPROPIADO
- * con `eventoId`; los límites (uno pendiente por objeto, 5 pendientes en total) los dice el backend y se muestran tal cual.
- */
 export default function ReportarObjeto({ tipo, id, nombre, className }: Props) {
   const [abierto, setAbierto] = useState(false);
 

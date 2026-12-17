@@ -24,26 +24,19 @@ export type CamposFormularioEvento = {
   fin: string;
   lugarId: string;
   lugarTexto: string;
-  /** «» = sin elegir (un borrador de flyer sin asistencia leída): hay que elegirla antes de enviar. */
   asistencia: "FIJA" | "LIBRE" | "";
   visitaMin: string;
   visitaMax: string;
 };
 
-/** Igual que el backend: un evento que ya terminó no se guarda (si no, quedaba en revisión y el admin no podía abrirlo). */
 export const MENSAJE_EVENTO_TERMINADO =
   "Ese horario ya pasó: el evento terminaría antes de publicarse. Elige una fecha y hora que todavía no hayan pasado.";
 
-/** `fin` en hora local («yyyy-MM-ddTHH:mm» o con zona). Una fecha que no se puede leer no cuenta como terminada. */
 export function eventoYaTermino(fin: string, ahora: Date): boolean {
   const momento = new Date(fin).getTime();
   return Number.isFinite(momento) && momento <= ahora.getTime();
 }
 
-/**
- * El aviso «Evento por revisar» abre Moderación con `?evento=ID`. Dice en qué pestaña está ese evento y, si ya no está en
- * revisión, por qué (antes la pantalla abría vacía y parecía un error). `null` si no se buscó ningún evento.
- */
 export function ubicarEventoBuscado(
   buscado: number | null,
   pendientes: { id: number }[],
@@ -106,8 +99,6 @@ export function ahoraBoliviaParaFormulario(ahora = new Date()): string {
   return new Date(ahora.getTime() - 4 * 60 * 60 * 1000).toISOString().slice(0, 16);
 }
 
-// Fecha y hora con los selectores de la app (sin el control nativo): el campo guarda «AAAA-MM-DDTHH:mm» y, mientras
-// falta una de las dos partes, «AAAA-MM-DDT» o «THH:mm» (así no se pierde lo que ya eligió).
 const FECHA_HORA = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 
 export const fechaHoraCompleta = (valor: string): boolean => FECHA_HORA.test(valor);
@@ -124,17 +115,12 @@ export function unirFechaHora(fecha: string, hora: string): string {
 const DIAS_CORTOS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
-/** «mié 19 nov» (con el año si no es el de `hoy`). Las fechas son de calendario: se leen en UTC para no correrse de día. */
 export function etiquetaFecha(fecha: string, hoy: string): string {
   const d = new Date(`${fecha}T00:00:00Z`);
   const base = `${DIAS_CORTOS[d.getUTCDay()]} ${d.getUTCDate()} ${MESES_CORTOS[d.getUTCMonth()]}`;
   return fecha.slice(0, 4) === hoy.slice(0, 4) ? base : `${base} ${fecha.slice(0, 4)}`;
 }
 
-/**
- * Días para elegir, desde `hoy` (fecha de Bolivia) y `dias` hacia adelante: «Hoy · mar 17 nov», «Mañana · …», «jue 19 nov».
- * `extra` (la fecha de un evento que se edita o de un afiche) se agrega en orden si queda fuera de la lista.
- */
 export function opcionesDeFecha(hoy: string, dias = 120, extra = ""): { valor: string; etiqueta: string }[] {
   const inicio = Date.parse(`${hoy}T00:00:00Z`);
   const dia = (i: number) => new Date(inicio + i * 86_400_000).toISOString().slice(0, 10);
@@ -149,11 +135,6 @@ export function opcionesDeFecha(hoy: string, dias = 120, extra = ""): { valor: s
   });
 }
 
-/**
- * Por qué el evento pasaría por revisión, igual que `ReglasEvento.DecidirPublicacion` del backend (sin el filtro de
- * contenido, que solo corre en el servidor): lugar fuera del catálogo, horario fuera de 07:15–21:00 o en dos días, o
- * inicio que ya pasó. `ahora` en formato de formulario (hora de Bolivia).
- */
 export function motivosDeRevision(inicio: string, fin: string, lugarDelCatalogo: boolean, lugarEscrito: boolean, ahora: string): string[] {
   const motivos: string[] = [];
   if (fechaHoraCompleta(inicio) && inicio <= ahora) motivos.push("La fecha de inicio ya pasó.");
@@ -166,7 +147,6 @@ export function motivosDeRevision(inicio: string, fin: string, lugarDelCatalogo:
   return motivos;
 }
 
-/** «mié 19 nov, 17:00 – 18:30» o, si termina otro día, con las dos fechas. Vacío si falta algo. */
 export function rangoLegible(inicio: string, fin: string, hoy: string): string {
   if (!fechaHoraCompleta(inicio)) return "";
   const a = partirFechaHora(inicio);
@@ -180,9 +160,7 @@ export function formDataEvento(
   campos: CamposFormularioEvento & { descripcion: string },
   foto: File | null,
   nombreLugarSeleccionado?: string,
-  /** Solo al crear: FLYER si el formulario salió de un borrador de afiche. Al editar no se envía. */
   origen?: "FORMULARIO" | "FLYER",
-  /** Solo al editar: true pide borrar la foto actual del evento (no se envía junto con una foto nueva). */
   quitarFoto = false,
 ): FormData {
   const datos = new FormData();
@@ -206,9 +184,7 @@ export type EstadoEvento = "PENDIENTE" | "PUBLICADO" | "RECHAZADO" | "CANCELADO"
 export type PresentacionEvento = {
   clave: EstadoEvento | "VENCIDO";
   etiqueta: string;
-  /** Solo se edita un evento PENDIENTE o PUBLICADO que todavía no empezó. */
   editable: boolean;
-  /** Se puede cancelar mientras no esté cancelado ni haya empezado. */
   cancelable: boolean;
 };
 
@@ -219,10 +195,6 @@ const ETIQUETAS_EVENTO: Record<EstadoEvento, string> = {
   CANCELADO: "Cancelado",
 };
 
-/**
- * Cómo se muestra un evento propio. Un PENDIENTE cuyo fin ya pasó se ve como «Vencido»:
- * es solo de presentación, el estado en el servidor no cambia.
- */
 export function presentacionEvento(
   estado: EstadoEvento,
   inicio: string,
@@ -239,7 +211,6 @@ export function presentacionEvento(
   };
 }
 
-/** HU26: el formulario de «Editar y aprobar» del admin, con los datos actuales del evento. */
 export function camposDesdeEvento(evento: {
   titulo: string;
   descripcion: string | null;
@@ -264,10 +235,6 @@ export function camposDesdeEvento(evento: {
   };
 }
 
-/**
- * HU26: los cambios del admin en JSON para `PATCH /api/admin/eventos/{id}/moderacion` (el formulario del estudiante va en
- * FormData por la foto; aquí no hay foto). Con un lugar del catálogo se manda su nombre como respaldo, como en HU23.
- */
 export function cambiosEventoParaApi(campos: CamposFormularioEvento & { descripcion: string }, nombreLugarSeleccionado?: string) {
   const libre = campos.asistencia === "LIBRE";
   return {
@@ -283,11 +250,9 @@ export function cambiosEventoParaApi(campos: CamposFormularioEvento & { descripc
   };
 }
 
-/** HU26: el motivo para rechazar o bajar es obligatorio y llega como mucho a 500 caracteres. */
 const FALTA_MOTIVO: Record<"rechazar" | "bajar" | "quitar", string> = {
   rechazar: "Escribe el motivo del rechazo.",
   bajar: "Escribe el motivo para bajar el evento.",
-  // HU35: quitar una comunidad.
   quitar: "Escribe el motivo para quitar la comunidad.",
 };
 

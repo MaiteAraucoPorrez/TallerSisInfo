@@ -7,10 +7,8 @@ using Breaku.Domain;
 
 namespace Breaku.Tests;
 
-/// <summary>HU18: quién recibe qué en vivo, para que la app se actualice sin recargar.</summary>
 public class TiempoRealTests
 {
-    // ---------- a quién le llegan las comunidades nuevas de una sede
 
     private static Usuario Estudiante(bool visible = true, bool conZona = true, bool zonaActiva = true) => new()
     {
@@ -38,8 +36,6 @@ public class TiempoRealTests
         Assert.Null(await Zona(null));
     }
 
-    // ---------- avisos de puente: llegan a la campanita al momento
-
     [Fact]
     public async Task Los_avisos_de_puente_nuevos_se_mandan_en_vivo_a_sus_estudiantes()
     {
@@ -60,8 +56,6 @@ public class TiempoRealTests
         Assert.Equal([3], Assert.Single(envivo.Avisos));
     }
 
-    // ---------- el id del estudiante para Clients.User
-
     [Theory]
     [InlineData(ClaimTypes.NameIdentifier, "7", 7)]
     [InlineData("sub", "12", 12)]
@@ -72,8 +66,6 @@ public class TiempoRealTests
     [Fact]
     public void Sin_sesion_no_hay_id()
         => Assert.Null(UsuarioIdProvider.Leer(null));
-
-    // ---------- falsos
 
     private sealed class TiempoRealFalso : ITiempoReal
     {
@@ -109,7 +101,6 @@ public class TiempoRealTests
         public Task<List<Puente>> ListarPuentesPorAvisarAsync(int diaSemana, DateOnly fecha, TimeOnly ahora, CancellationToken ct = default)
             => Task.FromResult(PorAvisar);
 
-        // Un aviso repetido no se guarda (uq_notif_puente): no hay nada nuevo que mandar.
         public Task<bool> AgregarAsync(Notificacion notificacion, CancellationToken ct = default)
             => Task.FromResult(!YaAvisados.Contains(notificacion.UsuarioId));
 

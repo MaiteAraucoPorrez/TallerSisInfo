@@ -3,14 +3,11 @@ import estilos from "./Puntuacion.module.css";
 const formato = new Intl.NumberFormat("es-BO", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 type Props = {
-  /** De 1 a 5, a partir de los votos de los estudiantes; null si nadie votó. */
   valor: number | null | undefined;
   votos?: number;
-  /** «sobreFoto»: pastilla oscura para ir encima de una imagen; «linea»: texto para tablas y listas. */
   variante?: "sobreFoto" | "linea";
 };
 
-/** ★ 4,5 · 22 votos. La puntuación sale de los «me gusta» y «no me sirve» de las recomendaciones. */
 export default function Puntuacion({ valor, votos = 0, variante = "linea" }: Props) {
   const clase = variante === "sobreFoto" ? estilos.sobreFoto : estilos.linea;
   if (valor == null) {
@@ -30,7 +27,6 @@ export default function Puntuacion({ valor, votos = 0, variante = "linea" }: Pro
   );
 }
 
-/** El lugar fue verificado por el equipo de BreakU (`lugar.validado`). */
 export function SelloVerificado() {
   return (
     <span className={estilos.verificado}>

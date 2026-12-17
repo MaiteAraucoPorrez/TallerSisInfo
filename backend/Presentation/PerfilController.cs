@@ -37,10 +37,6 @@ public class PerfilController : ControllerBase
     public Task<IActionResult> Actualizar(ActualizarPerfilRequest req, CancellationToken ct)
         => Ejecutar(async () => Ok(await _service.ActualizarAsync(UsuarioId, req, ct)));
 
-    /// <summary>Cambia la contraseña (o la crea si la cuenta entra solo con Google).</summary>
-    /// <response code="204">Contraseña guardada.</response>
-    /// <response code="400">Falta la actual, es incorrecta (<c>CONTRASENA_INCORRECTA</c>) o la nueva no cumple las reglas (<c>VALIDACION</c>).</response>
-    /// <response code="429">Demasiados intentos en un minuto.</response>
     [HttpPut("contrasena")]
     [EnableRateLimiting(ReglasCuenta.PoliticaContrasena)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -54,10 +50,6 @@ public class PerfilController : ControllerBase
             return NoContent();
         });
 
-    /// <summary>Elimina mi cuenta y mis datos (HU29). Pide el texto ELIMINAR y reautenticación: contraseña o login de Google.</summary>
-    /// <response code="204">Cuenta eliminada; el token deja de servir.</response>
-    /// <response code="400">Falta la confirmación o la reautenticación, es incorrecta (<c>CONTRASENA_INCORRECTA</c>, <c>GOOGLE_INCORRECTO</c>), es ADMIN (<c>NO_ELIMINABLE</c>) o tiene una suspensión vigente (<c>SANCION_ACTIVA</c>).</response>
-    /// <response code="429">Demasiados intentos en un minuto.</response>
     [HttpDelete]
     [EnableRateLimiting(ReglasCuenta.PoliticaContrasena)]
     [ProducesResponseType(StatusCodes.Status204NoContent)]

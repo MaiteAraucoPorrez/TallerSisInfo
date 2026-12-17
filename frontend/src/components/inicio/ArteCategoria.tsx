@@ -6,7 +6,6 @@ import estilos from "./ArteCategoria.module.css";
 
 type Props = {
   categoria: string;
-  /** Ruta de la foto real del lugar. Si no hay, o no carga, se muestra la ilustración de la categoría. */
   fotoUrl?: string | null;
 };
 

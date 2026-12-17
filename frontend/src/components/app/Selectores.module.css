@@ -58,7 +58,6 @@
   white-space: nowrap;
 }
 
-/* En un celular angosto, «Jueves, después de clases: 17:30 a 21:00» se cortaba justo en la hora: pasa a dos líneas. */
 .valor,
 .placeholder {
   display: -webkit-box;

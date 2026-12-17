@@ -1,4 +1,3 @@
-/* HU24-FE: reutiliza el estilo del diálogo de FotoHorario y añade pestañas, comparación y avisos. */
 .fondo { composes: fondo from "../horario/FotoHorario.module.css"; }
 .modal { composes: modal from "../horario/FotoHorario.module.css"; max-width: 920px; }
 .cabecera { composes: cabecera from "../horario/FotoHorario.module.css"; }
@@ -151,7 +150,6 @@
 
 .ayuda { margin: 0; color: var(--texto-suave); font-size: 0.9rem; }
 
-/* HU34: «Detectamos N fechas». Casilla propia (input oculto + .casilla), como en el resto de la app. */
 .fechas {
   display: grid;
   gap: 10px;

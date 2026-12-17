@@ -6,12 +6,10 @@ import { SALIDA } from "@/components/app/Movimiento";
 import { Logo } from "./Iconos";
 import styles from "./EscenaLogin.module.css";
 
-// Montaje de 16 s con tomas del comercial de BREAKU: cuenta qué hace la app, de un puente libre a un plan con gente.
 const VIDEO = "/video/login.mp4";
 const POSTER = "/video/login-poster.webp";
 const CONSULTA = "(min-width: 900px)";
 
-/** Lo que diría BREAKU en cada escena. `hasta` = segundo del video en que termina (mitad del fundido). */
 const ESCENAS = [
   { hasta: 3.6, chip: "Puente activo", titulo: "45 min libres", detalle: "Después: Física II · B-204" },
   { hasta: 6.8, chip: "Comunidad creada", titulo: "Café en la cafetería", detalle: "Hoy a las 10:30 · 4 van" },
@@ -26,10 +24,6 @@ function suscribir(avisar: () => void) {
   return () => mq.removeEventListener("change", avisar);
 }
 
-/**
- * Lado izquierdo del login en pantallas anchas: video del campus a pantalla completa, la marca, el lema y una tarjeta
- * como las de la app que cambia con cada escena. En el celular no se muestra (ahí va `PanelMarca`) y el video no se baja.
- */
 export default function EscenaLogin() {
   const ancho = useSyncExternalStore(suscribir, () => window.matchMedia(CONSULTA).matches, () => false);
   const reducir = useReducedMotion();
@@ -68,7 +62,6 @@ export default function EscenaLogin() {
       )}
       <span className={styles.velo} aria-hidden="true" />
 
-      {/* Arriba a la izquierda: marca y lema. Abajo a la izquierda: la tarjeta de la escena. El centro, para el video. */}
       <div className={styles.contenido}>
         <div className={styles.arriba}>
           <div className={styles.marca}>

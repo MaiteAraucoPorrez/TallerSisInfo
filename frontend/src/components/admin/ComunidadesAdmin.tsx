@@ -14,14 +14,9 @@ const dia = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const fecha = (iso: string) => `${dia(iso)}/${iso.slice(0, 4)} ${hora(iso)}`;
 
 type Props = {
-  /** Avisos breves del panel (el mismo toast de las demás pestañas). */
   onAviso: (texto: string) => void;
 };
 
-/**
- * HU35: las comunidades activas (para quitar una inapropiada) y las quitadas (para restaurarla si fue un error). Quitar no
- * borra nada ni sanciona a quien la creó: sancionar sigue siendo aparte, en Usuarios.
- */
 export default function ComunidadesAdmin({ onAviso }: Props) {
   const [vista, setVista] = useState<Vista>("ACTIVA");
   const [lista, setLista] = useState<ComunidadAdmin[] | null>(null);

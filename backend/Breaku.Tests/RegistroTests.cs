@@ -8,7 +8,6 @@ using static Breaku.Domain.Rules.ReglasRegistro;
 
 namespace Breaku.Tests;
 
-/// <summary>HU31: registro con correo @ucb.edu.bo, verificación por correo y límite de reenvíos.</summary>
 public class ReglasRegistroTests
 {
     private static readonly DateTime Ahora = new(2026, 12, 14, 10, 0, 0, DateTimeKind.Utc);
@@ -45,7 +44,6 @@ public class ReglasRegistroTests
         Assert.Matches("^[0-9a-f]{64}$", hash);
         Assert.NotEqual(token, hash);
         Assert.Equal(hash, HashDelToken(token));
-        // Valor conocido de SHA-256("abc").
         Assert.Equal("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", HashDelToken("abc"));
     }
 
@@ -62,8 +60,6 @@ public class ReglasRegistroTests
         Assert.Equal(EstadoToken.Usado, Estado(Ahora.AddHours(5), Ahora.AddMinutes(-1), Ahora));
         Assert.Equal(EstadoToken.Usado, Estado(Ahora.AddHours(-5), Ahora.AddHours(-6), Ahora));
     }
-
-    // ---------- límite de reenvíos
 
     [Fact]
     public void Sin_envios_previos_se_puede_enviar()
@@ -110,7 +106,6 @@ public class ReglasRegistroTests
     [Fact]
     public void Si_se_cumplen_los_dos_limites_se_espera_el_mayor()
     {
-        // 5 en la hora (el más viejo sale en 30 min) y el último hace 10 s (faltan 50 s).
         var envios = new[] { Ahora.AddMinutes(-30), Ahora.AddMinutes(-25), Ahora.AddMinutes(-20), Ahora.AddMinutes(-15), Ahora.AddSeconds(-10) };
 
         Assert.Equal(TimeSpan.FromMinutes(30), EsperaParaEnviar(envios, Ahora));
@@ -134,8 +129,6 @@ public class RegistroServiceTests
     }
 
     private static string TokenDelCorreo(MensajeCorreo m) => Regex.Match(m.Texto, @"token=([A-Za-z0-9_-]+)").Groups[1].Value;
-
-    // ---------- registro
 
     [Fact]
     public async Task Registrar_crea_la_cuenta_sin_verificar_con_la_contrasena_cifrada_y_manda_el_enlace()
@@ -258,8 +251,6 @@ public class RegistroServiceTests
         Assert.Single(repo.Usuarios);
     }
 
-    // ---------- verificación
-
     [Fact]
     public async Task Un_enlace_valido_verifica_el_correo()
     {
@@ -307,7 +298,7 @@ public class RegistroServiceTests
         await servicio.RegistrarAsync(Datos());
         var peticion = new VerificarCorreoRequest(TokenDelCorreo(correo.Enviados.Single()));
         await servicio.VerificarAsync(peticion);
-        repo.Usuarios.Single().CorreoVerificado = false; // aunque la cuenta siguiera sin verificar, el enlace ya se gastó
+        repo.Usuarios.Single().CorreoVerificado = false;
 
         var ex = await Assert.ThrowsAsync<ReglaNegocioException>(() => servicio.VerificarAsync(peticion));
 
@@ -342,8 +333,6 @@ public class RegistroServiceTests
         Assert.Equal("ENLACE_INVALIDO", ex.Codigo);
         Assert.False(repo.Usuarios.Single().CorreoVerificado);
     }
-
-    // ---------- reenvío
 
     [Fact]
     public async Task Reenviar_manda_un_enlace_nuevo_y_deja_sin_efecto_el_anterior()
@@ -382,7 +371,7 @@ public class RegistroServiceTests
     public async Task Reenviar_permite_cinco_por_hora_y_el_sexto_espera()
     {
         var (servicio, repo, correo, reloj) = Armar();
-        await servicio.RegistrarAsync(Datos()); // el registro cuenta como el primero
+        await servicio.RegistrarAsync(Datos());
         for (var i = 0; i < 4; i++)
         {
             reloj.Avanzar(TimeSpan.FromMinutes(2));
@@ -390,7 +379,7 @@ public class RegistroServiceTests
         }
         Assert.Equal(5, correo.Enviados.Count);
 
-        reloj.Avanzar(TimeSpan.FromMinutes(2)); // 10 min desde el primero: el minuto ya pasó, la hora no
+        reloj.Avanzar(TimeSpan.FromMinutes(2));
         var ex = await Assert.ThrowsAsync<DemasiadosEnviosException>(
             () => servicio.ReenviarAsync(new ReenviarVerificacionRequest("ana@ucb.edu.bo")));
 
@@ -431,8 +420,6 @@ public class RegistroServiceTests
 
         Assert.Equal("VALIDACION", ex.Codigo);
     }
-
-    // ---------- falsos
 
     private sealed class Reloj(DateTime inicio) : TimeProvider
     {

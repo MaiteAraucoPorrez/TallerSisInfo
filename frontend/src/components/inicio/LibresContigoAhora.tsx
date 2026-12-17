@@ -14,20 +14,14 @@ import { iniciales } from "@/lib/reglasHoyCampus";
 import estilos from "./LibresContigoAhora.module.css";
 
 const LIBRES = "/comunidades?pestana=libres";
-/** Tonos de los avatares: se elige por el id, así cada compañero conserva su color. */
 const TONOS = ["tonoA", "tonoB", "tonoC", "tonoD"] as const;
 
 type Props = {
   puente: Puente | undefined;
-  /** «hoy de 10:30 a 12:00» o «el martes de 09:30 a 11:00»: a qué puente se refiere. */
   cuando: string;
   className?: string;
 };
 
-/**
- * «Libres contigo»: hasta 3 compañeros de tu sede libres a la misma hora y compatibles en el test (matching de HU12), con su afinidad y
- * un «Saludar» rápido. Sin test o sin consentimiento invita a activarlo; sin sede no se muestra (Sugerencias ya lo pide).
- */
 export default function LibresContigoAhora({ puente, cuando, className = "" }: Props) {
   const reducir = useReducedMotion();
   const [resultado, setResultado] = useState<{ puenteId: number; datos: ResultadoMatching | null } | null>(null);
@@ -160,7 +154,6 @@ export default function LibresContigoAhora({ puente, cuando, className = "" }: P
                     {c.carrera ?? "Estudiante UCB"} · {c.minutosEnComun} min en común
                   </small>
                 </span>
-                {/* La afinidad del test (50 % o más para aparecer); el tiempo en común ya va en la línea de la carrera. */}
                 <span className={estilos.compatibilidad} title="Afinidad según el test" aria-label={`${c.afinidad} % de afinidad`}>
                   {c.afinidad}%
                 </span>

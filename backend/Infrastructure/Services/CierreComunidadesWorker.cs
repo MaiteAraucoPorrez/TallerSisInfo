@@ -58,7 +58,6 @@ public sealed class CierreComunidadesWorker : BackgroundService
             foreach (var id in archivadas)
             {
                 await tiempoReal.ComunidadActualizadaAsync(id, ComunidadEfimera.EstadoArchivada, 0, ct);
-                // HU18: sus avisos se apagaron (HU15): la campanita los quita al momento.
                 await tiempoReal.AvisosDeComunidadAsync(id, ct);
             }
         }

@@ -6,11 +6,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Application.Auth;
 
-/// <summary>
-/// HU40: pedir el enlace y restablecer la contraseña. Errores de <see cref="RestablecerAsync"/>:
-/// <see cref="ReglaNegocioException"/> con TOKEN_INVALIDO o VALIDACION. <see cref="PedirEnlaceAsync"/> no da errores de
-/// negocio: responde siempre lo mismo.
-/// </summary>
 public class RestablecimientoService
 {
     private readonly IVerificacionCorreoRepository _cuentas;
@@ -33,10 +28,6 @@ public class RestablecimientoService
 
     private DateTime Ahora => _reloj.GetUtcNow().UtcDateTime;
 
-    /// <summary>
-    /// Manda el enlace solo si la cuenta existe, no está bloqueada (baja, suspensión o desactivada) y no superó el límite.
-    /// En cualquier otro caso, y si el correo falla, responde igual.
-    /// </summary>
     public async Task<MensajeResponse> PedirEnlaceAsync(OlvideContrasenaRequest req, CancellationToken ct = default)
     {
         var respuesta = new MensajeResponse(ReglasRestablecimiento.MensajePedido);
@@ -60,15 +51,10 @@ public class RestablecimientoService
         }
         catch (CorreoNoEnviadoException)
         {
-            // Avisar el fallo revelaría que la cuenta existe. El remitente ya lo dejó en el log.
         }
         return respuesta;
     }
 
-    /// <summary>
-    /// Guarda la contraseña nueva. No inicia sesión. Un enlace inválido, vencido, usado o de una cuenta bloqueada da el
-    /// mismo error; una contraseña que no cumple la regla no gasta el enlace.
-    /// </summary>
     public async Task<MensajeResponse> RestablecerAsync(RestablecerContrasenaRequest req, CancellationToken ct = default)
     {
         var invalido = new ReglaNegocioException("TOKEN_INVALIDO", ReglasRestablecimiento.MensajeTokenInvalido);
@@ -81,7 +67,6 @@ public class RestablecimientoService
         var usuario = await _cuentas.BuscarUsuarioPorIdAsync(token.UsuarioId, ct) ?? throw invalido;
         if (await _cuentas.BloqueoAsync(usuario, ahora, ct) is not null) throw invalido;
 
-        // La confirmación la compara el formulario: acá solo llega la contraseña elegida.
         var error = ReglasCuenta.ValidarNueva(req.Nueva, req.Nueva);
         if (error is not null) throw new ReglaNegocioException("VALIDACION", error);
 

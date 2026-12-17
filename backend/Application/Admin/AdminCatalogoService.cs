@@ -3,10 +3,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Application.Admin;
 
-/// <summary>
-/// HU39: el administrador crea, edita y desactiva las zonas (campus) y las categorías del catálogo. Desactivar conserva
-/// los lugares asociados: solo los saca de recomendaciones y de los formularios nuevos. Todo queda en el historial.
-/// </summary>
 public class AdminCatalogoService
 {
     private readonly IAdminCatalogoRepository _repo;

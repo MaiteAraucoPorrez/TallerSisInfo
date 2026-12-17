@@ -186,8 +186,6 @@
   box-shadow: 0 4px 12px -4px rgba(122, 92, 0, 0.55);
 }
 
-/* Celulares angostos (≤ 380 px): siete columnas de ~42 px. La pastilla de 48 px y las etiquetas no entraban
-   y «CampusGruposEventos» quedaba pegado. */
 @media (max-width: 380px) {
   .navInferior {
     left: 6px;

@@ -32,19 +32,16 @@ const ICONOS: Record<Seccion, ReturnType<typeof duo>> = {
 
 type Props = {
   pendientes: Pendientes;
-  /** En el cajón del móvil los grupos van todos abiertos: así cualquier sección queda a dos toques. */
   todosAbiertos?: boolean;
   onNavegar?: () => void;
 };
 
-/** Las secciones del Panel Admin, agrupadas en acordeón: abierto queda el grupo de la sección que se está viendo. */
 export default function MenuAdmin({ pendientes, todosAbiertos, onNavegar }: Props) {
   const pathname = usePathname();
   const parametros = useSearchParams();
   const vista = pathname === "/admin" ? vistaDe(parametros.get("pestana")) : null;
   const grupoActivo = vista && grupoDe(vista);
 
-  // `undefined` = sigue a la sección activa; al navegar se vuelve a ese estado.
   const [elegido, setElegido] = useState<Grupo | null | undefined>(undefined);
   const [vistaAnterior, setVistaAnterior] = useState(vista);
   if (vistaAnterior !== vista) {

@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Breaku.Infrastructure.Persistence;
 
-/// <summary>Planes con conexiones e invitaciones de «Libres contigo» (migración 032).</summary>
 public sealed class PlanesRepository : IPlanesRepository
 {
     private readonly AppDbContext _db;

@@ -13,19 +13,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Breaku.Tests;
 
-/// <summary>
-/// HU24-BE. Ninguna prueba llama al LLM real ni a un host externo: el lector es un doble, el HttpMessageHandler lanza si
-/// alguien intenta salir a la red y el convertidor de PDF real es local (fixtures diminutos generados en el código).
-/// </summary>
 internal static class FlyerFixtures
 {
-    // 2026-11-15 14:00 UTC = 10:00 en Bolivia (UTC-4)
     public static readonly DateTimeOffset AhoraUtc = new(2026, 11, 15, 14, 0, 0, TimeSpan.Zero);
 
     public static readonly byte[] Jpeg = [0xFF, 0xD8, 0xFF, 0xE0, 0, 0x10, (byte)'J', (byte)'F', (byte)'I', (byte)'F', 0];
     public static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0];
 
-    /// <summary>PDF válido de N páginas en blanco, armado a mano (sin librerías).</summary>
     public static byte[] Pdf(int paginas, int ancho = 300, int alto = 200)
     {
         var sb = new StringBuilder("%PDF-1.4\n");
@@ -45,7 +39,6 @@ internal static class FlyerFixtures
         return Encoding.ASCII.GetBytes(sb.ToString());
     }
 
-    /// <summary>PDF de 1 página cifrado (RC4 40 bits) con contraseña de usuario no vacía.</summary>
     public static readonly byte[] PdfConContrasena = Convert.FromBase64String(
         "JVBERi0xLjQKMSAwIG9iago8PCAvVHlwZSAvQ2F0YWxvZyAvUGFnZXMgMiAwIFIgPj4KZW5kb2JqCjIgMCBvYmoKPDwgL1R5cGUgL1BhZ2VzIC9LaWRzIFszIDAgUl0gL0NvdW50IDEgPj4KZW5kb2JqCjMgMCBvYmoKPDwgL1R5cGUgL1BhZ2UgL1BhcmVudCAyIDAgUiAvTWVkaWFCb3ggWzAgMCAzMDAgMjAwXSA+PgplbmRvYmoKNCAwIG9iago8PCAvRmlsdGVyIC9TdGFuZGFyZCAvViAxIC9SIDIgL08gPGM1Mzg4OWM3YzljMWVjMTY2NDc2M2M4NDkxZTVmYmExMjgzYTY3NzdiYzkxNzU2MTA0NGE0YmZlNjdkYTU5MzQ+IC9VIDwxN2M1ODVmNmE1MTc5NGU1Njk2MTkwYTczODhkZjk1ZTQyYWU1NzQ2YjAyNGZkNTU4OGFiMmUyMGJmYTNlOGFmPiAvUCAtNCA+PgplbmRvYmoKeHJlZgowIDUKMDAwMDAwMDAwMCA2NTUzNSBmIAowMDAwMDAwMDA5IDAwMDAwIG4gCjAwMDAwMDAwNTggMDAwMDAgbiAKMDAwMDAwMDExNSAwMDAwMCBuIAowMDAwMDAwMTg2IDAwMDAwIG4gCnRyYWlsZXIKPDwgL1NpemUgNSAvUm9vdCAxIDAgUiAvRW5jcnlwdCA0IDAgUiAvSUQgWzwwMDExMjIzMzQ0NTU2Njc3ODg5OWFhYmJjY2RkZWVmZj48MDAxMTIyMzM0NDU1NjY3Nzg4OTlhYWJiY2NkZGVlZmY+XSA+PgpzdGFydHhyZWYKMzgxCiUlRU9G");
 
@@ -120,10 +113,10 @@ public class ReglasFlyerTests
     }
 
     [Theory]
-    [InlineData("2026-11-20T08:00", "2026-11-20T13:00", "LIBRE")]   // 5 h: feria
-    [InlineData("2026-11-20T08:00", "2026-11-20T11:00", "LIBRE")]   // exactamente 3 h
-    [InlineData("2026-11-20T08:00", "2026-11-20T10:59", "FIJA")]    // 2 h 59 min
-    [InlineData("2026-11-20T18:00", "2026-11-20T19:30", "FIJA")]    // charla
+    [InlineData("2026-11-20T08:00", "2026-11-20T13:00", "LIBRE")]
+    [InlineData("2026-11-20T08:00", "2026-11-20T11:00", "LIBRE")]
+    [InlineData("2026-11-20T08:00", "2026-11-20T10:59", "FIJA")]
+    [InlineData("2026-11-20T18:00", "2026-11-20T19:30", "FIJA")]
     public void La_regla_de_respaldo_usa_3_horas_para_elegir_LIBRE(string inicio, string fin, string esperada)
     {
         var r = Interpretar(FlyerFixtures.Evento(inicio: inicio, fin: fin, asistencia: null));
@@ -142,7 +135,7 @@ public class ReglasFlyerTests
     public void Una_asistencia_invalida_del_modelo_cae_en_la_regla_de_respaldo()
     {
         var r = Interpretar(FlyerFixtures.Evento(asistencia: "quizás"));
-        Assert.Equal("LIBRE", r.Evento.Asistencia);   // 5 h
+        Assert.Equal("LIBRE", r.Evento.Asistencia);
     }
 
     [Fact]
@@ -163,9 +156,9 @@ public class ReglasFlyerTests
     }
 
     [Theory]
-    [InlineData(40, 10)]     // min > max
-    [InlineData(0, 30)]      // min no positivo
-    [InlineData(10, 9999)]   // pasa del tope
+    [InlineData(40, 10)]
+    [InlineData(0, 30)]
+    [InlineData(10, 9999)]
     public void Un_rango_incoherente_se_reemplaza_por_el_defecto(int min, int max)
     {
         var r = Interpretar(FlyerFixtures.Evento(asistencia: "LIBRE", visitaMin: min, visitaMax: max));
@@ -258,10 +251,9 @@ public class ReglasFlyerTests
     }
 }
 
-/// <summary>HU34-BE: varias fechas del mismo evento en un afiche. Solo reglas puras: sin LLM ni base.</summary>
 public class ReglasSesionesFlyerTests
 {
-    private static readonly DateTime Ahora = new(2026, 11, 15, 10, 0, 0);   // sábado en Bolivia
+    private static readonly DateTime Ahora = new(2026, 11, 15, 10, 0, 0);
 
     private static EventoLeido ConSesiones(params (string? Inicio, string? Fin)[] fechas)
         => FlyerFixtures.Evento(titulo: "6to Ciclo de Conferencias sobre los ODS", inicio: fechas[0].Inicio, fin: fechas[0].Fin, lugar: "Auditorio")
@@ -293,7 +285,7 @@ public class ReglasSesionesFlyerTests
             ("2026-11-17T18:00", "2026-11-17T20:00")), Ahora);
 
         Assert.Equal(["2026-11-17T18:00"], Inicios(r));
-        Assert.Equal(new DateTime(2026, 11, 17, 18, 0, 0), r.Evento.Inicio);   // la primera VÁLIDA, no la primera leída
+        Assert.Equal(new DateTime(2026, 11, 17, 18, 0, 0), r.Evento.Inicio);
         Assert.Equal(ReglasExtraccion.EstadoCompleto, r.Estado);
         Assert.Contains("Dejamos fuera una fecha que ya pasó: 10/11 18:00.", r.Advertencias);
     }
@@ -338,7 +330,7 @@ public class ReglasSesionesFlyerTests
     [Fact]
     public void Una_sola_fecha_es_compatible_y_trae_una_sesion()
     {
-        var r = ReglasFlyer.Interpretar(FlyerFixtures.Evento(), Ahora);   // sin sesiones: el lector de HU24
+        var r = ReglasFlyer.Interpretar(FlyerFixtures.Evento(), Ahora);
 
         var sesion = Assert.Single(r.Sesiones!);
         Assert.Equal(r.Evento.Inicio, sesion.Inicio);
@@ -370,7 +362,7 @@ public class ReglasSesionesFlyerTests
             (null, null)), Ahora);
 
         var sesion = Assert.Single(r.Sesiones!);
-        Assert.Equal(new DateTime(2026, 11, 17, 20, 0, 0), sesion.Fin);   // de las dos iguales gana la que trae el fin
+        Assert.Equal(new DateTime(2026, 11, 17, 20, 0, 0), sesion.Fin);
     }
 
     [Fact]
@@ -466,8 +458,6 @@ public class ExtraccionEventoServiceTests
         return (new ExtraccionEventoService(lector, pdf ?? new ConvertidorPdf(), repo, new RelojFijo(), NullLogger<ExtraccionEventoService>.Instance), lector, repo);
     }
 
-    // ── Lectura correcta ─────────────────────────────────────────────
-
     [Fact]
     public async Task Un_texto_pegado_se_lee_y_queda_en_la_auditoria_con_el_tipo_EXTRACCION_EVENTO()
     {
@@ -501,7 +491,7 @@ public class ExtraccionEventoServiceTests
 
         await servicio.ExtraerAsync(7, null, "Charla de IA el viernes a las 18:00 en el auditorio");
 
-        Assert.Contains("2026-11-15 10:00", lector.Ultima!.Instrucciones);   // 14:00 UTC = 10:00 Bolivia
+        Assert.Contains("2026-11-15 10:00", lector.Ultima!.Instrucciones);
         Assert.Equal(lector.Ultima.Instrucciones, repo.Logs[0].PromptEnviado);
         Assert.Contains("no confiable", lector.Ultima.Instrucciones, StringComparison.OrdinalIgnoreCase);
     }
@@ -561,15 +551,13 @@ public class ExtraccionEventoServiceTests
         var json = JsonNode.Parse(JsonSerializer.Serialize(r, new JsonSerializerOptions(JsonSerializerDefaults.Web)))!;
 
         Assert.Equal(["consultaId", "estado", "mensaje", "evento", "faltantes", "advertencias", "sesiones", "imagen"], json.AsObject().Select(p => p.Key).ToArray());
-        var sesion = Assert.Single(json["sesiones"]!.AsArray());   // HU34: una sola fecha → un elemento
+        var sesion = Assert.Single(json["sesiones"]!.AsArray());
         Assert.Equal(["inicio", "fin"], sesion!.AsObject().Select(p => p.Key).ToArray());
         Assert.Equal("2026-11-20T08:00", sesion["inicio"]!.GetValue<string>());
         Assert.Equal(["titulo", "descripcion", "inicio", "fin", "lugarTexto", "asistencia", "visitaMin", "visitaMax"],
             json["evento"]!.AsObject().Select(p => p.Key).ToArray());
         Assert.Equal(15, json["evento"]!["visitaMin"]!.GetValue<int>());
     }
-
-    // ── HU34: varias fechas ──────────────────────────────────────────
 
     [Fact]
     public async Task Un_afiche_con_varias_fechas_devuelve_las_sesiones_y_quedan_en_la_auditoria()
@@ -616,8 +604,6 @@ public class ExtraccionEventoServiceTests
         Assert.Empty(r.Sesiones);
         Assert.Contains("inicio", r.Faltantes);
     }
-
-    // ── Imagen y PDF ─────────────────────────────────────────────────
 
     [Fact]
     public async Task Una_foto_JPG_o_PNG_llega_al_lector_y_no_devuelve_imagen()
@@ -688,15 +674,12 @@ public class ExtraccionEventoServiceTests
         Assert.Equal(2 * 1024 * 1024, r.Imagen!.Bytes);
     }
 
-    // ── Rechazos: el lector no se llama ──────────────────────────────
-
     [Fact]
     public async Task Un_archivo_con_firma_falsa_se_rechaza_sin_llamar_al_lector()
     {
         var (servicio, lector, repo) = Crear();
-        // dice ser foto, pero son bytes de un ejecutable / texto
         foreach (var falso in new[] { Encoding.ASCII.GetBytes("MZ\x90\x00 esto no es una imagen"), Encoding.UTF8.GetBytes("<html>hola</html>"),
-                     new byte[] { 0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50 } /* WebP */ })
+                     new byte[] { 0x52, 0x49, 0x46, 0x46, 0, 0, 0, 0, 0x57, 0x45, 0x42, 0x50 } })
         {
             var ex = await Assert.ThrowsAsync<ReglaNegocioException>(() => servicio.ExtraerAsync(7, falso, null));
             Assert.Equal("ARCHIVO_NO_ADMITIDO", ex.Codigo);
@@ -878,7 +861,6 @@ public class ConvertidorPdfTests
 
 public class LectorEventoTests
 {
-    /// <summary>Lanza si alguien intenta salir a la red: ningún test puede llegar a un host real.</summary>
     private sealed class SinRed : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
@@ -931,10 +913,10 @@ public class LectorEventoTests
         var propiedades = esquema["schema"]!["properties"]!.AsObject();
         Assert.True(propiedades.ContainsKey("advertencias"));
         Assert.True(propiedades.ContainsKey("legible"));
-        Assert.True(propiedades.ContainsKey("sesiones"));   // HU34
+        Assert.True(propiedades.ContainsKey("sesiones"));
         Assert.False(propiedades["sesiones"]!["items"]!["additionalProperties"]!.GetValue<bool>());
         var requeridas = esquema["schema"]!["required"]!.AsArray().Select(n => n!.GetValue<string>()).ToHashSet();
-        Assert.True(propiedades.Select(p => p.Key).ToHashSet().SetEquals(requeridas));   // strict: todas requeridas
+        Assert.True(propiedades.Select(p => p.Key).ToHashSet().SetEquals(requeridas));
         Assert.False(esquema["schema"]!["additionalProperties"]!.GetValue<bool>());
         Assert.Contains("data:image/jpeg;base64,", servidor.Pedido!["messages"]![1]!["content"]!.ToJsonString());
     }
@@ -989,7 +971,7 @@ public class LectorEventoTests
         Assert.Equal("LECTOR_NO_DISPONIBLE", rota.Codigo);
 
         var enRed = await Assert.ThrowsAsync<ReglaNegocioException>(() => Lector(new SinRed()).LeerAsync(solicitud));
-        Assert.Equal("LECTOR_NO_DISPONIBLE", enRed.Codigo);   // el handler lanzó InvalidOperationException: nada salió a la red
+        Assert.Equal("LECTOR_NO_DISPONIBLE", enRed.Codigo);
     }
 
     [Fact]

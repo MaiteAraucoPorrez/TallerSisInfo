@@ -2,11 +2,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Domain;
 
-/// <summary>
-/// Avisos de la campanita del administrador: qué le llega y con qué texto (hasta 200 caracteres, como cualquier aviso).
-/// Le llega a cada admin activo cuando hay algo que necesita su decisión, y queda leído para todos cuando uno lo resuelve
-/// (como en GitHub o en Slack: si otro ya se ocupó, no queda como pendiente).
-/// </summary>
 public static class ReglasAvisosAdmin
 {
     public const int LargoMaximo = 200;
@@ -23,7 +18,6 @@ public static class ReglasAvisosAdmin
         return ConCita(base_, motivo);
     }
 
-    /// <summary>Agrega el texto entre comillas, recortado para que el aviso quepa en 200 caracteres.</summary>
     private static string ConCita(string base_, string? texto)
     {
         if (string.IsNullOrWhiteSpace(texto)) return base_;

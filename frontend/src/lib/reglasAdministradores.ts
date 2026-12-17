@@ -1,6 +1,5 @@
 import type { TipoMovimiento } from "./administradores";
 
-/** Las mismas reglas que el servidor (ReglasAdministradores.ValidarAlta), para avisar antes de enviar. */
 export function errorAltaAdministrador(nombre: string, correo: string): string | null {
   const limpio = nombre.trim();
   if (limpio.length < 3) return "Escribe el nombre completo (al menos 3 caracteres).";
@@ -13,7 +12,6 @@ export function errorAltaAdministrador(nombre: string, correo: string): string |
   return null;
 }
 
-/** Qué se ve de cada movimiento en «Quién hizo qué». */
 export const ETIQUETA_MOVIMIENTO: Record<TipoMovimiento, string> = {
   LUGAR: "Catálogo",
   EVENTO: "Eventos",
@@ -25,16 +23,11 @@ export const ETIQUETA_MOVIMIENTO: Record<TipoMovimiento, string> = {
   SANCION: "Sanciones",
 };
 
-/**
- * Debajo de cada cuenta: quién la agregó y cuándo. Las cuentas creadas antes de esta función (por semilla) no tienen alta en
- * el historial.
- */
 export function textoAlta(agregadoPor: string | null, creadoEn: string): string {
   const fecha = new Date(creadoEn).toLocaleDateString("es-BO", { day: "numeric", month: "short", year: "numeric" });
   return agregadoPor ? `Agregada por ${agregadoPor} · ${fecha}` : `Cuenta inicial · ${fecha}`;
 }
 
-/** Hace cuánto, en palabras cortas (para la actividad). */
 export function haceCuanto(iso: string, ahora: Date): string {
   const minutos = Math.max(0, Math.round((ahora.getTime() - new Date(iso).getTime()) / 60000));
   if (minutos < 1) return "recién";
@@ -46,13 +39,9 @@ export function haceCuanto(iso: string, ahora: Date): string {
   return new Date(iso).toLocaleDateString("es-BO", { day: "numeric", month: "short" });
 }
 
-/**
- * El panel lleva al admin a «Mi cuenta» mientras use una contraseña temporal (se la puso otro admin). Ahí sí puede estar.
- */
 export const debeCambiarContrasena = (contrasenaTemporal: boolean | undefined, ruta: string) =>
   contrasenaTemporal === true && ruta !== RUTA_MI_CUENTA;
 
 export const RUTA_MI_CUENTA = "/admin/cuenta";
 
-/** «Mi cuenta» avisa al panel (ShellAdmin) que la contraseña ya no es temporal, sin recargar. */
 export const AVISO_PERFIL_ADMIN = "breaku:perfil-admin";

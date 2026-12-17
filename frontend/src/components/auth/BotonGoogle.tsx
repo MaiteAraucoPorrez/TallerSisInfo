@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState } from "react";
 import styles from "./LoginForm.module.css";
 
-/** El Client ID de Google (público). Sin él, el botón no aparece y todo sigue como antes. */
 export const GOOGLE_CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID?.trim() ?? "";
 
 type Gsi = {
@@ -18,7 +17,6 @@ type Gsi = {
 const URL_SCRIPT = "https://accounts.google.com/gsi/client";
 let cargando: Promise<Gsi> | null = null;
 
-/** Carga Google Identity Services una sola vez. */
 function cargarGsi(): Promise<Gsi> {
   const listo = (window as unknown as { google?: Gsi }).google;
   if (listo?.accounts?.id) return Promise.resolve(listo);
@@ -37,13 +35,10 @@ function cargarGsi(): Promise<Gsi> {
 }
 
 type Props = {
-  /** Recibe el ID token que da Google; el backend lo verifica en POST /api/auth/google. */
   alEntrar: (credencial: string) => void;
-  /** Sin la línea «o»: cuando Google es la única opción (registro). */
   solo?: boolean;
 };
 
-/** «Continuar con Google» con el botón oficial (Google exige su propio diseño). */
 export default function BotonGoogle({ alEntrar, solo = false }: Props) {
   const contenedor = useRef<HTMLDivElement>(null);
   const alEntrarActual = useRef(alEntrar);

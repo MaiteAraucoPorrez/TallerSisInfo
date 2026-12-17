@@ -5,7 +5,6 @@ public class Usuario
     public int Id { get; set; }
     public string Email { get; set; } = string.Empty;
     public string? PasswordHash { get; set; }
-    /// <summary>Cuenta de Google enlazada (claim «sub»); null si nunca entró con Google.</summary>
     public string? GoogleSub { get; set; }
     public string Nombre { get; set; } = null!;
     public string? Carrera { get; set; }

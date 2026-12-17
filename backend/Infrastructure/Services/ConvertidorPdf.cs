@@ -6,13 +6,9 @@ using SkiaSharp;
 
 namespace Breaku.Infrastructure.Services;
 
-/// <summary>
-/// Convierte un PDF a imágenes con PDFium (PDFtoImage 5.4.0). Se verificó en Windows; para publicar hay que usar
-/// <c>-r &lt;rid&gt;</c> y Linux no está verificado.
-/// </summary>
 public class ConvertidorPdf : IConvertidorPdf
 {
-    private static readonly object Candado = new();   // PDFium no es seguro entre hilos
+    private static readonly object Candado = new();
 
     public PaginasPdf Renderizar(byte[] pdf, int maxPaginas, int ladoMaxPx, int calidad)
     {
@@ -52,11 +48,10 @@ public class ConvertidorPdf : IConvertidorPdf
         }
     }
 
-    /// <summary>Acota el lado mayor a <paramref name="ladoMaxPx"/> sin ampliar páginas pequeñas.</summary>
     private static RenderOptions Acotar(Stream flujo, int pagina, RenderOptions opciones, int ladoMaxPx)
     {
         flujo.Position = 0;
-        var tam = Conversion.GetPageSize(flujo, pagina, leaveOpen: true, password: null);   // en puntos (1/72")
+        var tam = Conversion.GetPageSize(flujo, pagina, leaveOpen: true, password: null);
         var mayor = Math.Max(tam.Width, tam.Height);
         if (mayor <= 0) return opciones;
         var ancho = (int)Math.Round(tam.Width * ladoMaxPx / mayor);

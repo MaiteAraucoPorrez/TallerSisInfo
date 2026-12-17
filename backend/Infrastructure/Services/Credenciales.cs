@@ -23,10 +23,6 @@ public sealed class HasherBCrypt : IHasherContrasenas
     }
 }
 
-/// <summary>
-/// Verifica el «ID token» de Google Identity Services con las claves públicas de Google (las descarga y las cachea la
-/// librería oficial). Solo necesita el Client ID: este flujo no usa client secret.
-/// </summary>
 public sealed class VerificadorGoogle : IVerificadorGoogle
 {
     private readonly string? _clientId;
@@ -49,7 +45,6 @@ public sealed class VerificadorGoogle : IVerificadorGoogle
                 new GoogleJsonWebSignature.ValidationSettings { Audience = [_clientId] });
             return new ReglasCuenta.IdentidadGoogle(datos.Subject, datos.Email ?? "", datos.EmailVerified, datos.Name);
         }
-        // Un token mal formado no lanza InvalidJwtException sino FormatException o JsonException: también es «no válido».
         catch (Exception ex) when (ex is InvalidJwtException or FormatException or ArgumentException or System.Text.Json.JsonException
                                        or Newtonsoft.Json.JsonException)
         {

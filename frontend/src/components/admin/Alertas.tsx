@@ -10,18 +10,11 @@ const fecha = (iso: string) =>
   new Date(iso).toLocaleString("es-BO", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 
 type Props = {
-  /** Avisos breves del panel (el mismo toast de las demás pestañas). */
   onAviso: (texto: string) => void;
-  /** Abre el detalle del estudiante en la pestaña Usuarios, donde se decide (advertir, suspender, dar de baja). */
   onRevisar: (usuarioId: number) => void;
-  /** Cuántas alertas hay, para la cifra de la pestaña. */
   onCantidad?: (cantidad: number) => void;
 };
 
-/**
- * HU32: estudiantes con alertas activas (intentos bloqueados por seguridad o reportes acumulados), para revisarlos y
- * decidir. El sistema nunca sanciona solo: «Revisar» abre su detalle y «Descartar» saca la alerta sin sancionar.
- */
 export default function Alertas({ onAviso, onRevisar, onCantidad }: Props) {
   const [lista, setLista] = useState<AlertaEstudiante[] | null>(null);
   const [error, setError] = useState("");
@@ -38,7 +31,6 @@ export default function Alertas({ onAviso, onRevisar, onCantidad }: Props) {
   }, [onCantidad]);
 
   useEffect(cargar, [cargar]);
-  // Una alerta nueva (aviso en vivo) o volver a la pestaña trae la lista al día.
   useRefrescoAutomatico(cargar);
 
   async function descartar(a: AlertaEstudiante) {

@@ -1,19 +1,11 @@
 namespace Breaku.Domain.Rules;
 
-/// <summary>
-/// Planes con tus conexiones de «Libres contigo» (migración 032): armar un plan para los dos en el rato libre que
-/// comparten hoy, o invitar a la conexión a una comunidad tuya o a un evento de hoy que caiga en ese rato.
-/// Reglas puras: las horas son de Bolivia y los días van de 1 (lunes) a 6 (sábado), como en los puentes.
-/// </summary>
 public static class ReglasPlan
 {
-    /// <summary>Un plan es para los dos: con el cupo justo, nadie más ocupa el lugar.</summary>
     public const short ParticipantesPlan = 2;
 
-    /// <summary>Si del rato en común quedan menos minutos que esto, ya no se propone un plan.</summary>
     public const int MinutosMinimosRestantes = 15;
 
-    /// <summary>Lo mismo que permite una comunidad (<c>ck_com_duracion</c>).</summary>
     public const int MaximoMinutos = 240;
 
     public const int MaximoLargoActividad = 100;
@@ -37,10 +29,6 @@ public static class ReglasPlan
         public int Minutos => (int)(Fin.ToTimeSpan() - Inicio.ToTimeSpan()).TotalMinutes;
     }
 
-    /// <summary>
-    /// Los ratos libres que los dos comparten HOY y todavía no terminaron (30 min o más en común, como el matching),
-    /// recortados a «desde ahora» (redondeado a los 5 minutos) y a 4 horas como máximo. Ordenados por hora.
-    /// </summary>
     public static List<Tramo> TramosDeHoy(IEnumerable<(int Id, ReglasMatching.Franja Franja)> misPuentes,
         IEnumerable<ReglasMatching.Franja> susPuentes, int diaHoy, TimeOnly ahora)
     {
@@ -66,10 +54,6 @@ public static class ReglasPlan
             .ToList();
     }
 
-    /// <summary>
-    /// Saca de los ratos lo que alguno de los dos ya tiene comprometido (comunidades creadas o confirmadas): un rato puede
-    /// partirse en dos. Quedan solo los pedazos de <see cref="MinutosMinimosRestantes"/> minutos o más.
-    /// </summary>
     public static List<Tramo> QuitarOcupados(IEnumerable<Tramo> tramos, IReadOnlyCollection<(TimeOnly Inicio, TimeOnly Fin)> ocupados)
     {
         var libres = new List<Tramo>();
@@ -90,7 +74,6 @@ public static class ReglasPlan
         if (oFin < t.Fin) yield return t with { Inicio = oFin };
     }
 
-    /// <summary>10:31 → 10:35 con paso 5. Si ya está en el paso, queda igual. No pasa de 23:55.</summary>
     public static TimeOnly RedondearArriba(TimeOnly hora, int paso)
     {
         var minutos = hora.Hour * 60 + hora.Minute + (hora.Second > 0 || hora.Millisecond > 0 ? 1 : 0);
@@ -98,25 +81,17 @@ public static class ReglasPlan
         return redondeado >= 24 * 60 ? new TimeOnly(23, 55) : new TimeOnly(redondeado / 60, redondeado % 60);
     }
 
-    /// <summary>¿Se pisan [inicio, fin) y el tramo? (basta con un minuto en común).</summary>
     public static bool SeSuperpone(TimeOnly inicio, TimeOnly fin, Tramo tramo) => inicio < tramo.Fin && fin > tramo.Inicio;
 
     public static bool CaeEnAlgunTramo(TimeOnly inicio, TimeOnly fin, IEnumerable<Tramo> tramos)
         => tramos.Any(t => SeSuperpone(inicio, fin, t));
 
-    /// <summary>
-    /// El rato que eligió el estudiante. Un puente puede quedar partido en dos ratos, así que además del puente se mira la hora;
-    /// basta con que se crucen, porque el inicio avanza mientras la pantalla está abierta. Sin horas, el primero del puente.
-    /// </summary>
     public static Tramo? Elegir(IEnumerable<Tramo> tramos, int puenteId, TimeOnly? inicio, TimeOnly? fin)
         => tramos.Where(t => t.MiPuenteId == puenteId && (inicio is not { } i || fin is not { } f || SeSuperpone(i, f, t)))
             .Select(t => (Tramo?)t).FirstOrDefault();
 
     public static string ActividadDelPlan(string lugar) => Recortar($"Plan en {lugar.Trim()}", MaximoLargoActividad);
 
-    /// <summary>
-    /// Nunca vacío: AsistenciaService usa un texto original vacío para reconocer a un organizador heredado (HU28).
-    /// </summary>
     public static string TextoOriginal(string nombreConexion) => $"Plan con {nombreConexion.Trim()} desde Libres contigo";
 
     public static string MensajePlan(string quien, string lugar, TimeOnly inicio, TimeOnly fin)
@@ -132,7 +107,6 @@ public static class ReglasPlan
 
     private static string Hora(TimeOnly t) => t.ToString("HH:mm");
 
-    /// <summary>Arma el aviso y, si pasa de 200 caracteres, recorta solo el nombre variable (con «…»).</summary>
     private static string Aviso(Func<string, string> armar, string variable)
     {
         var mensaje = armar(variable);

@@ -13,11 +13,9 @@ type Props = {
   lugar: LugarAdmin;
   onCerrar: () => void;
   onEliminado: (mensaje: string) => void;
-  /** Si ya se usó, no se puede eliminar: se ofrece desactivarlo. */
   onDesactivar: (lugar: LugarAdmin) => void;
 };
 
-/** Confirmación antes de eliminar un lugar. Un lugar que ya se usó no se elimina (rompería el historial): se desactiva. */
 export default function EliminarLugar({ lugar, onCerrar, onEliminado, onDesactivar }: Props) {
   const reducir = useReducedMotion();
   const enCliente = useSyncExternalStore(sinSuscripcion, () => true, () => false);

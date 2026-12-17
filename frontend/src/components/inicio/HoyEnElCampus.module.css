@@ -1,4 +1,3 @@
-/* «Hoy en el campus»: tarjeta blanca de Inicio con una línea de tiempo vertical y la marca «Ahora». */
 .tarjeta {
   padding: 18px;
   border: 1px solid var(--borde-suave);
@@ -39,8 +38,6 @@
   transition: transform 250ms var(--curva-salida);
 }
 
-/* ---------- Línea de tiempo ---------- */
-
 .linea {
   --col-hora: 46px;
   --col-punto: 18px;
@@ -52,7 +49,6 @@
   list-style: none;
 }
 
-/* El riel vertical que une los puntos. */
 .linea::before {
   content: "";
   position: absolute;
@@ -147,7 +143,6 @@
   font-weight: 800;
 }
 
-/* En curso: punto amarillo que late, hora y etiqueta en amarillo. */
 .evento[data-estado="en-curso"] .punto {
   border-color: var(--ucb-amarillo-oscuro);
   background: var(--ucb-amarillo);
@@ -170,8 +165,6 @@
   background: var(--ucb-amarillo-suave);
   color: var(--ucb-amarillo-oscuro);
 }
-
-/* ---------- Marca «Ahora» ---------- */
 
 .ahora {
   display: grid;
@@ -206,14 +199,11 @@
   white-space: nowrap;
 }
 
-/* La línea punteada que marca el momento actual. */
 .ahoraTexto::after {
   content: "";
   flex: 1;
   border-top: 1.5px dashed rgba(5, 40, 69, 0.25);
 }
-
-/* ---------- Carga, vacío y nota ---------- */
 
 .cargando {
   display: grid;

@@ -6,10 +6,8 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Tests;
 
-/// <summary>Campanita del admin: reportes nuevos y eventos por revisar (migración 030).</summary>
 public class AvisosAdminTests
 {
-    /// <summary>Lo que se pidió avisar o cerrar, en orden.</summary>
     internal sealed class AvisosFalsos : IAvisosAdmin
     {
         public List<string> Llamadas { get; } = [];
@@ -45,7 +43,6 @@ public class AvisosAdminTests
             return Task.FromResult<IReadOnlyList<int>>([]);
         }
 
-        // HU32
         public CandidatoAlerta? Candidato { get; init; }
         public DateTime? DesdePedido { get; private set; }
         public List<(string Tipo, int Objetivo, string Mensaje)> Alertas { get; } = [];
@@ -82,8 +79,6 @@ public class AvisosAdminTests
         public Task ComunidadActualizadaAsync(int comunidadId, string estado, int confirmados, CancellationToken ct = default) => Task.CompletedTask;
     }
 
-    // ── Textos ──
-
     [Fact]
     public void El_aviso_de_reporte_dice_el_motivo_y_cita_la_descripcion()
     {
@@ -103,8 +98,6 @@ public class AvisosAdminTests
     [Fact]
     public void Sin_motivo_el_aviso_de_evento_no_lleva_cita()
         => Assert.Equal("«Feria de ciencias» espera tu revisión.", ReglasAvisosAdmin.MensajeEventoPorRevisar(" Feria de ciencias ", null));
-
-    // ── Servicio ──
 
     [Fact]
     public async Task Un_reporte_nuevo_avisa_a_los_admins_en_vivo()
@@ -136,8 +129,6 @@ public class AvisosAdminTests
         Assert.Empty(enVivo.Avisados);
     }
 
-    // ── Reportes ──
-
     private sealed class RepoReportes : IReporteRepository
     {
         public Task<List<LugarReportableDto>> ListarLugaresAsync(CancellationToken ct = default) => Task.FromResult(new List<LugarReportableDto>());
@@ -165,8 +156,6 @@ public class AvisosAdminTests
             () => new ReporteService(new RepoReportes(), avisos).CrearAsync(1, new NuevoReporteDto("ERROR_APP", null, "corto")));
         Assert.Empty(avisos.Llamadas);
     }
-
-    // ── HU32: alertas ──
 
     private sealed class RelojFijo(DateTime ahora) : TimeProvider
     {

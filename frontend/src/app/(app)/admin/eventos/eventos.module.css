@@ -1,4 +1,3 @@
-/* Moderación de eventos con el mismo estilo que Eventos del estudiante: portada con foto, tarjetas blancas y botones de la app. */
 .pagina {
   box-sizing: border-box;
   width: 100%;
@@ -72,7 +71,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* El evento que abrió el aviso de la campanita. */
 .evento[data-destacado="true"] {
   outline: 3px solid var(--ucb-amarillo);
   outline-offset: 3px;
@@ -131,8 +129,6 @@
   height: 180px;
 }
 
-/* ---------- Tarjeta de cada evento ---------- */
-
 .evento {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
@@ -152,7 +148,6 @@
   }
 }
 
-/* Sin foto, el detalle es el único hijo: ocupa todo el ancho en vez de caer en la columna de la foto. */
 .evento > :only-child {
   grid-column: 1 / -1;
 }
@@ -266,8 +261,6 @@
   justify-self: stretch;
 }
 
-/* ---------- HU34: fechas de un mismo afiche ---------- */
-
 .sesiones {
   display: grid;
   gap: 8px;
@@ -297,8 +290,6 @@
   font-weight: 500;
   overflow-wrap: anywhere;
 }
-
-/* ---------- Sin pendientes ---------- */
 
 .vacio {
   display: grid;
@@ -353,8 +344,6 @@
   }
 }
 
-/* ---------- HU26: pestañas En revisión / Publicados ---------- */
-
 .pestanas {
   display: inline-flex;
   max-width: 100%;
@@ -403,8 +392,6 @@
   font-size: 0.74rem;
   font-weight: 800;
 }
-
-/* ---------- HU26: Editar y aprobar ---------- */
 
 .edicion {
   display: grid;
@@ -463,8 +450,6 @@
     grid-template-columns: 1fr;
   }
 }
-
-/* ---------- HU26: historial de rechazados ---------- */
 
 .estadoRechazado {
   display: inline-flex;

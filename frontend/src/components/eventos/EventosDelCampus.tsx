@@ -15,7 +15,6 @@ const RANGOS: { valor: RangoEventos; etiqueta: string; vacio: string }[] = [
 
 type Respuesta = { clave: string; eventos: EventoPublico[]; error: string };
 
-/** HU22: eventos publicados y vigentes del campus, con las pestañas Hoy y Esta semana. */
 export default function EventosDelCampus() {
   const [rango, setRango] = useState<RangoEventos>("hoy");
   const [intento, setIntento] = useState(0);
@@ -42,7 +41,6 @@ export default function EventosDelCampus() {
     };
   }, [rango, intento, clave]);
 
-  // Mientras llega la respuesta de la pestaña actual no se muestra la de la anterior.
   const actual = respuesta?.clave === clave ? respuesta : null;
   const hoy = ahoraBoliviaParaFormulario().slice(0, 10);
   const vacio = RANGOS.find((r) => r.valor === rango)?.vacio ?? "";

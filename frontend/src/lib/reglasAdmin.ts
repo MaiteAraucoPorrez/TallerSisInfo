@@ -5,12 +5,10 @@ export const ETIQUETA_ACCION_VALIDACION: Record<AccionValidacionLugar, string> =
   desvalidar: "Desvalidar",
 };
 
-/** HU16: el admin puede quitar la validación de un lugar que antes aprobó; la API acepta ambos valores. */
 export function accionValidacionLugar(validado: boolean): AccionValidacionLugar {
   return validado ? "desvalidar" : "validar";
 }
 
-/** HU16: solo quitar la validación pide confirmación; validar se hace de una vez. */
 export function pideConfirmacionValidacion(accion: AccionValidacionLugar): boolean {
   return accion === "desvalidar";
 }
@@ -20,10 +18,6 @@ export const ETIQUETA_CONFIRMAR_DESVALIDAR = "Quitar validación";
 
 export const tituloConfirmarDesvalidar = (nombre: string): string => `¿Quitar la validación de «${nombre}»?`;
 
-/**
- * HU35 y HU38: desde un reporte pendiente el admin puede quitar la comunidad o bajar el evento reportado (con motivo
- * obligatorio, el reporte queda resuelto y no se sanciona a nadie). «Bajar evento» solo si el evento sigue PUBLICADO.
- */
 export type AccionModeracionReporte = "quitar" | "bajar";
 
 export function accionModeracionDeReporte(r: {
@@ -58,10 +52,6 @@ export const TEXTOS_MODERACION_REPORTE: Record<
   },
 };
 
-/**
- * HU37: las pantallas del panel son solo para administradores. Con sesión ya cargada y un usuario que no es admin, se lo
- * manda al inicio (la API ya responde 403, pero no debería ver ni la pantalla).
- */
 export function debeIrAlInicio(sesionCargada: boolean, haySesion: boolean, esAdministrador: boolean): boolean {
   return sesionCargada && haySesion && !esAdministrador;
 }

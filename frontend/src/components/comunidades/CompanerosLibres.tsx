@@ -98,11 +98,9 @@ export default function CompanerosLibres() {
       const conexiones = await listarConexiones();
       setCarga((c) => (c.tipo === "listo" ? { ...c, conexiones } : c));
     } catch {
-      // Si falla, la próxima acción o el próximo aviso lo pone al día.
     }
   }, []);
 
-  // Un saludo nuevo o aceptado llega como aviso: se actualizan las listas sin recargar.
   useEventoEnVivo("avisosCambiaron", () => {
     void refrescarConexiones();
     setIntento((n) => n + 1);
@@ -139,7 +137,6 @@ export default function CompanerosLibres() {
     setIntento((n) => n + 1);
   }
 
-  /** Tras saludar o responder, la tarjeta cambia al instante y las listas se ponen al día. */
   function actualizarCompanero(usuarioId: number, cambio: Partial<CompaneroCompatible>) {
     setBusqueda((b) =>
       b.tipo === "listo"
@@ -293,7 +290,6 @@ export default function CompanerosLibres() {
     </section>
   );
 
-  /** Responder desde «Te quieren conocer» también actualiza la tarjeta de esa persona en la lista. */
   function actualizarPorConexion(c: Conexion) {
     setBusqueda((b) =>
       b.tipo === "listo"
@@ -318,7 +314,6 @@ function tieneBorrador(): boolean {
   }
 }
 
-/** Antes del test no se muestra a nadie: se invita a hacerlo y se explica qué se comparte. */
 function InvitacionTest({ preguntas, minutos, conBorrador, onEmpezar }: { preguntas: number; minutos: number; conBorrador: boolean; onEmpezar: () => void }) {
   return (
     <div className={estilos.invitacion}>
@@ -365,7 +360,6 @@ function InvitacionTest({ preguntas, minutos, conBorrador, onEmpezar }: { pregun
   );
 }
 
-/** Saludos recibidos y conexiones aceptadas: lo que más importa, arriba. */
 function TusConexiones({ conexiones, onRespondida }: { conexiones: Conexiones; onRespondida: (c: Conexion) => void }) {
   const { recibidas, aceptadas } = conexiones;
   const [planCon, setPlanCon] = useState<Conexion | null>(null);
@@ -403,7 +397,6 @@ function TusConexiones({ conexiones, onRespondida }: { conexiones: Conexiones; o
                     Libres el {DIAS[c.diaSemana]} de {hhmm(c.horaInicio)} a {hhmm(c.horaFin)}
                   </span>
                 </div>
-                {/* Lo principal es armar algo juntos hoy; el correo queda como dato, por si lo necesitan. */}
                 <div className={estilos.accionesConexion}>
                   <motion.button
                     type="button"
@@ -623,7 +616,6 @@ function Resultado({
                   <strong>{c.nombre}</strong>
                   {meta && <small>{meta}</small>}
                 </div>
-                {/* Solo el test: qué tanto se parecen. El tiempo que comparten va aparte, en la línea de abajo. */}
                 <span className={estilos.porcentaje} aria-label={`${c.afinidad} % de afinidad`} title="Qué tanto se parecen según el test">
                   {c.afinidad}
                   <small>%</small>
@@ -672,7 +664,6 @@ function Resultado({
   );
 }
 
-/** El botón de cada tarjeta según el estado del saludo con esa persona. */
 function AccionConexion({
   companero,
   puenteId,

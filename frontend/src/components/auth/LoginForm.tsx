@@ -30,7 +30,6 @@ import styles from "./LoginForm.module.css";
 const FORMATO_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const DOMINIO_INSTITUCIONAL = "@ucb.edu.bo";
 
-// HU31: se entra con correo y contraseña (con el correo verificado) o con Google institucional.
 const RECUPERAR_GOOGLE = "https://accounts.google.com/signin/recovery";
 
 type Modo = "login" | "registro";
@@ -61,10 +60,6 @@ function IconoEscudo() {
   );
 }
 
-/**
- * `sobreVideo`: en el login de pantallas anchas el formulario va sobre el video, en vidrio azul marino (como las tarjetas de
- * las portadas); en el celular sigue claro.
- */
 export default function LoginForm({ modoInicial = "login", sobreVideo = false }: { modoInicial?: Modo; sobreVideo?: boolean }) {
   const router = useRouter();
   const sesion = useSyncExternalStore(suscribirSesion, obtenerSesion, () => null);
@@ -74,7 +69,6 @@ export default function LoginForm({ modoInicial = "login", sobreVideo = false }:
   const [errorServidor, setErrorServidor] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [comoAdmin, setComoAdmin] = useState(false);
-  // Correo de la cuenta sin verificar que intentó entrar: con él se ofrece «Reenviar correo».
   const [sinVerificar, setSinVerificar] = useState("");
 
   const esRegistro = modoInicial === "registro";
@@ -83,9 +77,7 @@ export default function LoginForm({ modoInicial = "login", sobreVideo = false }:
     if (sesion) router.replace(rutaDeEntrada(sesion));
   }, [sesion, router]);
 
-  // Aviso de un solo uso: cuenta eliminada (HU29) o sesión cortada por una sanción (HU28).
   const avisoSesion = useSyncExternalStore(suscribirAvisoLogin, tomarAvisoLogin, () => "");
-  // En «Crear cuenta» no se muestra: llegar aquí ya lo descarta.
   useEffect(() => {
     if (esRegistro) descartarAvisoLogin();
   }, [esRegistro]);

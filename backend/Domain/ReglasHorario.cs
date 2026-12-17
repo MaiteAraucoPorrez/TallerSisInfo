@@ -10,10 +10,8 @@ public static class ReglasHorario
 
     public const string MensajeDuracionMinima = "Una clase dura al menos 45 minutos.";
 
-    /// <summary>La última hora a la que puede empezar una clase (20:15), para que dure 45 min antes de las 21:00.</summary>
     public static readonly TimeOnly InicioMasTarde = FinMasTarde.AddMinutes(-DuracionMinimaMin);
 
-    /// <summary>La primera hora a la que puede terminar una clase (08:00), si empezó a las 07:15.</summary>
     public static readonly TimeOnly FinMasTemprano = InicioMasTemprano.AddMinutes(DuracionMinimaMin);
 
     public static string? ValidarBloque(string? materia, int diaSemana, TimeOnly inicio, TimeOnly fin)

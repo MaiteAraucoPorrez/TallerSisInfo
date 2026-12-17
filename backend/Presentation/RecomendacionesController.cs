@@ -42,12 +42,6 @@ public class RecomendacionesController : ControllerBase
     public Task<IActionResult> Recomendar(SolicitudRecomendacionDto req, CancellationToken ct)
         => Ejecutar(async () => Ok(await _service.RecomendarAsync(UsuarioId, req, ct)));
 
-    /// <summary>
-    /// Eventos y comunidades de hoy que caben en el puente elegido: «También en tu puente» de «Para ti». Con `entrada` (el chat)
-    /// deja solo lo que trata del mismo tema, y lo que no cabe en el puente va aparte en `eventosFuera` y `comunidadesFuera`.
-    /// </summary>
-    /// <response code="200">Las listas, vacías si no hay nada o si el puente es de otro día (`esHoy` en falso).</response>
-    /// <response code="404">El puente no existe o no es tuyo.</response>
     [HttpGet("en-tu-puente")]
     [ProducesResponseType(typeof(EnTuPuenteDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -78,7 +72,6 @@ public class RecomendacionesController : ControllerBase
         }
         catch (Exception ex) when (ex is not OperationCanceledException and not UnauthorizedAccessException)
         {
-            // HU30: un error que no esperábamos (por ejemplo, al leer el historial) responde 500 controlado y trazable.
             var traza = HttpContext.TraceIdentifier;
             _logger.LogError(ex, "Error inesperado en recomendaciones (traza {Traza})", traza);
             return StatusCode(StatusCodes.Status500InternalServerError,

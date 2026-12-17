@@ -20,7 +20,6 @@ import estilos from "./ShellAdmin.module.css";
 
 const RESORTE = { type: "spring", bounce: 0.18, duration: 0.45 } as const;
 
-// Una sola campanita a la vez (la de la barra lateral o la de la barra de arriba): si no, cada aviso nuevo saldría dos veces.
 const ESCRITORIO = "(min-width: 1025px)";
 const seguirAncho = (avisar: () => void) => {
   const consulta = window.matchMedia(ESCRITORIO);
@@ -45,7 +44,6 @@ export default function ShellAdmin({ sesion, children }: { sesion: Sesion; child
     if (fueraDeAdmin) router.replace("/admin/inicio");
   }, [fueraDeAdmin, router]);
 
-  // Con una contraseña temporal (la puso otro admin), el panel lleva a «Mi cuenta» hasta que la persona cree la suya.
   const [contrasenaTemporal, setContrasenaTemporal] = useState<boolean | undefined>(undefined);
   useEffect(() => {
     let activo = true;
@@ -65,7 +63,6 @@ export default function ShellAdmin({ sesion, children }: { sesion: Sesion; child
     if (irAMiCuenta) router.replace(RUTA_MI_CUENTA);
   }, [irAMiCuenta, router]);
 
-  // Las cifras del menú. El panel las actualiza con AVISO_PENDIENTES cuando el admin resuelve o descarta algo.
   const [pendientes, setPendientes] = useState<Pendientes>({});
   const cargarPendientes = useCallback(() => {
     void obtenerResumen()
@@ -83,7 +80,6 @@ export default function ShellAdmin({ sesion, children }: { sesion: Sesion; child
     return () => window.removeEventListener(AVISO_PENDIENTES, alCambiar);
   }, []);
 
-  // Móvil: la barra lateral se abre como cajón. Se cierra al navegar, con Escape, tocando fuera o al ensanchar.
   const [cajon, setCajon] = useState(false);
   const abrirCajon = cajon && !escritorio;
   const cerrar = useRef<HTMLButtonElement>(null);

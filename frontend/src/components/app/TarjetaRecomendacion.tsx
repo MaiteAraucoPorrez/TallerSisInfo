@@ -57,7 +57,6 @@ export default function TarjetaRecomendacion({ recomendacion: r, destacada = fal
           <span>{r.explicacion}</span>
         </p>
 
-        {/* HU30: por qué salió este lugar según tus «me gusta». Solo aparece cuando la búsqueda se personalizó. */}
         {porQue && (
           <p className={estilos.porQue}>
             <IconoPulgarArriba tamano={14} />
