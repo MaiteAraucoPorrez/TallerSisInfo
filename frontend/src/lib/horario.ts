@@ -1,9 +1,6 @@
 import { pedirApi } from "./api";
 
-export const HORA_MINIMA = "07:15";
-export const HORA_MAXIMA = "21:00";
 export const DURACION_MINIMA_MIN = 45;
-export const HORA_INICIO_MAXIMA = "20:15";
 export const HORA_FIN_MINIMA = "08:00";
 export const MENSAJE_DURACION_MINIMA = "Una clase dura al menos 45 minutos.";
 

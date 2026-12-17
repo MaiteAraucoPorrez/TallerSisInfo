@@ -63,7 +63,7 @@ export default function PuentesDetectados({ puentes, cargando, error, onReintent
           <h3 id="despues-titulo" className={estilos.subtitulo}>
             <IconoLuna tamano={14} /> Después de clases
           </h3>
-          <p className={estilos.subnota}>No es un puente: es tu tiempo libre desde la última clase hasta las 21:00.</p>
+          <p className={estilos.subnota}>No es un puente: es tu tiempo libre desde la última clase hasta las 21:00, o hasta las 15:00 los sábados.</p>
           <ul className={estilos.listaTenue}>
             {despues.map((p) => (
               <li key={p.id}>

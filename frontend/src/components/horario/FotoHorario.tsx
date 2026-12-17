@@ -9,9 +9,6 @@ import {
   ClaseLeida,
   FOTO_BYTES_MAXIMOS,
   FOTO_TIPOS,
-  HORA_INICIO_MAXIMA,
-  HORA_MAXIMA,
-  HORA_MINIMA,
   MENSAJE_DURACION_MINIMA,
   OpcionAsistencia,
   ResultadoLote,
@@ -22,6 +19,7 @@ import {
   guardarLote,
   leerFotoHorario,
 } from "@/lib/horario";
+import { HORA_MINIMA, errorFinDeClase, horaInicioMaximaPara, horaMaximaPara } from "@/lib/reglasDiasDeClase";
 import estilos from "./FotoHorario.module.css";
 
 const DIAS = ["", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
@@ -104,6 +102,8 @@ export default function FotoHorario({ onCerrar, onGuardado, onActualizado }: Pro
     if (elegidas.length === 0) return;
     const corta = elegidas.find((c) => !duraLoMinimo(c.horaInicio, c.horaFin));
     if (corta) return setError(`${corta.materia}: ${MENSAJE_DURACION_MINIMA} Corrige la hora de fin.`);
+    const tarde = elegidas.find((c) => errorFinDeClase(c.diaSemana, c.horaFin));
+    if (tarde) return setError(`${tarde.materia}: ${errorFinDeClase(tarde.diaSemana, tarde.horaFin)}`);
     setPaso("guardando");
     setError("");
     try {
@@ -333,7 +333,7 @@ export default function FotoHorario({ onCerrar, onGuardado, onActualizado }: Pro
                           compacto
                           valor={f.horaInicio}
                           min={HORA_MINIMA}
-                          max={HORA_INICIO_MAXIMA}
+                          max={horaInicioMaximaPara(f.diaSemana)}
                           onCambio={(v) => cambiarFila(f.clave, { horaInicio: v })}
                           etiqueta="Inicio"
                         />
@@ -341,7 +341,7 @@ export default function FotoHorario({ onCerrar, onGuardado, onActualizado }: Pro
                           compacto
                           valor={f.horaFin}
                           min={finMinimoPara(f.horaInicio)}
-                          max={HORA_MAXIMA}
+                          max={horaMaximaPara(f.diaSemana)}
                           onCambio={(v) => cambiarFila(f.clave, { horaFin: v })}
                           etiqueta="Fin"
                         />
