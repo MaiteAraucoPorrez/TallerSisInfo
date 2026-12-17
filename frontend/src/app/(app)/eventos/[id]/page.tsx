@@ -8,6 +8,7 @@ import fotoEventos from "@/components/app/fotos/eventos.webp";
 import { IconoCalendario, IconoFlechaIzquierda, IconoPin, IconoReloj } from "@/components/app/Iconos";
 import { Entrada, Pieza, seguirPuntero } from "@/components/app/Movimiento";
 import ReportarObjeto from "@/components/app/ReportarObjeto";
+import ChipSesion from "@/components/eventos/ChipSesion";
 import FotoEvento from "@/components/eventos/FotoEvento";
 import { EventoPublico, obtenerEventoDelCampus } from "@/lib/eventos";
 import { ahoraBoliviaParaFormulario, fechaBoliviaParaFormulario, rangoLegible } from "@/lib/reglasEventos";
@@ -111,6 +112,7 @@ export default function DetalleEvento() {
               </div>
             )}
             <div className={estilos.cuerpo}>
+              <ChipSesion sesion={actual.evento.sesion} />
               <h2>Sobre el evento</h2>
               {actual.evento.descripcion ? (
                 <p className={estilos.descripcion}>{actual.evento.descripcion}</p>
