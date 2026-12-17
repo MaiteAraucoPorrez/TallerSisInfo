@@ -90,6 +90,51 @@ export function camposDeSesion<T extends { inicio: string; fin: string }>(campos
   return { ...campos, inicio: sesion.inicio, fin: sesion.fin ?? campos.fin };
 }
 
+// ── Fechas agrupadas de un mismo afiche («Sesión 2 de 3») ──────────
+
+/** Qué fecha es de un afiche con varias. La calcula el servidor; `grupo` es igual en todas las del mismo afiche. */
+export type SesionDeAfiche = { numero: number; total: number; grupo: number };
+
+export const textoNumeroSesion = (s: SesionDeAfiche | null | undefined): string | null =>
+  s && s.total > 1 ? `Sesión ${s.numero} de ${s.total}` : null;
+
+/**
+ * Junta los pendientes del mismo afiche para revisarlos en una sola tarjeta, cada grupo en el lugar de su primer evento y con sus
+ * fechas en orden. Los sueltos, y los grupos que el admin pidió revisar por separado, quedan de a uno.
+ */
+export function agruparPendientes<T extends { inicio: string; sesion?: SesionDeAfiche | null }>(
+  eventos: readonly T[],
+  separados: ReadonlySet<number> = new Set(),
+): T[][] {
+  const tarjetas: T[][] = [];
+  const porGrupo = new Map<number, T[]>();
+  for (const evento of eventos) {
+    const grupo = evento.sesion?.grupo;
+    if (grupo === undefined || separados.has(grupo)) {
+      tarjetas.push([evento]);
+      continue;
+    }
+    const tarjeta = porGrupo.get(grupo);
+    if (tarjeta) tarjeta.push(evento);
+    else {
+      const nueva = [evento];
+      porGrupo.set(grupo, nueva);
+      tarjetas.push(nueva);
+    }
+  }
+  for (const tarjeta of porGrupo.values()) tarjeta.sort((a, b) => a.inicio.localeCompare(b.inicio));
+  return tarjetas;
+}
+
+/** Qué pasó al revisar varias fechas juntas. Si alguna se omitió (otro admin ya la resolvió o terminó), lo dice. */
+export function resumenRevision(estado: "PUBLICADO" | "RECHAZADO", revisados: number, omitidos: number): string {
+  const accion = estado === "PUBLICADO" ? ["aprobó", "aprobaron"] : ["rechazó", "rechazaron"];
+  const hecho =
+    revisados === 1 ? `Se ${accion[0]} 1 fecha` : omitidos === 0 ? `Se ${accion[1]} las ${revisados} fechas` : `Se ${accion[1]} ${revisados} fechas`;
+  if (omitidos === 0) return `${hecho} y el estudiante recibió el aviso.`;
+  return `${hecho}. ${omitidos === 1 ? "1 no cambió porque ya estaba revisada o terminó." : `${omitidos} no cambiaron porque ya estaban revisadas o terminaron.`}`;
+}
+
 // ── Resultado de crear un evento por fecha ─────────────────────────
 
 export type TonoResultado = "publicado" | "revision" | "error";

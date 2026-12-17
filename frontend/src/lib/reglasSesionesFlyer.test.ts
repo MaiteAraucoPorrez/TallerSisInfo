@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  agruparPendientes,
+  resumenRevision,
+  textoNumeroSesion,
   alternarMarca,
   camposDeSesion,
   cupoDeHoy,
@@ -96,4 +99,31 @@ test("el resumen cuenta publicados, en revisión y fallidos", () => {
   assert.equal(resumenResultados([ok, ok]), "Se crearon los 2 eventos: 2 publicados.");
   assert.equal(resumenResultados([rev, mal]), "Se creó 1 de 2 eventos: 1 en revisión.");
   assert.equal(resumenResultados([mal, mal]), "No se pudo crear ninguno de los 2 eventos.");
+});
+
+// ── Fechas agrupadas de un mismo afiche ──
+
+const pendiente = (id: number, inicio: string, grupo?: number) => ({
+  id,
+  inicio,
+  sesion: grupo === undefined ? null : { numero: 1, total: 3, grupo },
+});
+
+test("«Sesión 2 de 3» solo en eventos de un afiche con varias fechas", () => {
+  assert.equal(textoNumeroSesion({ numero: 2, total: 3, grupo: 41 }), "Sesión 2 de 3");
+  assert.equal(textoNumeroSesion(null), null);
+  assert.equal(textoNumeroSesion(undefined), null);
+});
+
+test("las fechas del mismo afiche van en una tarjeta, en orden, y los sueltos aparte", () => {
+  const eventos = [pendiente(1, "2026-12-20", 1), pendiente(9, "2026-12-19"), pendiente(2, "2026-12-18", 1), pendiente(5, "2026-12-17", 5)];
+  assert.deepEqual(agruparPendientes(eventos).map((t) => t.map((e) => e.id)), [[2, 1], [9], [5]]);
+  assert.deepEqual(agruparPendientes(eventos, new Set([1])).map((t) => t.map((e) => e.id)), [[1], [9], [2], [5]]);
+});
+
+test("el resumen dice cuántas fechas se revisaron y cuáles no cambiaron", () => {
+  assert.equal(resumenRevision("PUBLICADO", 3, 0), "Se aprobaron las 3 fechas y el estudiante recibió el aviso.");
+  assert.equal(resumenRevision("RECHAZADO", 2, 0), "Se rechazaron las 2 fechas y el estudiante recibió el aviso.");
+  assert.equal(resumenRevision("PUBLICADO", 2, 1), "Se aprobaron 2 fechas. 1 no cambió porque ya estaba revisada o terminó.");
+  assert.equal(resumenRevision("PUBLICADO", 1, 2), "Se aprobó 1 fecha. 2 no cambiaron porque ya estaban revisadas o terminaron.");
 });

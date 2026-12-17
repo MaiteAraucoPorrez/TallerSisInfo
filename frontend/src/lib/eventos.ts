@@ -1,6 +1,6 @@
 import { pedirApi } from "./api";
 import { EstadoFlyer, EventoLeido, FLYER_BYTES_MAX, FLYER_TIPOS } from "./reglasFlyer";
-import type { SesionFlyer } from "./reglasSesionesFlyer";
+import type { SesionDeAfiche, SesionFlyer } from "./reglasSesionesFlyer";
 
 export { FLYER_BYTES_MAX, FLYER_TIPOS };
 export type { EstadoFlyer, SesionFlyer };
@@ -53,6 +53,8 @@ export type EventoCampus = {
   createdAt: string;
   /** HU33: aviso del servidor cuando un admin publica un evento que coincide con otro. */
   aviso?: string | null;
+  /** HU34: «Sesión 2 de 3» si salió de un afiche con varias fechas. */
+  sesion?: SesionDeAfiche | null;
 };
 
 /** HU26: datos corregidos por el admin al aprobar. Mismos campos que el formulario de HU23, sin la foto. */
@@ -93,6 +95,13 @@ export const moderarEvento = (id: number, decision: DecidirEvento) =>
     method: "PATCH",
     body: JSON.stringify(decision),
   });
+export type SesionesRevisadas = { revisados: number[]; omitidos: { eventoId: number; codigo: string; mensaje: string }[] };
+/** HU34: aprueba o rechaza juntas las fechas pendientes de un mismo afiche. */
+export const moderarSesiones = (eventoIds: number[], estado: "PUBLICADO" | "RECHAZADO", motivo: string | null) =>
+  pedirApi<SesionesRevisadas>("/api/admin/eventos/sesiones/moderacion", {
+    method: "PATCH",
+    body: JSON.stringify({ eventoIds, estado, motivo }),
+  });
 /** HU26: los publicados que todavía no terminaron, para poder bajarlos. */
 export const listarEventosPublicadosAdmin = () => pedirApi<EventoCampus[]>("/api/admin/eventos/publicados");
 /** HU26: historial de rechazados. `fueBajado` = estaba publicado y el admin lo bajó; si no, se rechazó en la revisión. */
@@ -122,6 +131,8 @@ export type EventoPublico = {
   visitaMin: number | null;
   visitaMax: number | null;
   fotoUrl: string | null;
+  /** HU34: «Sesión 2 de 3» entre las fechas publicadas del mismo afiche. */
+  sesion?: SesionDeAfiche | null;
 };
 
 export type RangoEventos = "hoy" | "semana";
