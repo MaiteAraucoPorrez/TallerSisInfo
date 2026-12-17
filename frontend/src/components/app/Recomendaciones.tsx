@@ -187,7 +187,7 @@ export default function Recomendaciones({ estadoInicial, minutosLibres, puenteIn
                 exit={reducir ? undefined : { opacity: 0, y: -8, filter: "blur(4px)" }}
                 transition={{ duration: 0.25, ease: SALIDA }}
               >
-                {modo === "animo" ? <SelectorAnimo onElegir={setEstado} /> : <ChatRecomendaciones puente={puente} enTuPuente={extras} />}
+                {modo === "animo" ? <SelectorAnimo onElegir={setEstado} /> : <ChatRecomendaciones puente={puente} />}
               </motion.div>
             </AnimatePresence>
           </Pieza>

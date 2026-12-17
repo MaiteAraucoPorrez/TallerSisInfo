@@ -33,8 +33,10 @@ export default function TambienEnTuPuente({ datos, enChat = false }: Props) {
   if (!datos || cuantosEnTuPuente(datos) === 0) return null;
 
   const items = [
-    ...datos.eventos.map((e) => ({ tipo: "evento" as const, clave: `e${e.id}`, evento: e })),
-    ...datos.comunidades.map((c) => ({ tipo: "comunidad" as const, clave: `c${c.id}`, comunidad: c })),
+    ...datos.eventos.map((e) => ({ tipo: "evento" as const, clave: `e${e.id}`, evento: e, fuera: false })),
+    ...datos.comunidades.map((c) => ({ tipo: "comunidad" as const, clave: `c${c.id}`, comunidad: c, fuera: false })),
+    ...(datos.eventosFuera ?? []).map((e) => ({ tipo: "evento" as const, clave: `fe${e.id}`, evento: e, fuera: true })),
+    ...(datos.comunidadesFuera ?? []).map((c) => ({ tipo: "comunidad" as const, clave: `fc${c.id}`, comunidad: c, fuera: true })),
   ];
 
   return (
@@ -59,7 +61,11 @@ export default function TambienEnTuPuente({ datos, enChat = false }: Props) {
               visible: { opacity: 1, y: 0, transition: { duration: 0.45, ease: SALIDA } },
             }}
           >
-            {item.tipo === "evento" ? <Evento evento={item.evento} /> : <Comunidad comunidad={item.comunidad} />}
+            {item.tipo === "evento" ? (
+              <Evento evento={item.evento} fuera={item.fuera} />
+            ) : (
+              <Comunidad comunidad={item.comunidad} fuera={item.fuera} />
+            )}
           </motion.li>
         ))}
       </motion.ul>
@@ -67,11 +73,18 @@ export default function TambienEnTuPuente({ datos, enChat = false }: Props) {
   );
 }
 
-function Evento({ evento }: { evento: EventoEnPuente }) {
+function EtiquetaFuera() {
+  return <span className={estilos.fuera}>Fuera de tu tiempo libre</span>;
+}
+
+function Evento({ evento, fuera }: { evento: EventoEnPuente; fuera: boolean }) {
   return (
     <Link href={`/eventos/${evento.id}`} className={estilos.tarjeta}>
-      <span className={`${estilos.tipo} ${estilos.tipoEvento}`}>
-        <IconoCalendario tamano={14} /> Evento
+      <span className={estilos.filaTipo}>
+        <span className={`${estilos.tipo} ${estilos.tipoEvento}`}>
+          <IconoCalendario tamano={14} /> Evento
+        </span>
+        {fuera && <EtiquetaFuera />}
       </span>
       <strong className={estilos.nombre}>{evento.titulo}</strong>
       <span className={estilos.datos}>
@@ -82,7 +95,7 @@ function Evento({ evento }: { evento: EventoEnPuente }) {
           <IconoPin tamano={14} /> {evento.lugar}
         </span>
       </span>
-      <span className={estilos.detalle}>{evento.explicacion}</span>
+      {!fuera && <span className={estilos.detalle}>{evento.explicacion}</span>}
       <span className={estilos.accion}>
         Ver evento <IconoFlechaDerecha tamano={16} />
       </span>
@@ -90,7 +103,7 @@ function Evento({ evento }: { evento: EventoEnPuente }) {
   );
 }
 
-function Comunidad({ comunidad }: { comunidad: ComunidadActiva }) {
+function Comunidad({ comunidad, fuera }: { comunidad: ComunidadActiva; fuera: boolean }) {
   const etiqueta = etiquetaComunidad(comunidad);
   return (
     <Link href={`/comunidades?pestana=descubrir&comunidad=${comunidad.id}`} className={estilos.tarjeta}>
@@ -99,6 +112,7 @@ function Comunidad({ comunidad }: { comunidad: ComunidadActiva }) {
           <IconoPersonas tamano={14} /> Grupo
         </span>
         {etiqueta && <span className={`${estilos.estado} ${estilos[etiqueta.tono]}`}>{etiqueta.texto}</span>}
+        {fuera && <EtiquetaFuera />}
       </span>
       <strong className={estilos.nombre}>{comunidad.actividad}</strong>
       <span className={estilos.datos}>

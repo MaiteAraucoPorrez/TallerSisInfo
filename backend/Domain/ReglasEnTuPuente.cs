@@ -1,3 +1,5 @@
+using Breaku.Domain.Rules;
+
 namespace Breaku.Domain;
 
 /// <summary>
@@ -9,6 +11,11 @@ public static class ReglasEnTuPuente
 {
     /// <summary>Menos de 15 min en común no alcanza para ir y volver: no se muestra.</summary>
     public const int MinutosMinimosEnComun = 15;
+
+    public const string MensajeFueraDelPuente = "Fuera de tu tiempo libre";
+    public const string MensajeDentroDelPuente = "Es de hoy y cae dentro de tu puente.";
+
+    public const int MaximoLargoTitulo = 80;
 
     /// <summary>Solo el puente de hoy: los eventos y las comunidades son de una fecha, los puentes se repiten cada semana.</summary>
     public static bool EsHoy(short diaSemanaPuente, DateTime ahoraLocal) => diaSemanaPuente == DiaSemana(ahoraLocal);
@@ -27,4 +34,32 @@ public static class ReglasEnTuPuente
 
     public static bool CabeEnElPuente(string inicio, string fin, TimeOnly puenteInicio, TimeOnly puenteFin)
         => MinutosEnComun(inicio, fin, puenteInicio, puenteFin) >= MinutosMinimosEnComun;
+
+    private static readonly HashSet<string> PalabrasVacias = new(StringComparer.Ordinal)
+    {
+        "quiero", "quisiera", "necesito", "busco", "ganas", "para", "algo", "hacer", "unos", "unas", "como", "pero", "tengo",
+        "ahora", "ahorita", "favor", "hoy", "mis", "del", "los", "las", "con", "por", "que", "una", "uno", "sin", "mas"
+    };
+
+    private const int PrefijoMinimo = 5;
+
+    public static bool TituloParecido(string entrada, string titulo)
+    {
+        var palabrasTitulo = Palabras(titulo);
+        return Palabras(entrada).Any(p => palabrasTitulo.Any(t => MismaPalabra(p, t)));
+    }
+
+    private static List<string> Palabras(string texto)
+        => ReglasSeguridadIa.Normalizar(texto)
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Where(p => p.Length >= 4 && !PalabrasVacias.Contains(p))
+            .ToList();
+
+    private static bool MismaPalabra(string a, string b)
+    {
+        if (a == b) return true;
+        var largo = 0;
+        while (largo < a.Length && largo < b.Length && a[largo] == b[largo]) largo++;
+        return largo >= PrefijoMinimo;
+    }
 }

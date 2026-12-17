@@ -49,7 +49,10 @@ public static class DependencyInjection
         services.AddScoped<BusquedaLugaresService>();
         services.AddScoped<IRecuperadorLugares>(sp => sp.GetRequiredService<BusquedaLugaresService>());
         services.AddScoped<RecomendacionService>();
-        services.AddScoped<EnTuPuenteService>();
+        services.AddScoped(sp => new EnTuPuenteService(
+            sp.GetRequiredService<IPuenteRepository>(), sp.GetRequiredService<EventosEnPuenteService>(),
+            sp.GetRequiredService<DescubrirComunidadesService>(), TimeProvider.System, sp.GetRequiredService<EventoService>(),
+            sp.GetService<IEmparejadorTitulos>()));
         services.AddScoped<FotoLugarService>();
 
         // Admin y reportes

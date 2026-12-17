@@ -2056,6 +2056,10 @@ paths:
         Descubrir, `GET /api/comunidades`) que se cruzan **15 min o más** con el puente elegido. No llama a la IA ni escribe nada.
         Solo el puente de hoy: si el puente es de otro día, responde `esHoy` = `false` y las listas vacías. Las comunidades que
         el estudiante rechazó no salen.
+
+        Con `entrada` (el chat «Escríbele a la IA») deja solo lo de hoy cuyo título trata del mismo tema (lo decide la IA; si
+        falla o tarda, se compara por palabras) y suma `eventosFuera` y `comunidadesFuera`: lo del mismo tema que existe hoy
+        pero no cabe 15 min en el puente. Una `entrada` no permitida (guardrails de HU17) responde las listas vacías.
       security:
         - Bearer: []
       parameters:
@@ -2064,6 +2068,11 @@ paths:
           required: true
           description: Id de un puente del estudiante (de `GET /api/puentes`).
           schema: { type: integer }
+        - name: entrada
+          in: query
+          required: false
+          description: Lo que escribió el estudiante en el chat (máximo 300 caracteres). Sin ella, el comportamiento de siempre.
+          schema: { type: string, maxLength: 300 }
       responses:
         '200':
           description: Lo que cae en el puente (listas vacías si no hay nada).
@@ -4570,6 +4579,16 @@ components:
             $ref: '#/components/schemas/EventoEnPuenteDto'
         comunidades:
           type: array
+          items:
+            $ref: '#/components/schemas/ComunidadDescubrirDto'
+        eventosFuera:
+          type: array
+          description: Solo con `entrada`. Eventos de hoy del mismo tema que no caben 15 min en el puente.
+          items:
+            $ref: '#/components/schemas/EventoEnPuenteDto'
+        comunidadesFuera:
+          type: array
+          description: Solo con `entrada`. Comunidades de hoy del mismo tema que no caben 15 min en el puente.
           items:
             $ref: '#/components/schemas/ComunidadDescubrirDto'
     EventoEnPuenteDto:
