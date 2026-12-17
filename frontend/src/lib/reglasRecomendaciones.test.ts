@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { avisosHorario, textoHorario } from "./reglasHorarioLugar.ts";
+import { aperturaMinimaSegundoTurno, avisosHorario, errorTurnos, textoHorario } from "./reglasHorarioLugar.ts";
 import { textoPorQueTeGusta } from "./reglasRecomendaciones.ts";
 
 test("con un motivo arma la frase en minúscula", () => {
@@ -48,4 +48,20 @@ test("abierto todo el puente no avisa nada", () => {
 
 test("si abre y cierra dentro del puente, avisa las dos cosas en orden", () => {
   assert.deepEqual(avisosHorario({ ...horario, abreALas: "10:30", cierraALas: "14:00" }), ["Abre a las 10:30", "Cierra a las 14:00"]);
+});
+
+test("con dos turnos muestra los dos", () => {
+  assert.equal(textoHorario({ apertura: "09:00", cierre: "12:00", apertura2: "15:30", cierre2: "20:30" }), "Atiende de 09:00 a 12:00 y de 15:30 a 20:30");
+  assert.equal(textoHorario({ ...horario, apertura2: null, cierre2: null }), "Atiende de 10:30 a 14:00");
+});
+
+test("el segundo turno empieza después de que cierra el primero", () => {
+  const turnos = { apertura: "09:00", cierre: "12:00", apertura2: "15:30", cierre2: "20:30" };
+  assert.equal(errorTurnos(turnos, true), null);
+  assert.equal(errorTurnos({ ...turnos, apertura2: "12:00" }, true), "El segundo turno tiene que abrir después de las 12:00, cuando cierra el primero.");
+  assert.equal(errorTurnos({ ...turnos, cierre2: "15:00" }, true), "El segundo turno tiene que cerrar después de abrir.");
+  assert.equal(errorTurnos({ ...turnos, cierre: "08:00" }, true), "El cierre tiene que ser después de la apertura.");
+  assert.equal(errorTurnos({ ...turnos, apertura2: "12:00" }, false), null);
+  assert.equal(aperturaMinimaSegundoTurno("12:00"), "12:05");
+  assert.equal(aperturaMinimaSegundoTurno("23:30"), "23:30");
 });

@@ -20,7 +20,7 @@ import {
   quitarFotoLugarAdmin,
   subirFotoLugarAdmin,
 } from "@/lib/admin";
-import { TODO_EL_DIA, esTodoElDia } from "@/lib/reglasHorarioLugar";
+import { CIERRE_MAXIMO, TODO_EL_DIA, TURNO_PARTIDO, aperturaMinimaSegundoTurno, errorTurnos, esTodoElDia } from "@/lib/reglasHorarioLugar";
 import { errorEtiquetas, quedaActivoYRecomendable } from "@/lib/reglasEtiquetas";
 import { opcionesCategoria } from "@/lib/reglasCatalogoAdmin";
 import CampoFoto, { CambioFoto } from "./CampoFoto";
@@ -48,6 +48,9 @@ type Campos = {
   conHorario: boolean;
   apertura: string;
   cierre: string;
+  conSegundoTurno: boolean;
+  apertura2: string;
+  cierre2: string;
   minAPie: string;
 };
 
@@ -61,6 +64,9 @@ const VACIO: Campos = {
   conHorario: false,
   apertura: "08:00",
   cierre: "20:00",
+  conSegundoTurno: false,
+  apertura2: TURNO_PARTIDO.apertura2,
+  cierre2: TURNO_PARTIDO.cierre2,
   minAPie: "",
 };
 
@@ -114,6 +120,9 @@ export default function FormularioLugar({ lugarId, activarAlGuardar = false, nom
             conHorario: lugar.horaApertura !== null,
             apertura: lugar.horaApertura ?? "08:00",
             cierre: lugar.horaCierre ?? "20:00",
+            conSegundoTurno: Boolean(lugar.horaApertura2),
+            apertura2: lugar.horaApertura2 ?? TURNO_PARTIDO.apertura2,
+            cierre2: lugar.horaCierre2 ?? TURNO_PARTIDO.cierre2,
             minAPie: lugar.minAPieDesdeBloqueA === null ? "" : String(lugar.minAPieDesdeBloqueA),
           });
         } else {
@@ -151,6 +160,10 @@ export default function FormularioLugar({ lugarId, activarAlGuardar = false, nom
       return;
     }
 
+    const conSegundo = campos.conHorario && campos.conSegundoTurno && !esTodoElDia(campos);
+    const errorHorario = campos.conHorario ? errorTurnos(campos, conSegundo) : null;
+    if (errorHorario) return setError(errorHorario);
+
     const lugar: GuardarLugar = {
       nombre: campos.nombre.trim(),
       descripcion: campos.descripcion.trim() || null,
@@ -160,6 +173,8 @@ export default function FormularioLugar({ lugarId, activarAlGuardar = false, nom
       duracionEstimadaMin: numero(campos.duracion) ?? 0,
       horaApertura: campos.conHorario ? campos.apertura : null,
       horaCierre: campos.conHorario ? campos.cierre : null,
+      horaApertura2: conSegundo ? campos.apertura2 : null,
+      horaCierre2: conSegundo ? campos.cierre2 : null,
       minAPieDesdeBloqueA: numero(campos.minAPie),
       etiquetaIds: etiquetas,
     };
@@ -357,16 +372,56 @@ export default function FormularioLugar({ lugarId, activarAlGuardar = false, nom
               </label>
             )}
             {campos.conHorario && !esTodoElDia(campos) && (
-              <div className={estilos.dos}>
-                <div className="hz-campo">
-                  Abre
-                  <SelectorHora valor={campos.apertura} onCambio={(v) => cambiar("apertura", v)} min="05:00" max="23:00" etiqueta="Abre" />
+              <>
+                <div className={estilos.dos}>
+                  <div className="hz-campo">
+                    Abre
+                    <SelectorHora valor={campos.apertura} onCambio={(v) => cambiar("apertura", v)} min="05:00" max="23:00" etiqueta="Abre" />
+                  </div>
+                  <div className="hz-campo">
+                    Cierra
+                    <SelectorHora valor={campos.cierre} onCambio={(v) => cambiar("cierre", v)} min="05:00" max={CIERRE_MAXIMO} etiqueta="Cierra" />
+                  </div>
                 </div>
-                <div className="hz-campo">
-                  Cierra
-                  <SelectorHora valor={campos.cierre} onCambio={(v) => cambiar("cierre", v)} min="05:00" max="23:30" etiqueta="Cierra" />
-                </div>
-              </div>
+                <label className={estilos.casillaFila}>
+                  <input
+                    type="checkbox"
+                    checked={campos.conSegundoTurno}
+                    onChange={(e) => {
+                      const { apertura, cierre } = campos;
+                      const porDefecto = apertura === VACIO.apertura && cierre === VACIO.cierre;
+                      setCampos({ ...campos, conSegundoTurno: e.target.checked, ...(e.target.checked && porDefecto ? TURNO_PARTIDO : {}) });
+                      if (error) setError("");
+                    }}
+                  />
+                  <span className={estilos.casilla} aria-hidden="true" />
+                  Cierra a mediodía y vuelve a abrir
+                </label>
+                {campos.conSegundoTurno && (
+                  <div className={estilos.dos}>
+                    <div className="hz-campo">
+                      Vuelve a abrir
+                      <SelectorHora
+                        valor={campos.apertura2}
+                        onCambio={(v) => cambiar("apertura2", v)}
+                        min={aperturaMinimaSegundoTurno(campos.cierre)}
+                        max={CIERRE_MAXIMO}
+                        etiqueta="Vuelve a abrir"
+                      />
+                    </div>
+                    <div className="hz-campo">
+                      Cierra al final del día
+                      <SelectorHora
+                        valor={campos.cierre2}
+                        onCambio={(v) => cambiar("cierre2", v)}
+                        min={aperturaMinimaSegundoTurno(campos.apertura2)}
+                        max={CIERRE_MAXIMO}
+                        etiqueta="Cierra al final del día"
+                      />
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </>
         )}

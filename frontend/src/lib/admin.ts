@@ -112,6 +112,8 @@ export type GuardarLugar = {
   duracionEstimadaMin: number;
   horaApertura: string | null;
   horaCierre: string | null;
+  horaApertura2?: string | null;
+  horaCierre2?: string | null;
   minAPieDesdeBloqueA: number | null;
   etiquetaIds?: number[];
 };
