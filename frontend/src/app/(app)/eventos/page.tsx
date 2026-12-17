@@ -11,6 +11,7 @@ import AlertaDuplicado from "@/components/eventos/AlertaDuplicado";
 import CampoFechaHora from "@/components/eventos/CampoFechaHora";
 import SubirFlyer, { BorradorFlyer } from "@/components/eventos/SubirFlyer";
 import EventosDelCampus from "@/components/eventos/EventosDelCampus";
+import ChipSesion from "@/components/eventos/ChipSesion";
 import FotoEvento from "@/components/eventos/FotoEvento";
 import VistaPreviaEvento from "@/components/eventos/VistaPreviaEvento";
 import VistaPreviaFoto from "@/components/eventos/VistaPreviaFoto";
@@ -691,7 +692,7 @@ function Eventos({ inicial }: { inicial: Pestana }) {
               )}
               <div className={estilos.detalleEvento}>
                 <div className={estilos.tituloEvento}>
-                  <div><span className={`${estilos.estado} ${estilos[`estado${vista.clave}`]}`}>{vista.etiqueta}</span><h3>{evento.titulo}</h3></div>
+                  <div><span className={`${estilos.estado} ${estilos[`estado${vista.clave}`]}`}>{vista.etiqueta}</span> <ChipSesion sesion={evento.sesion} /><h3>{evento.titulo}</h3></div>
                   <span className={estilos.horario}>{formatearFechaHora(evento.inicio)} – {formatearFechaHora(evento.fin)}</span>
                 </div>
                 <p className={estilos.lugar}>{evento.lugarId === null ? `Fuera del campus · ${evento.lugar}` : evento.lugar}</p>

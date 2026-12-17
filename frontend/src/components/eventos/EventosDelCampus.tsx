@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import ChipSesion from "./ChipSesion";
 import FotoEvento from "@/components/eventos/FotoEvento";
 import { EventoPublico, listarEventosDelCampus, RangoEventos } from "@/lib/eventos";
 import { ahoraBoliviaParaFormulario, fechaBoliviaParaFormulario, rangoLegible } from "@/lib/reglasEventos";
@@ -89,6 +90,7 @@ export default function EventosDelCampus() {
             <li key={evento.id} className={estilos.tarjeta}>
               {evento.fotoUrl && <FotoEvento ruta={evento.fotoUrl} titulo={evento.titulo} />}
               <div className={estilos.cuerpo}>
+                <ChipSesion sesion={evento.sesion} />
                 <h3>{evento.titulo}</h3>
                 <p className={estilos.hora}>
                   {rangoLegible(fechaBoliviaParaFormulario(evento.inicio), fechaBoliviaParaFormulario(evento.fin), hoy)}
