@@ -111,6 +111,14 @@ public sealed class EventoServiceTests
                 .Where(e => e.Estado == Evento.EstadoPendiente && e.Fin > ahoraUtc)
                 .Select(AListado).ToList());
 
+        public Task<List<ReglasSesionesEvento.Candidato>> ListarCandidatosSesionAsync(
+            IReadOnlyCollection<int> creadorIds, bool soloPublicados, CancellationToken ct = default)
+            => Task.FromResult(Eventos
+                .Where(e => creadorIds.Contains(e.CreadorId)
+                    && (e.Estado == Evento.EstadoPublicado || (!soloPublicados && e.Estado == Evento.EstadoPendiente)))
+                .Select(e => new ReglasSesionesEvento.Candidato(e.Id, e.CreadorId, e.Titulo, e.Origen, e.Inicio, e.CreatedAt))
+                .ToList());
+
         public List<ModeracionEvento> Moderaciones { get; } = [];
         /// <summary>HU38: los reportes que existen (id, evento al que apuntan, estado) y los que quedaron resueltos con su respuesta.</summary>
         public List<(int Id, int EventoId, string Estado)> Reportes { get; } = [];
@@ -717,6 +725,87 @@ public sealed class EventoServiceTests
         var error = await Assert.ThrowsAsync<ReglaNegocioException>(
             () => servicio.ObtenerImagenAsync(1, 99, false));
         Assert.Equal("NO_ENCONTRADO", error.Codigo);
+    }
+
+    /// <summary>HU34: una fecha de un afiche, pendiente. Las del mismo afiche se crean con segundos de diferencia.</summary>
+    private static Evento Fecha(int id, int dias, string titulo = "Ciclo ODS", string estado = Evento.EstadoPendiente, int segundos = 0) => new()
+    {
+        Id = id,
+        CreadorId = Usuario,
+        Titulo = titulo,
+        Estado = estado,
+        Origen = Evento.OrigenFlyer,
+        LugarTexto = "Aula Magna",
+        Motivo = "Lugar fuera del catálogo",
+        CreatedAt = Ahora.UtcDateTime.AddSeconds(segundos),
+        UpdatedAt = Ahora.UtcDateTime,
+        Inicio = Ahora.UtcDateTime.AddDays(dias),
+        Fin = Ahora.UtcDateTime.AddDays(dias).AddHours(1)
+    };
+
+    [Fact]
+    public async Task Las_fechas_de_un_afiche_se_aprueban_juntas_y_cada_aviso_dice_su_fecha()
+    {
+        var (servicio, repo) = CrearServicio();
+        repo.Eventos.AddRange([Fecha(1, 3), Fecha(2, 1, segundos: 4), Fecha(3, 2, segundos: 8)]);
+
+        var pendientes = await servicio.ListarPendientesAsync();
+        Assert.Equal([(1, 3), (2, 1), (3, 2)], pendientes.Select(e => (e.Id, e.Sesion!.Numero)));
+        Assert.All(pendientes, e => Assert.Equal((3, 1), (e.Sesion!.Total, e.Sesion.Grupo)));
+
+        var resultado = await servicio.ModerarSesionesAsync(Admin, new ResolverSesionesRequest([1, 2, 3], Evento.EstadoPublicado, null));
+
+        Assert.Equal([2, 3, 1], resultado.Revisados);
+        Assert.Empty(resultado.Omitidos);
+        Assert.All(repo.Eventos, e => Assert.Equal(Evento.EstadoPublicado, e.Estado));
+        Assert.Equal(3, repo.Moderaciones.Select(m => m.FechaEnAviso).Distinct().Count());
+    }
+
+    [Fact]
+    public async Task Si_otro_admin_ya_resolvio_una_fecha_las_demas_se_aprueban_igual()
+    {
+        var (servicio, repo) = CrearServicio();
+        repo.Eventos.AddRange([Fecha(1, 1), Fecha(2, 2, estado: Evento.EstadoRechazado), Fecha(3, 3)]);
+
+        var resultado = await servicio.ModerarSesionesAsync(Admin, new ResolverSesionesRequest([1, 2, 3], Evento.EstadoPublicado, null));
+
+        Assert.Equal([1, 3], resultado.Revisados);
+        Assert.Equal((2, "YA_REVISADO"), (Assert.Single(resultado.Omitidos).EventoId, resultado.Omitidos[0].Codigo));
+        Assert.Equal(Evento.EstadoRechazado, repo.Eventos[1].Estado);
+
+        var repetida = await Assert.ThrowsAsync<ReglaNegocioException>(
+            () => servicio.ModerarSesionesAsync(Admin, new ResolverSesionesRequest([1, 3], Evento.EstadoPublicado, null)));
+        Assert.Equal("YA_REVISADO", repetida.Codigo);
+    }
+
+    [Fact]
+    public async Task Revisar_juntos_exige_el_mismo_afiche_y_el_motivo_al_rechazar()
+    {
+        var (servicio, repo) = CrearServicio();
+        repo.Eventos.AddRange([Fecha(1, 1), Fecha(2, 2), Fecha(3, 3, titulo: "Otro evento")]);
+
+        foreach (var (pedido, mensaje) in new[]
+        {
+            (new ResolverSesionesRequest([1, 2, 3], Evento.EstadoPublicado, null), ReglasSesionesEvento.MensajeDistintoAfiche),
+            (new ResolverSesionesRequest([1, 2], Evento.EstadoRechazado, " "), ReglasEvento.MensajeFaltaMotivoRechazo),
+            (new ResolverSesionesRequest([], Evento.EstadoPublicado, null), ReglasSesionesEvento.MensajeFaltanEventos),
+            (new ResolverSesionesRequest(null, Evento.EstadoPublicado, null), ReglasSesionesEvento.MensajeFaltanEventos),
+        })
+        {
+            var error = await Assert.ThrowsAsync<ReglaNegocioException>(() => servicio.ModerarSesionesAsync(Admin, pedido));
+            Assert.Equal(("VALIDACION", mensaje), (error.Codigo, error.Message));
+        }
+        Assert.Equal(0, repo.VecesModerado);
+    }
+
+    [Fact]
+    public async Task El_estudiante_solo_ve_contadas_las_fechas_publicadas()
+    {
+        var (servicio, repo) = CrearServicio();
+        repo.Eventos.AddRange([Fecha(1, 1, estado: Evento.EstadoPublicado), Fecha(2, 2, estado: Evento.EstadoPublicado), Fecha(3, 3)]);
+
+        Assert.Equal(2, (await servicio.ObtenerPublicadoAsync(1)).Sesion!.Total);
+        Assert.Equal(3, (await servicio.ListarMiosAsync(Usuario))[0].Sesion!.Total);
     }
 
     [Fact]

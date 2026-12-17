@@ -107,9 +107,11 @@ public sealed class EventoService
         var ahora = _reloj.GetUtcNow();
         var hasta = ReglasEvento.HastaDelRango(rango, ahora)
                     ?? throw new ReglaNegocioException("VALIDACION", ReglasEvento.MensajeRangoInvalido);
-        return (await _repository.ListarPublicadosAsync(ahora.UtcDateTime, hasta, ct))
+        var publicados = await _repository.ListarPublicadosAsync(ahora.UtcDateTime, hasta, ct);
+        var sesiones = await SesionesDeAsync(publicados, soloPublicados: true, ct);
+        return publicados
             .OrderBy(e => e.Evento.Inicio)
-            .Select(APublicoDto)
+            .Select(e => APublicoDto(e, sesiones.GetValueOrDefault(e.Evento.Id)))
             .ToList();
     }
 
@@ -117,13 +119,12 @@ public sealed class EventoService
     {
         var evento = await _repository.ObtenerPublicadoAsync(eventoId, _reloj.GetUtcNow().UtcDateTime, ct)
                      ?? throw new ReglaNegocioException("NO_ENCONTRADO", "El evento no existe.");
-        return APublicoDto(evento);
+        var sesiones = await SesionesDeAsync([evento], soloPublicados: true, ct);
+        return APublicoDto(evento, sesiones.GetValueOrDefault(eventoId));
     }
 
     public async Task<List<EventoDto>> ListarMiosAsync(int usuarioId, CancellationToken ct = default)
-        => (await _repository.ListarMiosAsync(usuarioId, ct))
-            .Select(e => ADto(e))
-            .ToList();
+        => await ConSesionesAsync(await _repository.ListarMiosAsync(usuarioId, ct), ct);
 
     public async Task<EventoDto> ActualizarAsync(
         int eventoId,
@@ -230,12 +231,13 @@ public sealed class EventoService
     }
 
     public async Task<List<EventoDto>> ListarPendientesAsync(CancellationToken ct = default)
-        => (await _repository.ListarPendientesAsync(_reloj.GetUtcNow().UtcDateTime, ct))
-            .Select(e => ADto(e))
-            .ToList();
+        => await ConSesionesAsync(await _repository.ListarPendientesAsync(_reloj.GetUtcNow().UtcDateTime, ct), ct);
 
     /// <summary>HU26: aprobar (opcionalmente con cambios) o rechazar un evento PENDIENTE.</summary>
-    public async Task ModerarAsync(int eventoId, int adminId, ResolverEventoRequest request, CancellationToken ct = default)
+    public Task ModerarAsync(int eventoId, int adminId, ResolverEventoRequest request, CancellationToken ct = default)
+        => ModerarAsync(eventoId, adminId, request, null, ct);
+
+    private async Task ModerarAsync(int eventoId, int adminId, ResolverEventoRequest request, string? fechaEnAviso, CancellationToken ct)
     {
         var estado = request.Estado?.Trim().ToUpperInvariant();
         if (estado is not (Evento.EstadoPublicado or Evento.EstadoRechazado))
@@ -253,10 +255,50 @@ public sealed class EventoService
         var tipo = estado == Evento.EstadoPublicado ? Notificacion.TipoEventoAprobado : Notificacion.TipoEventoRechazado;
 
         var resultado = await _repository.ModerarAsync(new ModeracionEvento(
-            eventoId, adminId, Evento.EstadoPendiente, estado, motivo, tipo, cambios, _reloj.GetUtcNow().UtcDateTime), ct);
+            eventoId, adminId, Evento.EstadoPendiente, estado, motivo, tipo, cambios, _reloj.GetUtcNow().UtcDateTime,
+            FechaEnAviso: fechaEnAviso), ct);
         LanzarSiNoSeAplico(resultado, ReglasEvento.MensajeEventoNoPendiente);
 
         if (_avisos is not null) await _avisos.EventoRevisadoAsync(eventoId, ct);
+    }
+
+    /// <summary>
+    /// HU34: aprobar o rechazar juntas las fechas pendientes de un mismo afiche. Cada fecha se guarda por separado, con su
+    /// historial y su aviso: si otro admin ya resolvió una o su horario pasó, se omite esa y las demás siguen.
+    /// </summary>
+    public async Task<SesionesRevisadasDto> ModerarSesionesAsync(int adminId, ResolverSesionesRequest request, CancellationToken ct = default)
+    {
+        var ids = (request.EventoIds ?? []).Distinct().ToList();
+        if (ids.Count is 0 or > ReglasSesionesEvento.MaximoPorRevision)
+            throw new ReglaNegocioException("VALIDACION", ReglasSesionesEvento.MensajeFaltanEventos);
+
+        var pendientes = (await _repository.ListarPendientesAsync(_reloj.GetUtcNow().UtcDateTime, ct))
+            .Where(e => ids.Contains(e.Evento.Id))
+            .ToDictionary(e => e.Evento.Id, e => e.Evento);
+        // Solo fechas del mismo afiche: no es un atajo para aprobar eventos distintos sin mirarlos.
+        var sesiones = await SesionesDeAsync(pendientes.Values.Select(e => new EventoListado(e, "", null)).ToList(), soloPublicados: false, ct);
+        if (pendientes.Count > 1 && pendientes.Keys.Select(id => sesiones.TryGetValue(id, out var s) ? s.Grupo : -id).Distinct().Count() > 1)
+            throw new ReglaNegocioException("VALIDACION", ReglasSesionesEvento.MensajeDistintoAfiche);
+
+        var revisados = new List<int>();
+        var omitidos = new List<SesionOmitidaDto>();
+        foreach (var id in ids.OrderBy(id => pendientes.TryGetValue(id, out var e) ? e.Inicio : DateTime.MaxValue))
+        {
+            var fecha = pendientes.TryGetValue(id, out var evento)
+                ? (evento.Inicio + TimeSpan.FromHours(-4)).ToString("dd/MM", System.Globalization.CultureInfo.InvariantCulture)
+                : null;
+            try
+            {
+                await ModerarAsync(id, adminId, new ResolverEventoRequest(request.Estado, request.Motivo), fecha, ct);
+                revisados.Add(id);
+            }
+            catch (ReglaNegocioException ex) when (ex.Codigo is "YA_REVISADO" or "EVENTO_FINALIZADO" or "NO_ENCONTRADO")
+            {
+                omitidos.Add(new SesionOmitidaDto(id, ex.Codigo, ex.Message));
+            }
+        }
+        if (revisados.Count == 0) throw new ReglaNegocioException("YA_REVISADO", ReglasEvento.MensajeEventoNoPendiente);
+        return new SesionesRevisadasDto(revisados, omitidos);
     }
 
     /// <summary>HU26: bajar un evento PUBLICADO. Queda RECHAZADO (oculto, no se borra) y el autor recibe EVENTO_BAJADO.</summary>
@@ -277,10 +319,8 @@ public sealed class EventoService
     public async Task<List<EventoDto>> ListarPublicadosAdminAsync(CancellationToken ct = default)
     {
         var ahora = _reloj.GetUtcNow().UtcDateTime;
-        return (await _repository.ListarPublicadosAsync(ahora, ahora.AddYears(1), ct))
-            .OrderBy(e => e.Evento.Inicio)
-            .Select(e => ADto(e))
-            .ToList();
+        var publicados = await _repository.ListarPublicadosAsync(ahora, ahora.AddYears(1), ct);
+        return await ConSesionesAsync(publicados.OrderBy(e => e.Evento.Inicio).ToList(), ct);
     }
 
     /// <summary>HU26: historial de eventos rechazados o bajados, del más reciente al más antiguo. Solo lectura.</summary>
@@ -402,7 +442,26 @@ public sealed class EventoService
         return ReglasEvento.ElegirDuplicado(coincidentes, creadorId, inicio);
     }
 
-    private static EventoPublicoDto APublicoDto(EventoListado item)
+    /// <summary>HU34: la sesión («2 de 3») de los eventos de la lista que salieron de un afiche con varias fechas.</summary>
+    private async Task<Dictionary<int, ReglasSesionesEvento.Sesion>> SesionesDeAsync(
+        IReadOnlyCollection<EventoListado> eventos, bool soloPublicados, CancellationToken ct)
+    {
+        var creadores = eventos.Where(e => e.Evento.Origen != Evento.OrigenFormulario).Select(e => e.Evento.CreadorId).Distinct().ToList();
+        if (creadores.Count == 0) return [];
+        return ReglasSesionesEvento.Agrupar(await _repository.ListarCandidatosSesionAsync(creadores, soloPublicados, ct));
+    }
+
+    private async Task<List<EventoDto>> ConSesionesAsync(List<EventoListado> eventos, CancellationToken ct)
+    {
+        var sesiones = await SesionesDeAsync(eventos, soloPublicados: false, ct);
+        return eventos.Select(e => ADto(e, sesion: ADto(sesiones.GetValueOrDefault(e.Evento.Id)))).ToList();
+    }
+
+    /// <summary>Un evento suelto no está en el diccionario: su sesión es la de por defecto (Total 0).</summary>
+    private static SesionEventoDeAficheDto? ADto(ReglasSesionesEvento.Sesion s)
+        => s.Total == 0 ? null : new SesionEventoDeAficheDto(s.Numero, s.Total, s.Grupo);
+
+    private static EventoPublicoDto APublicoDto(EventoListado item, ReglasSesionesEvento.Sesion sesion)
     {
         var evento = item.Evento;
         var offsetBolivia = TimeSpan.FromHours(-4);
@@ -421,10 +480,11 @@ public sealed class EventoService
             evento.Asistencia,
             evento.VisitaMin,
             evento.VisitaMax,
-            ReglasEvento.UrlImagen(evento.Id, item.FotoActualizadaEn));
+            ReglasEvento.UrlImagen(evento.Id, item.FotoActualizadaEn),
+            ADto(sesion));
     }
 
-    private static EventoDto ADto(EventoListado item, string? aviso = null)
+    private static EventoDto ADto(EventoListado item, string? aviso = null, SesionEventoDeAficheDto? sesion = null)
     {
         var evento = item.Evento;
         var offsetBolivia = TimeSpan.FromHours(-4);
@@ -447,6 +507,7 @@ public sealed class EventoService
             evento.Motivo,
             ReglasEvento.UrlImagen(evento.Id, item.FotoActualizadaEn),
             Local(evento.CreatedAt, offsetBolivia),
-            aviso);
+            aviso,
+            sesion);
     }
 }

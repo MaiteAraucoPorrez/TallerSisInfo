@@ -146,6 +146,18 @@ public sealed class EventoRepository : IEventoRepository
         return lista.FirstOrDefault();
     }
 
+    public async Task<List<ReglasSesionesEvento.Candidato>> ListarCandidatosSesionAsync(
+        IReadOnlyCollection<int> creadorIds, bool soloPublicados, CancellationToken ct = default)
+    {
+        if (creadorIds.Count == 0) return [];
+        return await _db.Eventos.AsNoTracking()
+            .Where(e => creadorIds.Contains(e.CreadorId)
+                && e.Origen != Evento.OrigenFormulario
+                && (e.Estado == Evento.EstadoPublicado || (!soloPublicados && e.Estado == Evento.EstadoPendiente)))
+            .Select(e => new ReglasSesionesEvento.Candidato(e.Id, e.CreadorId, e.Titulo, e.Origen, e.Inicio, e.CreatedAt))
+            .ToListAsync(ct);
+    }
+
     public Task<List<EventoListado>> ListarPendientesAsync(DateTime ahoraUtc, CancellationToken ct = default)
         => ListarAsync(_db.Eventos.AsNoTracking()
             .Where(e => e.Estado == Evento.EstadoPendiente && e.Fin > ahoraUtc), ct);
@@ -247,7 +259,8 @@ public sealed class EventoRepository : IEventoRepository
                 """, ct);
 
         // uq_notif_evento (usuario, evento, tipo): si ya hubo un aviso igual, se reactiva con el texto nuevo.
-        var mensaje = ReglasEvento.AvisoModeracion(m.TipoAviso, evento.Titulo, m.Motivo);
+        var mensaje = ReglasEvento.AvisoModeracion(m.TipoAviso,
+            m.FechaEnAviso is null ? evento.Titulo : $"{evento.Titulo} ({m.FechaEnAviso})", m.Motivo);
         await _db.Database.ExecuteSqlAsync($"""
                 INSERT INTO notificacion (usuario_id, tipo, evento_id, mensaje, leida, activa, created_at)
                 VALUES ({evento.CreadorId}, {m.TipoAviso}, {evento.Id}, {mensaje}, FALSE, TRUE, {m.AhoraUtc})
