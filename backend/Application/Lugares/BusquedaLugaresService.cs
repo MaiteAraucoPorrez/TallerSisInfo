@@ -77,7 +77,7 @@ public class BusquedaLugaresService : IRecuperadorLugares
                 return new LugarCandidato(l.Id, l.Nombre, l.Categoria.Nombre, l.Descripcion, distancia, traslado, l.DuracionEstimadaMin,
                     l.Validado, l.TipoLugar, ListasLugar.SepararPorComas(l.Modalidad), ListasLugar.SepararPorComas(l.NivelEnergia),
                     ListasLugar.LeerJson(l.ActividadesSugeridas), ReglasFotoLugar.Url(l.Id, l.FotoActualizadaEn),
-                    Horario: ReglasHorarioAtencion.Leer(l.HoraApertura, l.HoraCierre));
+                    Horario: ReglasHorarioAtencion.Leer(l.HoraApertura, l.HoraCierre, l.HoraApertura2, l.HoraCierre2));
             })
             .Where(c => ReglasBusquedaLugares.TieneMetricasCompletas(c.Nombre, c.Categoria, c.DistanciaM, c.DuracionEstimadaMin))
             .Where(c => ReglasBusquedaLugares.EstaDentroDelRadio(c.DistanciaM, zona.RadioMaxM))
@@ -129,5 +129,5 @@ public class BusquedaLugaresService : IRecuperadorLugares
     private static LugarViableDto ADto(LugarCandidato c, Puente puente) =>
         new(c.LugarId, c.Nombre, c.Categoria, c.Descripcion, c.DistanciaM, c.TiempoTrasladoMin, c.DuracionEstimadaMin,
             c.Validado, c.TipoLugar, c.Modalidad ?? [], c.NivelEnergia ?? [], c.ActividadesSugeridas ?? [], c.FotoUrl,
-            c.Puntuacion, c.Votos, HorarioLugarDto.Para(c.Horario, puente));
+            c.Puntuacion, c.Votos, HorarioLugarDto.Para(c.Horario, puente, c.TiempoTrasladoMin, c.DuracionEstimadaMin));
 }

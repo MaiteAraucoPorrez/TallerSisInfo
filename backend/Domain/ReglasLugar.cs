@@ -12,7 +12,9 @@ public sealed record DatosLugar(
     TimeOnly? HoraApertura,
     TimeOnly? HoraCierre,
     int? MinAPieDesdeBloqueA,
-    IReadOnlyList<int>? EtiquetaIds = null);
+    IReadOnlyList<int>? EtiquetaIds = null,
+    TimeOnly? HoraApertura2 = null,
+    TimeOnly? HoraCierre2 = null);
 
 public readonly record struct CampusRef(string Nombre, decimal Latitud, decimal Longitud, int RadioMaxM);
 
@@ -32,6 +34,7 @@ public static class ReglasLugar
     public const string MensajeFueraDelCampus = "El lugar tiene que estar dentro de un campus activo.";
     public const string MensajeDuracion = "La duración estimada tiene que ser de 1 a 240 minutos.";
     public const string MensajeHorario = "Indica la apertura y el cierre, y que cierre después de abrir (o deja los dos vacíos).";
+    public const string MensajeSegundoTurno = "El segundo turno tiene que abrir después de que cierre el primero, y cerrar después de abrir.";
     public const string MensajeMinutosAPie = "Los minutos a pie tienen que ser de 0 a 60.";
     public const string MensajeNombreRepetido = "Ya hay un lugar con ese nombre.";
     public const string MensajeEnUso = "Este lugar ya se usó en recomendaciones, reportes o comunidades. Desactívalo en lugar de eliminarlo.";
@@ -56,6 +59,9 @@ public static class ReglasLugar
         if (d.DuracionEstimadaMin is not int duracion || duracion is < DuracionMinima or > DuracionMaxima) return MensajeDuracion;
         if ((d.HoraApertura is null) != (d.HoraCierre is null)) return MensajeHorario;
         if (d.HoraApertura is { } abre && d.HoraCierre is { } cierra && cierra <= abre) return MensajeHorario;
+        if ((d.HoraApertura2 is null) != (d.HoraCierre2 is null)) return MensajeSegundoTurno;
+        if (d.HoraApertura2 is { } abre2 && d.HoraCierre2 is { } cierra2
+            && (d.HoraCierre is not { } cierraPrimero || abre2 <= cierraPrimero || cierra2 <= abre2)) return MensajeSegundoTurno;
         if (d.MinAPieDesdeBloqueA is < 0 or > MinutosAPieMaximos) return MensajeMinutosAPie;
         return null;
     }

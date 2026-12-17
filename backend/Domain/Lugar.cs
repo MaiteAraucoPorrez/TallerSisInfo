@@ -14,6 +14,8 @@ public class Lugar
 
     public TimeOnly? HoraApertura { get; set; }
     public TimeOnly? HoraCierre { get; set; }
+    public TimeOnly? HoraApertura2 { get; set; }
+    public TimeOnly? HoraCierre2 { get; set; }
 
     public string Estado { get; set; } = string.Empty;
 

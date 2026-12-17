@@ -99,7 +99,8 @@ public class AdminService
         var apertura = LeerHora(req.HoraApertura);
         var cierre = LeerHora(req.HoraCierre);
         var datos = new DatosLugar(ReglasLugar.LimpiarNombre(req.Nombre), ReglasLugar.LimpiarDescripcion(req.Descripcion),
-            req.CategoriaId, req.Latitud, req.Longitud, req.DuracionEstimadaMin, apertura, cierre, req.MinAPieDesdeBloqueA);
+            req.CategoriaId, req.Latitud, req.Longitud, req.DuracionEstimadaMin, apertura, cierre, req.MinAPieDesdeBloqueA,
+            HoraApertura2: LeerHora(req.HoraApertura2), HoraCierre2: LeerHora(req.HoraCierre2));
 
         var anterior = lugarId is null ? null : await _repo.ObtenerLugarAsync(lugarId.Value, ct);
         var conservaUbicacion = anterior is not null && anterior.Latitud == datos.Latitud && anterior.Longitud == datos.Longitud;

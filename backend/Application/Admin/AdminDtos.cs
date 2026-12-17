@@ -42,7 +42,9 @@ public record GuardarLugarDto(
     string? HoraApertura,
     string? HoraCierre,
     int? MinAPieDesdeBloqueA,
-    List<int>? EtiquetaIds = null);
+    List<int>? EtiquetaIds = null,
+    string? HoraApertura2 = null,
+    string? HoraCierre2 = null);
 
 public record LugarDetalleAdminDto(
     int Id,
@@ -60,7 +62,9 @@ public record LugarDetalleAdminDto(
     string? FotoUrl = null,
     List<EtiquetaDto>? Etiquetas = null,
     bool Recomendable = true,
-    string? CategoriaNombre = null);
+    string? CategoriaNombre = null,
+    string? HoraApertura2 = null,
+    string? HoraCierre2 = null);
 
 public record LugarCreadoDto(int Id);
 
