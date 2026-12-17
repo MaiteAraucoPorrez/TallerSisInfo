@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import AlertaDuplicado from "@/components/eventos/AlertaDuplicado";
+import ChipSesion from "@/components/eventos/ChipSesion";
 import FotoEvento from "@/components/eventos/FotoEvento";
 import CampoFechaHora from "@/components/eventos/CampoFechaHora";
 import FondoVivo from "@/components/app/FondoVivo";
@@ -24,6 +25,7 @@ import {
   listarLugaresEventos,
   LugarEvento,
   moderarEvento,
+  moderarSesiones,
 } from "@/lib/eventos";
 import {
   cambiosEventoParaApi,
@@ -35,6 +37,7 @@ import {
   ubicarEventoBuscado,
 } from "@/lib/reglasEventos";
 import { formatearFechaHora } from "@/lib/reglasFlyer";
+import { agruparPendientes, resumenRevision } from "@/lib/reglasSesionesFlyer";
 import { useRefrescoAutomatico } from "@/lib/useRefrescoAutomatico";
 import estilos from "./eventos.module.css";
 
@@ -75,6 +78,8 @@ export default function EventosPendientesPage() {
   // El aviso «Evento por revisar» abre /admin/eventos?evento=ID: se resalta ese evento o se explica por qué ya no está.
   const [destacado, setDestacado] = useState<number | null>(null);
   const [aviso, setAviso] = useState("");
+  // HU34: los afiches con varias fechas que el admin prefirió revisar una por una.
+  const [separados, setSeparados] = useState<ReadonlySet<number>>(new Set());
 
   // Sin botón «Actualizar»: un evento nuevo en revisión (aviso en vivo) o volver a la pestaña trae las listas al día, sin parpadeo.
   const refrescar = useCallback(() => {
@@ -170,6 +175,30 @@ export default function EventosPendientesPage() {
     );
   }
 
+  /** HU34: aprobar o rechazar en un solo paso las fechas de un mismo afiche. El motivo se guarda con la primera. */
+  async function resolverSesiones(fechas: EventoCampus[], estado: "PUBLICADO" | "RECHAZADO") {
+    const [primera] = fechas;
+    const motivo = motivos[primera.id] ?? "";
+    if (estado === "RECHAZADO") {
+      const falta = validarMotivoModeracion(motivo, "rechazar");
+      if (falta) return setError(`«${primera.titulo}»: ${falta}`);
+    }
+    setProcesando(primera.id);
+    setError("");
+    setMensaje("");
+    try {
+      const r = await moderarSesiones(fechas.map((f) => f.id), estado, estado === "RECHAZADO" ? motivo.trim() : null);
+      setEventos((actuales) => actuales.filter((e) => !fechas.some((f) => f.id === e.id)));
+      olvidarMotivo(primera.id);
+      setMensaje(resumenRevision(estado, r.revisados.length, r.omitidos.length));
+    } catch (e) {
+      setError(textoError(e, "No se pudieron revisar las fechas."));
+    } finally {
+      setProcesando(null);
+      refrescar();
+    }
+  }
+
   function aprobarConCambios(evento: EventoCampus, campos: Campos) {
     const invalido = validarFormularioEvento(campos);
     if (invalido) return setError(invalido);
@@ -203,6 +232,7 @@ export default function EventosPendientesPage() {
 
   const lista = pestana === "pendientes" ? eventos : pestana === "publicados" ? publicados : [];
   const cantidad: Record<Pestana, number> = { pendientes: eventos.length, publicados: publicados.length, rechazados: rechazados.length };
+  const tarjetas = pestana === "pendientes" ? agruparPendientes(eventos, separados) : lista.map((e) => [e]);
   const vacia = pestana === "rechazados" ? rechazados.length === 0 : lista.length === 0;
 
   if (fueraDeLugar) return null;
@@ -285,7 +315,19 @@ export default function EventosPendientesPage() {
           </div>
         ) : pestana === "rechazados" ? (
           rechazados.map((r) => <TarjetaRechazado key={r.evento.id} rechazado={r} />)
-        ) : lista.map((evento) => (
+        ) : tarjetas.map((fechas) => fechas.length > 1 ? (
+          <TarjetaSesiones
+            key={`grupo-${fechas[0].id}`}
+            fechas={fechas}
+            destacado={destacado}
+            motivo={motivos[fechas[0].id] ?? ""}
+            ocupado={procesando !== null}
+            guardando={procesando === fechas[0].id}
+            onMotivo={(texto) => setMotivos((actuales) => ({ ...actuales, [fechas[0].id]: texto }))}
+            onResolver={(estado) => void resolverSesiones(fechas, estado)}
+            onSeparar={() => setSeparados((s) => new Set(s).add(fechas[0].sesion!.grupo))}
+          />
+        ) : fechas.map((evento) => (
           <article
             key={evento.id}
             id={`evento-${evento.id}`}
@@ -297,6 +339,7 @@ export default function EventosPendientesPage() {
               <span className={evento.estado === "PUBLICADO" ? estilos.estadoPublicado : estilos.estado}>
                 {evento.estado === "PUBLICADO" ? "Publicado" : "En revisión"}
               </span>
+              <ChipSesion sesion={evento.sesion} />
               <h3>{evento.titulo}</h3>
               <ul className={estilos.datos}>
                 <li><IconoReloj tamano={15} /> {formatearFechaHora(evento.inicio)} – {formatearFechaHora(evento.fin)}</li>
@@ -357,9 +400,80 @@ export default function EventosPendientesPage() {
               )}
             </div>
           </article>
-        ))}
+        )))}
       </Pieza>
     </Entrada>
+  );
+}
+
+/** HU34: las fechas pendientes de un mismo afiche en una sola tarjeta, para aprobarlas o rechazarlas juntas. */
+function TarjetaSesiones({
+  fechas,
+  destacado,
+  motivo,
+  ocupado,
+  guardando,
+  onMotivo,
+  onResolver,
+  onSeparar,
+}: {
+  fechas: EventoCampus[];
+  destacado: number | null;
+  motivo: string;
+  ocupado: boolean;
+  guardando: boolean;
+  onMotivo: (texto: string) => void;
+  onResolver: (estado: "PUBLICADO" | "RECHAZADO") => void;
+  onSeparar: () => void;
+}) {
+  const [primera] = fechas;
+  const mismoLugar = fechas.every((f) => f.lugar === primera.lugar);
+  const mismoMotivo = fechas.every((f) => f.motivo === primera.motivo);
+  const lugarDe = (f: EventoCampus) => (f.lugarId === null ? `Fuera del campus · ${f.lugar}` : f.lugar);
+
+  return (
+    <article className={estilos.evento} data-destacado={fechas.some((f) => f.id === destacado) ? "true" : undefined}>
+      {primera.fotoUrl && <FotoEvento ruta={primera.fotoUrl} titulo={primera.titulo} />}
+      <div className={estilos.detalle}>
+        <span className={estilos.estado}>En revisión · {fechas.length} fechas del mismo afiche</span>
+        <h3>{primera.titulo}</h3>
+        <ol className={estilos.sesiones}>
+          {fechas.map((f) => (
+            <li key={f.id} id={`evento-${f.id}`}>
+              <ChipSesion sesion={f.sesion} />
+              <span>{formatearFechaHora(f.inicio)} – {formatearFechaHora(f.fin)}</span>
+              {!mismoLugar && <small>{lugarDe(f)}</small>}
+              {!mismoMotivo && f.motivo && <small>{f.motivo}</small>}
+            </li>
+          ))}
+        </ol>
+        <ul className={estilos.datos}>
+          {mismoLugar && <li><IconoPin tamano={15} /> {lugarDe(primera)}</li>}
+          <li><IconoCalendario tamano={15} /> {primera.asistencia === "FIJA" ? "Hay que llegar a la hora" : `Asistencia libre, ${primera.visitaMin}–${primera.visitaMax} min`}</li>
+        </ul>
+        {primera.descripcion && <p className={estilos.descripcion}>{primera.descripcion}</p>}
+        {mismoMotivo && primera.motivo && (
+          esMotivoDuplicado(primera.motivo)
+            ? <AlertaDuplicado compacta mensaje={primera.motivo} />
+            : <p className={estilos.motivo}><strong>Por qué están en revisión:</strong> {primera.motivo}</p>
+        )}
+        <label className={`hz-campo ${estilos.campo}`}>
+          <span>Motivo si las rechazas <em>(obligatorio para rechazar; vale para todas)</em></span>
+          <textarea maxLength={500} rows={3} value={motivo} onChange={(e) => onMotivo(e.target.value)} />
+        </label>
+        <div className={estilos.acciones}>
+          <button type="button" className="hz-btn hz-btn-peligro" disabled={ocupado} onClick={() => onResolver("RECHAZADO")}>
+            {guardando ? "Guardando…" : `Rechazar las ${fechas.length}`}
+          </button>
+          <button type="button" className="hz-btn" disabled={ocupado} onClick={onSeparar}>
+            Revisar por separado
+          </button>
+          <button type="button" className="hz-btn hz-btn-primary" disabled={ocupado} onClick={() => onResolver("PUBLICADO")}>
+            {guardando ? "Guardando…" : `Aprobar las ${fechas.length} fechas`}
+          </button>
+        </div>
+      </div>
+    </article>
   );
 }
 
