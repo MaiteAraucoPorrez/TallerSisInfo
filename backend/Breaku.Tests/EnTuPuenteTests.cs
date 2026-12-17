@@ -9,31 +9,27 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Tests;
 
-/// <summary>«También en tu puente»: eventos y comunidades de hoy que caben en el puente elegido en «Para ti».</summary>
 public sealed class EnTuPuenteTests
 {
     private const int UsuarioId = 7;
 
-    // Jueves 3 de diciembre de 2026, 17:00 en Bolivia (21:00 UTC).
     private static readonly DateTimeOffset Ahora = new(2026, 12, 3, 21, 0, 0, TimeSpan.Zero);
     private static readonly TimeOnly Desde = new(17, 30), Hasta = new(21, 0);
 
-    // ---------- Reglas ----------
-
     [Theory]
-    [InlineData("08:00", "19:00", 90)]  // la feria empezó antes del puente: cuenta desde las 17:30
-    [InlineData("18:00", "19:00", 60)]  // entera dentro del puente
-    [InlineData("20:30", "22:00", 30)]  // sigue después del puente: cuenta hasta las 21:00
-    [InlineData("12:00", "13:00", 0)]   // antes del puente
-    [InlineData("21:00", "22:00", 0)]   // empieza justo cuando termina el puente
-    [InlineData("19:00", "18:00", 0)]   // horas al revés
-    [InlineData("tarde", "19:00", 0)]   // hora ilegible
+    [InlineData("08:00", "19:00", 90)]
+    [InlineData("18:00", "19:00", 60)]
+    [InlineData("20:30", "22:00", 30)]
+    [InlineData("12:00", "13:00", 0)]
+    [InlineData("21:00", "22:00", 0)]
+    [InlineData("19:00", "18:00", 0)]
+    [InlineData("tarde", "19:00", 0)]
     public void Minutos_en_comun_con_el_puente(string inicio, string fin, int esperados)
         => Assert.Equal(esperados, ReglasEnTuPuente.MinutosEnComun(inicio, fin, Desde, Hasta));
 
     [Theory]
-    [InlineData("20:45", "22:00", true)]   // 15 min: alcanza
-    [InlineData("20:50", "22:00", false)]  // 10 min: no alcanza
+    [InlineData("20:45", "22:00", true)]
+    [InlineData("20:50", "22:00", false)]
     public void Hacen_falta_al_menos_15_minutos_en_comun(string inicio, string fin, bool cabe)
         => Assert.Equal(cabe, ReglasEnTuPuente.CabeEnElPuente(inicio, fin, Desde, Hasta));
 
@@ -45,8 +41,6 @@ public sealed class EnTuPuenteTests
         Assert.False(ReglasEnTuPuente.EsHoy(1, jueves));
         Assert.Equal(7, ReglasEnTuPuente.DiaSemana(new DateTime(2026, 12, 6)));
     }
-
-    // ---------- Servicio ----------
 
     [Fact]
     public async Task Junta_el_evento_y_la_comunidad_que_caen_en_el_puente_de_hoy()
@@ -98,8 +92,6 @@ public sealed class EnTuPuenteTests
     }
 
 
-    // ---------- Reglas del chat: título parecido ----------
-
     [Theory]
     [InlineData("quiero estudiar redes", "estudiar para redes", true)]
     [InlineData("quiero ir a una feria", "Feria de Ciencias", true)]
@@ -109,8 +101,6 @@ public sealed class EnTuPuenteTests
     [InlineData("quiero ir a una", "Feria de Ciencias", false)]
     public void Titulo_parecido_por_palabras(string entrada, string titulo, bool esperado)
         => Assert.Equal(esperado, ReglasEnTuPuente.TituloParecido(entrada, titulo));
-
-    // ---------- Servicio con entrada (chat) ----------
 
     [Fact]
     public async Task Con_entrada_deja_solo_lo_del_tema_y_separa_lo_que_no_cabe_en_el_puente()
@@ -290,8 +280,6 @@ public sealed class EnTuPuenteTests
                 : decide(candidatos));
         }
     }
-
-    // ---------- Armado (comunes) ----------
 
     private static EnTuPuenteService Servicio(List<EventoParaPuente> eventos, List<ComunidadActiva> comunidades)
         => Servicio(new EventosFalsos(eventos), new ComunidadesFalsas(comunidades));

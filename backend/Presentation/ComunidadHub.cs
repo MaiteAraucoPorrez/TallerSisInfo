@@ -5,12 +5,6 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace Breaku.Api.Hubs;
 
-/// <summary>
-/// HU18: tiempo real de la app. Eventos que manda el servidor:
-/// <c>comunidadActualizada</c> (a quienes siguen esa comunidad: cupo o archivo),
-/// <c>comunidadesCambiaron</c> (a quienes miran Descubrir en esa sede: hay una comunidad nueva) y
-/// <c>avisosCambiaron</c> (a un estudiante: su campanita tiene algo nuevo).
-/// </summary>
 [Authorize]
 public sealed class ComunidadHub : Hub
 {
@@ -32,7 +26,6 @@ public sealed class ComunidadHub : Hub
     public Task Desuscribirse(int comunidadId)
         => Groups.RemoveFromGroupAsync(Context.ConnectionId, Grupo(comunidadId));
 
-    /// <summary>Descubrir abierto: recibe <c>comunidadesCambiaron</c> cuando alguien de tu sede crea una comunidad.</summary>
     public async Task SeguirDescubrir()
     {
         if (UsuarioId() is not int usuarioId) throw new HubException("Sesión no válida.");
@@ -51,7 +44,6 @@ public sealed class ComunidadHub : Hub
     public static string GrupoZona(int zonaId) => $"zona:{zonaId}";
 }
 
-/// <summary>Para <c>Clients.User(id)</c>: el id del estudiante sale del token (<c>sub</c>), como en los controladores.</summary>
 public sealed class UsuarioIdProvider : IUserIdProvider
 {
     public string? GetUserId(HubConnectionContext connection) => Leer(connection.User)?.ToString();

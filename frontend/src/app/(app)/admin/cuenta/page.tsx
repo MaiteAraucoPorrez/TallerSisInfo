@@ -16,10 +16,6 @@ import estilos from "./cuenta.module.css";
 
 const mensaje = (e: unknown, porDefecto: string) => (e instanceof Error && e.message ? e.message : porDefecto);
 
-/**
- * «Mi cuenta» del administrador: su nombre (con el que firma lo que hace en el panel) y su contraseña. Si otro admin le dio
- * una contraseña temporal, el panel lo trae aquí hasta que cree la suya.
- */
 export default function CuentaAdminPage() {
   const router = useRouter();
   const { sesion, listo } = useSesion();
@@ -90,7 +86,6 @@ export default function CuentaAdminPage() {
       setActual("");
       setNueva("");
       setConfirmacion("");
-      // El panel deja de traerte aquí: ya tienes tu propia contraseña.
       window.dispatchEvent(new Event(AVISO_PERFIL_ADMIN));
       aviso.mostrar(eraTemporal ? "Listo: ya tienes tu propia contraseña y puedes usar el panel." : "Tu contraseña se cambió.");
     } catch (err) {

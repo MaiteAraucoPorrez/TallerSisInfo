@@ -17,11 +17,6 @@ public class PerfilService
         _hasher = hasher;
     }
 
-    /// <summary>
-    /// Cambia la contraseña (pide la actual) o la crea si no tiene. La nueva tiene al menos 8 caracteres, una letra y un
-    /// número, y es distinta de la actual. Queda en el historial sin la contraseña. Un estudiante solo-Google no tiene
-    /// contraseña de BREAKU y no puede crearla (400 <c>SOLO_GOOGLE</c>); el que se registró con contraseña (HU31) la cambia.
-    /// </summary>
     public async Task CambiarContrasenaAsync(int usuarioId, CambiarContrasenaRequest req, CancellationToken ct = default)
     {
         var usuario = await ObtenerUsuarioAsync(usuarioId, ct);
@@ -89,10 +84,6 @@ public class PerfilService
     private static string Valores(Usuario u) =>
         JsonSerializer.Serialize(new { nombre = u.Nombre, carrera = u.Carrera, semestre = u.Semestre });
 
-    /// <summary>
-    /// Un admin al que otro admin le puso la contraseña (alta o «olvidé») la tiene temporal hasta cambiarla: el panel lo
-    /// lleva a «Mi cuenta» antes de dejarlo seguir.
-    /// </summary>
     private async Task<PerfilDto> ADtoAsync(Usuario u, CancellationToken ct)
     {
         var temporal = u.Rol == "ADMIN" && ReglasAdministradores.EsTemporal(await _repo.UltimaMarcaDeContrasenaAsync(u.Id, ct));

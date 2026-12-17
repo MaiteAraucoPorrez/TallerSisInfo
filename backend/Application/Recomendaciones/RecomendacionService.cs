@@ -41,7 +41,6 @@ public class RecomendacionService
 
     public async Task<RespuestaRecomendacionDto> RecomendarAsync(int usuarioId, SolicitudRecomendacionDto req, CancellationToken ct = default)
     {
-        // HU19: latencia_ms de una recomendación es lo que espera el estudiante (recuperar + IA), no solo la IA.
         var reloj = Stopwatch.StartNew();
         var entrada = LimpiarEntrada(req.Entrada);
 
@@ -63,7 +62,6 @@ public class RecomendacionService
                 MotivoRechazo = rechazo.Categoria,
                 CreatedAt = DateTime.UtcNow
             }, [], ct);
-            // HU32: lo escribió el estudiante: cuenta para la alerta al admin.
             if (_avisos is not null) await _avisos.IntentoBloqueadoAsync(usuarioId, ct);
             throw new ReglaNegocioException(CodigoSolicitudNoPermitida, rechazo.Mensaje);
         }
@@ -91,7 +89,6 @@ public class RecomendacionService
             }).ToList()
         };
 
-        // Sin sede no hay distancias: se le pide elegir su campus (la auditoría queda como sin resultados, igual que antes).
         if (contexto.ZonaId is null)
         {
             await _repo.GuardarAsync(log, [], ct);
@@ -100,15 +97,12 @@ public class RecomendacionService
 
         if (candidatos.Count == 0) return await SinResultadosAsync(log, ct);
 
-        // HU30: «Porque te gusta…» solo si la búsqueda se personalizó (con menos de 3 votos no hay preferencias que mostrar).
         var leGustan = contexto.Personalizado ? contexto.Preferencias?.LeGustan : null;
 
-        // HU30: el LLM recibe el resumen de preferencias (solo etiquetas); FiltrarSoloRecuperados sigue mandando abajo.
         var prompt = PromptRecomendacion.Construir(candidatos, minutosDisponibles, entrada, contexto.Preferencias);
         log.PromptEnviado = prompt.ComoTexto();
 
         RespuestaAsistente respuesta;
-        // HU19: la IA tiene un presupuesto; si no contesta a tiempo o falla, responde el plan B (los más cercanos).
         using var limite = CancellationTokenSource.CreateLinkedTokenSource(ct);
         limite.CancelAfter(_presupuestoIa);
         try
@@ -156,7 +150,6 @@ public class RecomendacionService
     private async Task<RespuestaRecomendacionDto> RespaldoAsync(LogAuditoriaRag log, List<LugarCandidato> candidatos, Puente puente,
         int minutosDisponibles, bool personalizado, IReadOnlyList<string>? leGustan, Stopwatch reloj, CancellationToken ct)
     {
-        // HU30: el plan B también respeta la afinidad (y los vetados ya no están entre los candidatos).
         var elegidos = ReglasRendimiento.Respaldo(
             candidatos.Select(c => new ReglasRendimiento.Candidato(c.LugarId, c.TiempoTrasladoMin, c.DistanciaM, c.DuracionEstimadaMin, c.Afinidad)),
             minutosDisponibles, personalizado);

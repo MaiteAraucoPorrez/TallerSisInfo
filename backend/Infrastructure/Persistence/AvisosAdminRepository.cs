@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Breaku.Infrastructure.Persistence;
 
-/// <summary>Avisos de la campanita de los administradores (tipos REPORTE_NUEVO y EVENTO_POR_REVISAR, migración 030).</summary>
 public class AvisosAdminRepository : IAvisosAdminRepository
 {
     private readonly AppDbContext _db;
@@ -14,8 +13,6 @@ public class AvisosAdminRepository : IAvisosAdminRepository
     public async Task<IReadOnlyList<int>> AvisarAsync(string tipo, ObjetoAvisoAdmin objeto, int objetoId, string mensaje,
         CancellationToken ct = default)
     {
-        // uq_notif_reporte / uq_notif_evento (usuario, objeto, tipo): si el admin ya tenía el aviso (por ejemplo, el
-        // evento volvió a revisión después de editarse), se reactiva como nuevo en vez de duplicarse.
         if (objeto == ObjetoAvisoAdmin.Reporte)
             await _db.Database.ExecuteSqlAsync($"""
                 INSERT INTO notificacion (usuario_id, tipo, reporte_id, mensaje)
@@ -53,14 +50,12 @@ public class AvisosAdminRepository : IAvisosAdminRepository
             .FirstOrDefaultAsync(ct);
         if (usuario is null) return null;
 
-        // Solo lo que escribió el estudiante (ver ReglasAlertasAdmin.CuentaComoIntento): sin modelo, o la corrección a mano.
         var manual = ExtraccionActividadService.ModeloCorreccionManual;
         var bloqueados = _db.LogsAuditoriaRag.AsNoTracking()
             .Where(l => l.UsuarioId == usuarioId && l.Estado == LogAuditoriaRag.EstadoRechazadoSeguridad
                         && (l.Modelo == null || l.Modelo == manual));
         var intentos = await bloqueados.CountAsync(l => l.CreatedAt >= desdeUtc, ct);
 
-        // Cuántos después de su última advertencia vigente (las levantadas no cuentan), para saber si siguió tras el aviso.
         var ultimaAdvertencia = (await _db.Database.SqlQuery<DateTime>($"""
                 SELECT MAX(creado_en) AS Value FROM sancion
                 WHERE usuario_id = {usuarioId} AND tipo = 'ADVERTENCIA' AND levantada_en IS NULL
@@ -83,7 +78,6 @@ public class AvisosAdminRepository : IAvisosAdminRepository
                 """).ToListAsync(ct)).FirstOrDefault();
         if (creador is null) return null;
 
-        // Personas distintas (sin contar al propio creador) con reportes PENDIENTES sobre sus comunidades o eventos.
         var personas = (await _db.Database.SqlQuery<long>($"""
                 SELECT COUNT(DISTINCT r.usuario_id) AS Value
                 FROM reporte r
@@ -97,7 +91,6 @@ public class AvisosAdminRepository : IAvisosAdminRepository
 
     public async Task<IReadOnlyList<int>> AlertarAsync(string tipo, int usuarioObjetivoId, string mensaje, CancellationToken ct = default)
     {
-        // uq_notif_objetivo (admin, estudiante, tipo): si el admin ya tenía la alerta, se actualiza y vuelve a quedar sin leer.
         await _db.Database.ExecuteSqlAsync($"""
                 INSERT INTO notificacion (usuario_id, tipo, usuario_objetivo_id, mensaje)
                 SELECT u.id, {tipo}, {usuarioObjetivoId}, {mensaje} FROM usuario u
@@ -112,7 +105,6 @@ public class AvisosAdminRepository : IAvisosAdminRepository
 
     public async Task<List<FilaAlerta>> ListarAlertasActivasAsync(CancellationToken ct = default)
     {
-        // Cada admin tiene su copia de la alerta: se toma la más reciente por estudiante y tipo.
         var filas = await _db.Database.SqlQuery<FilaAlertaSql>($"""
                 SELECT x.UsuarioId, u.nombre AS Nombre, u.correo AS Correo, u.activo AS Activo, x.Tipo, x.Mensaje, x.Fecha
                 FROM (SELECT n.usuario_objetivo_id AS UsuarioId, n.tipo AS Tipo, n.mensaje AS Mensaje, n.created_at AS Fecha,

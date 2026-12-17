@@ -1,5 +1,3 @@
-/* HU39: pestaña «Zonas y categorías» del Panel Admin. Usa los botones hz-* y las variables globales de la app. */
-
 .contenedor {
   display: grid;
   gap: 22px;

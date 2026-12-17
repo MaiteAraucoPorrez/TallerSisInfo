@@ -6,7 +6,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Tests;
 
-/// <summary>HU7: reglas puras de la recomendación (qué sugerencias del LLM se aceptan y por qué) y los dos casos nuevos del servicio.</summary>
 public class ReglasRecomendacionTests
 {
     private static readonly Dictionary<int, string> Recuperados = new()
@@ -16,8 +15,6 @@ public class ReglasRecomendacionTests
         [3] = "Cancha de vóley",
         [4] = "Patio de comidas",
     };
-
-    // ---------- FiltrarSoloRecuperados ----------
 
     [Fact]
     public void Descarta_lugares_que_no_se_recuperaron()
@@ -70,8 +67,6 @@ public class ReglasRecomendacionTests
     public void Sin_sugerencias_devuelve_lista_vacia()
         => Assert.Empty(ReglasRecomendacion.FiltrarSoloRecuperados([], Recuperados));
 
-    // ---------- ExplicacionEsSegura ----------
-
     [Theory]
     [InlineData(null)]
     [InlineData("")]
@@ -107,8 +102,6 @@ public class ReglasRecomendacionTests
     public void Explicacion_normal_es_segura()
         => Assert.True(ReglasRecomendacion.ExplicacionEsSegura("Ideal para repasar en silencio antes del parcial", "Biblioteca"));
 
-    // ---------- MotivoDescarte ----------
-
     [Fact]
     public void Motivo_de_descarte_es_la_categoria_de_seguridad_si_la_hay()
     {
@@ -121,8 +114,6 @@ public class ReglasRecomendacionTests
     public void Motivo_de_descarte_es_fuera_de_contexto_si_solo_eran_lugares_inventados()
         => Assert.Equal(ReglasSeguridadIa.CategoriaFueraDeContexto,
             ReglasRecomendacion.MotivoDescarte([(99, "Un lugar que no existe")], Recuperados));
-
-    // ---------- MotivosDeGusto (HU30: «Porque te gusta…») ----------
 
     [Fact]
     public void Motivos_son_las_etiquetas_del_lugar_que_le_gustan_en_orden_de_preferencia()
@@ -148,8 +139,6 @@ public class ReglasRecomendacionTests
         Assert.Empty(ReglasRecomendacion.MotivosDeGusto(["Deporte"], null));
         Assert.Empty(ReglasRecomendacion.MotivosDeGusto(null, ["Deporte"]));
     }
-
-    // ---------- Servicio: sin sede y «Porque te gusta…» ----------
 
     [Fact]
     public async Task Sin_sede_pide_elegir_el_campus_y_no_llama_a_la_IA()

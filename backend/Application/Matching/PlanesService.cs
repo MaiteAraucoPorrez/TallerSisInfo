@@ -14,52 +14,37 @@ public record ComunidadInvitableDto(int Id, string Actividad, string HoraInicio,
 
 public record EventoInvitableDto(int Id, string Titulo, string Lugar, string HoraInicio, string HoraFin);
 
-/// <summary>Lo que se puede hacer hoy con una conexión: armar un plan en uno de los ratos que comparten o invitarla a algo.</summary>
 public record OpcionesPlanDto(int ConexionId, string Nombre, List<TramoPlanDto> Tramos, List<ComunidadInvitableDto> Comunidades,
     List<EventoInvitableDto> Eventos);
 
-/// <param name="HoraInicio" example="13:00">Opcional, junto con <c>horaFin</c>: cuál de los ratos de ese puente (los de <c>tramos</c>).</param>
-/// <param name="HoraFin" example="14:30">Opcional.</param>
 public record CrearPlanRequest(int? PuenteId, int? LugarId, TimeOnly? HoraInicio = null, TimeOnly? HoraFin = null);
 
 public record PlanCreadoDto(int ComunidadId, string Actividad, string HoraInicio, string HoraFin, string Mensaje);
 
-/// <summary>Una de las dos: <c>comunidadId</c> (una comunidad tuya) o <c>eventoId</c> (un evento de hoy).</summary>
 public record InvitarConexionRequest(int? ComunidadId, int? EventoId);
 
 public record InvitacionEnviadaDto(string Mensaje);
 
-/// <summary>Una comunidad activa que creaste, con cuántos van y quiénes ya están adentro.</summary>
 public record ComunidadMia(ComunidadEfimera Comunidad, int Confirmados, IReadOnlyCollection<int> Participantes);
 
 public interface IPlanesRepository
 {
-    /// <summary>Tus comunidades activas que todavía no terminaron y empiezan antes de <paramref name="hastaUtc"/>.</summary>
     Task<List<ComunidadMia>> ListarMisComunidadesAsync(int usuarioId, DateTime ahoraUtc, DateTime hastaUtc, CancellationToken ct = default);
 
-    /// <summary>La actividad de otra comunidad activa (creada o confirmada) que se cruza con ese horario, o null.</summary>
     Task<string?> CruceAsync(int usuarioId, DateTime inicioUtc, DateTime finUtc, CancellationToken ct = default);
 
-    /// <summary>Horarios (UTC) de las comunidades activas que estos usuarios crearon o confirmaron entre esas horas.</summary>
     Task<List<(DateTime InicioUtc, DateTime FinUtc)>> OcupadosAsync(IReadOnlyCollection<int> usuarioIds, DateTime desdeUtc, DateTime hastaUtc,
         CancellationToken ct = default);
 
     Task<bool> QuiereAvisosAsync(int usuarioId, CancellationToken ct = default);
 
-    /// <summary>Crea el plan (privado), con quien lo arma confirmada y la conexión invitada (con su aviso, si lo hay).</summary>
     Task<int> CrearPlanAsync(ComunidadEfimera plan, int invitadoId, string? aviso, DateTime ahoraUtc, CancellationToken ct = default);
 
-    /// <summary>Invita a la comunidad. False si ya estaba adentro (no se duplica).</summary>
     Task<bool> InvitarAComunidadAsync(int comunidadId, int invitadoId, string? aviso, DateTime ahoraUtc, CancellationToken ct = default);
 
-    /// <summary>Deja (o renueva) el aviso INVITACION_EVENTO para ese evento.</summary>
     Task InvitarAEventoAsync(int eventoId, int invitadoId, string aviso, DateTime ahoraUtc, CancellationToken ct = default);
 }
 
-/// <summary>
-/// «Armar plan» e «Invitar a…» con una conexión aceptada de «Libres contigo». Todo es de HOY y dentro del rato libre que
-/// los dos comparten, recalculado con sus puentes actuales (si alguien cambió su horario, se respeta el nuevo).
-/// </summary>
 public class PlanesService
 {
     private static readonly TimeSpan DesfaseBolivia = TimeSpan.FromHours(-4);
@@ -115,8 +100,6 @@ public class PlanesService
         var tramo = ReglasPlan.Elegir(c.Tramos, puenteId, req.HoraInicio, req.HoraFin)
                     ?? throw new ReglaNegocioException(ReglasPlan.ErrorSinTramo, ReglasPlan.MensajeSinTramo);
 
-        // El lugar tiene que ser una de las opciones reales para ese rato (catálogo activo, dentro del radio, que quepa y
-        // esté abierto). Se busca con el rato que comparten, no con el puente entero: podría haber cerrado antes de que se junten.
         var viables = await _lugares.BuscarParaPuenteAsync(usuarioId, puenteId, (tramo.Inicio, tramo.Fin), ct);
         var lugar = viables.Lugares.FirstOrDefault(l => l.LugarId == lugarId)
                     ?? throw new ReglaNegocioException(ReglasPlan.ErrorLugarNoViable, ReglasPlan.MensajeLugarNoViable);
@@ -193,7 +176,6 @@ public class PlanesService
         if (!ReglasPlan.CaeEnAlgunTramo(inicio, fin, c.Tramos))
             throw new ReglaNegocioException(ReglasPlan.ErrorFueraDelTramo, ReglasPlan.MensajeFueraDelTramo);
 
-        // El aviso es lo único que lleva la invitación: si tiene los avisos apagados, se le avisa igual porque lo pidió una conexión.
         await _repo.InvitarAEventoAsync(eventoId, c.OtroId,
             ReglasPlan.MensajeInvitacionEvento(c.MiNombreCorto, evento.Evento.Titulo, inicio, fin), c.AhoraUtc, ct);
         await _tiempoReal.AvisosCambiaronAsync([c.OtroId], ct);
@@ -203,7 +185,6 @@ public class PlanesService
     private sealed record Contexto(int UsuarioId, int OtroId, string NombreOtro, string MiNombreCorto, DateTime AhoraUtc,
         DateTime FinDelDiaUtc, DateOnly Hoy, List<ReglasPlan.Tramo> Tramos);
 
-    /// <summary>Valida que la conexión sea tuya y esté aceptada, y calcula los ratos que comparten hoy.</summary>
     private async Task<Contexto> ContextoAsync(int usuarioId, int conexionId, CancellationToken ct)
     {
         var conexion = await _conexiones.ObtenerAsync(conexionId, ct);
@@ -224,7 +205,6 @@ public class PlanesService
 
         var mios = (await _puentes.ListarPorUsuarioAsync(usuarioId, ct)).Select(x => (x.Id, Franja(x)));
         var suyos = (await _puentes.ListarPorUsuarioAsync(otroId, ct)).Select(Franja);
-        // Los ratos que comparten, menos lo que cualquiera de los dos ya tiene comprometido: así el plan no le choca a nadie.
         var ocupados = (await _repo.OcupadosAsync([usuarioId, otroId], ahora.UtcDateTime, finDelDia, ct))
             .Select(o => (Local(o.InicioUtc), Local(o.FinUtc))).ToList();
         var tramos = ReglasPlan.QuitarOcupados(

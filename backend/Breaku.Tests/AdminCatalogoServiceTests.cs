@@ -4,7 +4,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Tests;
 
-/// <summary>HU39: el servicio del catálogo valida antes de tocar la base y devuelve los códigos del contrato.</summary>
 public class AdminCatalogoServiceTests
 {
     private sealed class RepositorioFalso : IAdminCatalogoRepository

@@ -1,4 +1,3 @@
-/* Formulario de lugar del catálogo: usa el modal y los campos de la app (hz-*) y agrega solo lo propio. */
 .modal {
   max-width: 560px;
 }
@@ -90,7 +89,6 @@
   border-radius: 4px;
 }
 
-/* Casilla propia (input oculto + .casilla), como en el resto de la app. */
 .casillaFila {
   position: relative;
   display: flex;

@@ -56,7 +56,7 @@ public class SesionSancionadaTests
         await SesionSancionada.ResponderDesafioAsync(desafio);
 
         Assert.NotNull(token.Result?.Failure);
-        Assert.False(desafio.Handled); // 401 normal (sesión vencida), sin código de sanción
+        Assert.False(desafio.Handled);
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public class SesionSancionadaTests
         Assert.Equal(401, estado);
         Assert.Equal("CUENTA_SANCIONADA", cuerpo.GetProperty("codigo").GetString());
         var mensaje = cuerpo.GetProperty("mensaje").GetString();
-        Assert.Equal("Tu cuenta está suspendida hasta el 20/11/2026 11:00. Motivo: Acoso", mensaje); // igual que el login
+        Assert.Equal("Tu cuenta está suspendida hasta el 20/11/2026 11:00. Motivo: Acoso", mensaje);
     }
 
     [Fact]
@@ -144,13 +144,12 @@ public class SesionSancionadaTests
         await SesionSancionada.ResponderDesafioAsync(desafio);
 
         Assert.NotNull(token.Result?.Failure);
-        Assert.False(desafio.Handled); // 401 normal de JwtBearer, sin cuerpo con código
+        Assert.False(desafio.Handled);
     }
 
     [Fact]
     public async Task Un_token_vencido_o_invalido_no_lleva_el_codigo_de_sancion()
     {
-        // Un token vencido nunca llega a OnTokenValidated: el desafío sale sin la marca de sanción y se deja al 401 por defecto.
         var (http, esquema, opciones) = Contexto(new ValidadorFalso(new ResultadoSesion(true)));
         var desafio = new JwtBearerChallengeContext(http, esquema, opciones, new AuthenticationProperties());
 

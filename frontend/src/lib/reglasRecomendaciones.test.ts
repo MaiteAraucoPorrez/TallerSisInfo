@@ -22,7 +22,6 @@ test("sin motivos no se muestra nada", () => {
   assert.equal(textoPorQueTeGusta(["  "]), null);
 });
 
-// HU36: horario de atención.
 const horario = { apertura: "10:30", cierre: "14:00", cierraALas: null, abreALas: null };
 
 test("con horario muestra a qué horas atiende", () => {

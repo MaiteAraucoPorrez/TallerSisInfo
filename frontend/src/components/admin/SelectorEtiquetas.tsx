@@ -12,18 +12,12 @@ type Props = {
   catalogo: EtiquetaAdmin[];
   seleccion: number[];
   onCambio: (seleccion: number[]) => void;
-  /** Una etiqueta nueva entra al catálogo y queda marcada. */
   onNueva: (etiqueta: EtiquetaAdmin) => void;
-  /** El mensaje de «falta al menos una» (lo decide el formulario). */
   error?: string;
   requerido: boolean;
   deshabilitado?: boolean;
 };
 
-/**
- * HU30: selector múltiple de etiquetas de tipo de actividad. Pastillas que se marcan y desmarcan (botones con
- * aria-pressed), y una más para agregar una etiqueta al catálogo sin salir del formulario.
- */
 export default function SelectorEtiquetas({ catalogo, seleccion, onCambio, onNueva, error, requerido, deshabilitado }: Props) {
   const reducir = useReducedMotion();
   const idTitulo = useId();

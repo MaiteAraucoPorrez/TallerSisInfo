@@ -68,7 +68,6 @@ const aMin = (h: string) => {
 
 const aHora = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 
-/** Tus actividades de hoy: cómo estás en cada una (la creaste, te invitaron o vas). */
 function etiquetaActividad(c: ComunidadActiva): string {
   if (c.esMia) return "La creaste tú";
   return c.miEstado === "CONFIRMADO" ? "Vas" : "Te invitaron";
@@ -91,8 +90,6 @@ export default function Inicio() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [sugeridas, setSugeridas] = useState<{ puenteId: number; resultado: ResultadoLugares | null; error: string } | null>(null);
-  // Tus actividades de hoy (las que creaste y aquellas a las que te invitaron), de Comunidades → Descubrir.
-  // null mientras carga o si falló: Inicio no muestra la tarjeta en vez de mostrar un error.
   const [actividades, setActividades] = useState<ComunidadActiva[] | null>(null);
   const [eventosEnPuente, setEventosEnPuente] = useState<EventoEnPuente[] | null>(null);
 
@@ -137,7 +134,6 @@ export default function Inicio() {
     listarComunidades()
       .then((r) => {
         if (!activo) return;
-        // Solo las propias y las de las que es parte: las de otros del campus se ven en Descubrir.
         setActividades(r.comunidades.filter((c) => c.esMia || c.miEstado === "PENDIENTE" || c.miEstado === "CONFIRMADO"));
       })
       .catch(() => activo && setActividades(null));
@@ -186,7 +182,6 @@ export default function Inicio() {
   }, [puentes, diaHoy]);
 
   const puenteSugerencias = foco ?? otroDia?.puente;
-  // «Libres contigo» mira el mismo puente que las sugerencias: el de hoy (activo o próximo) o el primero de otro día.
   const cuandoLibres = puenteSugerencias
     ? `${foco ? "Hoy" : `El ${otroDia?.datos.dia.toLowerCase()}`} de ${hhmm(puenteSugerencias.horaInicio)} a ${hhmm(puenteSugerencias.horaFin)}`
     : "";
@@ -245,7 +240,6 @@ export default function Inicio() {
   const hasta = tramos.length ? Math.ceil(Math.max(...tramos.map((t) => t.fin)) / 60) * 60 : 0;
   const total = Math.max(hasta - desde, 60);
   const posicion = (m: number) => `${((m - desde) / total) * 100}%`;
-  // HU20: cerca de los bordes, el globo se alinea al borde en vez de centrarse (si no, se sale de la pantalla en celular).
   const ladoDelGlobo = (t: { inicio: number; fin: number }) => {
     const centro = ((t.inicio + t.fin) / 2 - desde) / total;
     return centro < 0.3 ? estilos.globoInicio : centro > 0.7 ? estilos.globoFin : "";
@@ -418,7 +412,6 @@ export default function Inicio() {
           <ul className={estilos.actividades}>
             {eventosEnPuente.map((evento) => (
               <li key={evento.id}>
-                {/* Lleva al detalle del evento: descripción, cómo es la asistencia y el botón para reportarlo. */}
                 <Link href={`/eventos/${evento.id}`} className={`${estilos.actividad} ${estilos.eventoPuenteItem}`}>
                   <span className={estilos.eventoPuenteTexto}>
                     <strong>{evento.titulo}</strong>
@@ -469,7 +462,6 @@ export default function Inicio() {
                 <span className={`${estilos.lugarCategoria} ${estilos[`cat_${l.categoria.toLowerCase()}`] ?? ""}`}>{l.categoria}</span>
                 <h3 className={estilos.lugarNombre}>{l.nombre}</h3>
                 <p className={estilos.lugarMeta}>
-                  {/* Un lugar en la misma coordenada del campus mostraba «0 m · 0 min». */}
                   {estaEnElCampus(l.distanciaM) ? (
                     <span>
                       <IconoPin tamano={14} /> En el campus
@@ -500,7 +492,6 @@ export default function Inicio() {
         </p>
       </Pieza>
 
-      {/* Debajo de las sugerencias: con quién aprovechar ese mismo rato. Equilibra las dos columnas en la laptop. */}
       <LibresContigoAhora puente={puenteSugerencias} cuando={cuandoLibres} className={estilos.zonaLibres} />
 
       </div>
@@ -556,7 +547,6 @@ export default function Inicio() {
         </MotionLink>
       </Pieza>
 
-      {/* En la laptop, la columna derecha cierra con lo que pasa hoy en el campus. */}
       <HoyEnElCampus className={estilos.zonaHoy} />
 
       </div>

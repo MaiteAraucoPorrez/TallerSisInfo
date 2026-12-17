@@ -5,10 +5,8 @@ export type Administrador = {
   nombre: string;
   correo: string;
   activo: boolean;
-  /** Es la cuenta de quien está mirando. */
   esTu: boolean;
   creadoEn: string;
-  /** Quién la agregó; null para las cuentas creadas antes (por semilla). */
   agregadoPor: string | null;
 };
 

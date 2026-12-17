@@ -107,7 +107,6 @@ export default function EventosPage() {
   );
 }
 
-// La campanita lleva a «Mis eventos» con ?pestana=mios (cuando el admin aprueba o rechaza uno).
 function EventosDesdeEnlace() {
   const inicial: Pestana = useSearchParams().get("pestana") === "mios" ? "mios" : "campus";
   return <Eventos key={inicial} inicial={inicial} />;
@@ -117,13 +116,10 @@ function Eventos({ inicial }: { inicial: Pestana }) {
   const reducir = useReducedMotion();
   const [pestana, setPestana] = useState<Pestana>(inicial);
   const [campos, setCampos] = useState<Campos>(CAMPOS_VACIOS);
-  // «Otro lugar» elegido en el selector: se muestra elegido aunque el nombre todavía esté vacío.
   const [otroLugar, setOtroLugar] = useState(false);
   const [lugares, setLugares] = useState<LugarEvento[]>([]);
   const [eventos, setEventos] = useState<EventoCampus[]>([]);
-  // Foto del formulario: sin tocar, una nueva elegida, o (solo al editar) la actual marcada para quitar.
   const [estadoFoto, setEstadoFoto] = useState<EstadoFoto<File>>(FOTO_SIN_TOCAR);
-  // Al editar: ruta de la foto que el evento ya tiene (null si no tiene).
   const [fotoActual, setFotoActual] = useState<string | null>(null);
   const foto = archivoNuevo(estadoFoto);
   const setFoto = (archivo: File | null) => setEstadoFoto(elegirFoto(archivo));
@@ -132,7 +128,6 @@ function Eventos({ inicial }: { inicial: Pestana }) {
   const [ahora, setAhora] = useState(0);
   const [guardando, setGuardando] = useState(false);
   const [mostrandoFlyer, setMostrandoFlyer] = useState(false);
-  // HU24 parte 2: el formulario viene de un borrador de afiche.
   const [desdeFlyer, setDesdeFlyer] = useState(false);
   const [marcados, setMarcados] = useState<CampoFormulario[]>([]);
   const [avisos, setAvisos] = useState<string[]>([]);
@@ -143,7 +138,6 @@ function Eventos({ inicial }: { inicial: Pestana }) {
   const [mensaje, setMensaje] = useState("");
   const [duplicado, setDuplicado] = useState("");
   const [avisoAdmin, setAvisoAdmin] = useState("");
-  // HU34: con 2 o más fechas elegidas del afiche se crea un evento por cada una; el resultado se muestra por fecha.
   const [sesiones, setSesiones] = useState<SesionFlyer[]>([]);
   const [resultados, setResultados] = useState<ResultadoSesion[]>([]);
   const { sesion } = useSesion();
@@ -151,8 +145,6 @@ function Eventos({ inicial }: { inicial: Pestana }) {
 
   const obtenerDatos = useCallback(() => Promise.all([listarLugaresEventos(), listarMisEventos()]), []);
 
-  // Sin botón «Actualizar»: cuando el admin aprueba o rechaza (aviso en vivo) o al volver a la pestaña, «Mis eventos» se
-  // pone al día solo y sin parpadeo. No toca el formulario.
   const refrescar = useCallback(() => {
     listarMisEventos()
       .then((propios) => {
@@ -187,7 +179,7 @@ function Eventos({ inicial }: { inicial: Pestana }) {
   }
 
   function quitarFoto() {
-    turnoFoto.current += 1; // si todavía se estaba preparando una foto, se ignora su resultado
+    turnoFoto.current += 1;
     setPreparandoFoto(false);
     setFoto(null);
     setClaveFoto((k) => k + 1);
@@ -205,14 +197,12 @@ function Eventos({ inicial }: { inicial: Pestana }) {
     setSesiones([]);
   }
 
-  /** HU34: quita una fecha de la lista; con una sola, el formulario vuelve a ser el de siempre con esa fecha. */
   function quitarSesion(inicio: string) {
     const quedan = sesiones.filter((s) => s.inicio !== inicio);
     setSesiones(quedan);
     if (quedan[0]) setCampos((actuales) => camposDeSesion(actuales, quedan[0]));
   }
 
-  /** HU34: un POST /api/eventos por fecha (origen FLYER). Cada uno pasa sus reglas y puede fallar o quedar en revisión solo. */
   async function guardarVarias() {
     for (const s of sesiones) {
       const deSesion = camposDeSesion(campos, s);
@@ -247,12 +237,11 @@ function Eventos({ inicial }: { inicial: Pestana }) {
       limpiarFormulario();
       setPestana("mios");
     } else {
-      setError(resumen); // no se creó ninguno: el formulario se queda para corregir y volver a intentar
+      setError(resumen);
     }
     try {
       setEventos(await listarMisEventos());
     } catch {
-      // la lista se pone al día sola al volver a la pestaña
     }
     setGuardando(false);
   }
@@ -299,7 +288,6 @@ function Eventos({ inicial }: { inicial: Pestana }) {
       if (resultado.aviso) setAvisoAdmin(resultado.aviso);
       if (resultado.estado === "PUBLICADO") limpiarFormulario();
       else if (editando !== null) {
-        // el formulario sigue en edición: ahora la foto actual es la que quedó guardada
         setFotoActual(resultado.fotoUrl);
         quitarFoto();
       }
@@ -365,7 +353,7 @@ function Eventos({ inicial }: { inicial: Pestana }) {
     const { campos: nuevos, marcados: porCompletar } = borradorACampos(borrador.evento, borrador.faltantes, lugares);
     const imagen = borrador.archivo ?? imagenDelFlyer(borrador);
     quitarFoto();
-    setFotoActual(null); // un borrador siempre crea un evento nuevo
+    setFotoActual(null);
     const turno = turnoFoto.current;
     setCampos(nuevos);
     setOtroLugar(false);
@@ -386,7 +374,7 @@ function Eventos({ inicial }: { inicial: Pestana }) {
     if (!imagen) return;
     setPreparandoFoto(true);
     const preparada = await prepararFotoDelBorrador(imagen);
-    if (turno !== turnoFoto.current) return; // el estudiante la quitó, eligió otra o cambió de formulario
+    if (turno !== turnoFoto.current) return;
     setPreparandoFoto(false);
     setFoto(preparada.foto);
     if (preparada.aviso) setAvisos((actuales) => [...actuales, preparada.aviso as string]);
@@ -620,12 +608,12 @@ function Eventos({ inicial }: { inicial: Pestana }) {
                 <small>{foto ? foto.name : "Una imagen ayuda a que más gente se anime"}</small>
               </span>
               <input key={claveFoto} className={estilos.archivoOculto} type="file" accept="image/jpeg,image/png,.jpg,.jpeg,.png" onChange={(e) => {
-                turnoFoto.current += 1; // lo que el estudiante elige gana sobre la foto del afiche que se esté preparando
+                turnoFoto.current += 1;
                 setPreparandoFoto(false);
                 const archivo = e.target.files?.[0] ?? null;
                 const problema = archivo ? validarFotoEvento(archivo) : null;
                 if (problema) {
-                  if (editando === null) setFoto(null); // al editar se conserva lo que ya estaba decidido
+                  if (editando === null) setFoto(null);
                   setError(problema);
                   e.target.value = "";
                   return;
@@ -727,7 +715,6 @@ function Eventos({ inicial }: { inicial: Pestana }) {
   );
 }
 
-// Opción del selector de lugar para volver a escribir uno a mano (no es un id del catálogo).
 const OTRO_LUGAR = "otro";
 
 function imagenDelFlyer(borrador: BorradorFlyer): File | null {

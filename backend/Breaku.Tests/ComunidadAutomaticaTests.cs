@@ -144,7 +144,6 @@ public class ComunidadServiceTests
             return Task.FromResult<IReadOnlyList<int>>(VencidasArchivables);
         }
 
-        /// <summary>Cada llamada a DesactivarAvisosDeArchivadasAsync (null = todas las archivadas).</summary>
         public List<IReadOnlyCollection<int>?> AvisosApagados { get; } = [];
 
         public Task<int> DesactivarAvisosDeArchivadasAsync(IReadOnlyCollection<int>? comunidadIds, CancellationToken ct = default)
@@ -328,7 +327,7 @@ public class CreacionActividadConInvitacionTests
             => Task.FromResult<LogAuditoriaRag?>(new LogAuditoriaRag
             {
                 Id = consultaId, UsuarioId = usuarioId, Tipo = LogAuditoriaRag.TipoExtraccionComunidad, Estado = LogAuditoriaRag.EstadoOk,
-                CreatedAt = new DateTime(2026, 11, 3, 13, 55, 0, DateTimeKind.Utc)   // de hoy (HU10)
+                CreatedAt = new DateTime(2026, 11, 3, 13, 55, 0, DateTimeKind.Utc)
             });
         public Task<bool> ConsultaYaUsadaAsync(long consultaId, CancellationToken ct = default) => Task.FromResult(false);
         public Task AgregarAsync(ComunidadEfimera comunidad, CancellationToken ct = default)

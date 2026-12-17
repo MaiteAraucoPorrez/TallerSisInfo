@@ -12,7 +12,6 @@ public class MatchingService
     public const string EstadoSinResultados = "SIN_RESULTADOS";
     public const string EstadoSinZona = "SIN_ZONA";
     public const string EstadoNoVisible = "NO_VISIBLE";
-    /// <summary>HU12: sin el test de afinidad no se muestra a nadie.</summary>
     public const string EstadoSinTest = "SIN_TEST";
     public const string MensajeSinTest =
         "Haz el test de afinidad (unos 2 minutos) para ver con quién coincides, además de en tiempo libre.";
@@ -76,7 +75,6 @@ public class MatchingService
         var porId = candidatos.ToDictionary(c => c.UsuarioId);
         var puentesDeOtros = candidatos.SelectMany(c => c.Puentes.Select(p => new ReglasMatching.PuenteDe(c.UsuarioId, AFranja(p))));
 
-        // 1) Coinciden en tiempo (30 min o más el mismo día). 2) Coinciden en el test. Si falla una, no se muestran.
         var enTiempo = ReglasMatching.Calcular(mia, misPuentes.Select(AFranja).ToList(), puentesDeOtros);
         if (enTiempo.Count == 0) return Vacio(EstadoSinResultados, ReglasMatching.MensajeSinResultados);
 
@@ -90,7 +88,6 @@ public class MatchingService
             .Where(x => ReglasAfinidad.Coinciden(x.Test))
             .Select(x => ACompanero(porId[x.Tiempo.UsuarioId], x.Tiempo, x.Test,
                 conexiones.TryGetValue(x.Tiempo.UsuarioId, out var con) ? AResumen(con, usuarioId) : null))
-            // El número que ve el estudiante es la afinidad del test: la lista va en ese mismo orden (y después el tiempo).
             .OrderByDescending(c => c.Afinidad)
             .ThenByDescending(c => c.MinutosEnComun)
             .ThenBy(c => c.UsuarioId)
@@ -102,7 +99,6 @@ public class MatchingService
             : new ResultadoMatchingDto(EstadoOk, null, APuenteDto(puente), mia.Minutos, companeros);
     }
 
-    /// <summary>Un saludo rechazado se le muestra a quien lo envió como pendiente: el «no» es silencioso.</summary>
     internal static ConexionResumenDto AResumen(ConexionGuardada c, int usuarioId)
     {
         var mia = c.SolicitanteId == usuarioId;

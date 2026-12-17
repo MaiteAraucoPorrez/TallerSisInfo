@@ -14,12 +14,9 @@ export type LugarViable = {
   modalidad: string[];
   nivelEnergia: string[];
   actividadesSugeridas: string[];
-  /** Ruta de la foto real (con versión), o null: se muestra la ilustración de la categoría. */
   fotoUrl?: string | null;
-  /** De 1 a 5, a partir de los votos de los estudiantes; null si nadie votó. */
   puntuacion?: number | null;
   votos?: number;
-  /** HU36: horario de atención; null si el lugar no lo tiene cargado («Horario no disponible»). */
   horario?: HorarioLugar | null;
 };
 
@@ -49,7 +46,6 @@ const soloConMetricas = (r: ResultadoLugares): ResultadoLugares => {
     : { ...r, estado: "SIN_RESULTADOS", mensaje: MENSAJE_SIN_RESULTADOS, lugares: [] };
 };
 
-/** Con `rato` busca solo para esa parte del puente: el tiempo y el horario se miran en esas horas. */
 export const buscarLugaresViables = (puenteId: number, rato?: { horaInicio: string; horaFin: string }) =>
   pedirApi<ResultadoLugares>(
     `/api/lugares/viables?puenteId=${puenteId}${rato ? `&desde=${encodeURIComponent(rato.horaInicio)}&hasta=${encodeURIComponent(rato.horaFin)}` : ""}`,

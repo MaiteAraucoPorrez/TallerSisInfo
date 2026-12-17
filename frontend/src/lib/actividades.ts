@@ -18,7 +18,6 @@ export type RespuestaExtraccion = {
   supuestos: CampoActividad[];
 };
 
-/** `consultaAnteriorId`: el `consultaId` de la respuesta anterior, para que la auditoría vea los turnos como una sola consulta. */
 export const extraerActividad = (texto: string, anterior: ActividadExtraida | null = null, consultaAnteriorId: number | null = null) =>
   pedirApi<RespuestaExtraccion>("/api/actividades/extraer", {
     method: "POST",

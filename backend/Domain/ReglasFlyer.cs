@@ -3,7 +3,6 @@ using System.Text.RegularExpressions;
 
 namespace Breaku.Domain.Rules;
 
-/// <summary>Lo que el lector (LLM) dice haber visto en el flyer o en el texto. Todo es una sugerencia: nada se confía.</summary>
 public sealed record EventoLeido(
     bool Entendido,
     bool Legible,
@@ -17,14 +16,11 @@ public sealed record EventoLeido(
     int? VisitaMaxMin,
     bool VariosEventos,
     IReadOnlyList<string> Advertencias,
-    // HU34: todas las fechas del MISMO evento que trae el afiche (conferencias, funciones). Inicio/Fin de arriba es la principal.
     IReadOnlyList<SesionLeida>? Sesiones = null
 );
 
-/// <summary>HU34: una fecha del evento tal como la leyó el modelo ("yyyy-MM-ddTHH:mm", hora de Bolivia). Nada se confía.</summary>
 public sealed record SesionLeida(string? Inicio, string? Fin);
 
-/// <summary>HU34: una fecha válida y futura del evento, en hora de Bolivia. Fin es null solo si no se pudo leer ni deducir.</summary>
 public sealed record SesionEvento(DateTime Inicio, DateTime? Fin);
 
 public sealed record BorradorEvento(
@@ -44,11 +40,9 @@ public sealed record ResultadoFlyer(
     IReadOnlyList<string> Faltantes,
     IReadOnlyList<string> Advertencias,
     string? Mensaje,
-    // HU34: las fechas futuras del evento, ordenadas (máximo 5). La primera es la de Evento.Inicio/Fin.
     IReadOnlyList<SesionEvento>? Sesiones = null
 );
 
-/// <summary>HU24: convierte la lectura de un flyer en un borrador de evento. HU23 decide la publicación.</summary>
 public static class ReglasFlyer
 {
     public const string AsistenciaFija = "FIJA";
@@ -66,7 +60,6 @@ public static class ReglasFlyer
     public const int MaximoAdvertencias = 5;
     public const int MaximoLargoAdvertencia = 160;
 
-    /// <summary>Un evento de esta duración o más se sugiere LIBRE (se puede pasar un rato); menos, FIJO.</summary>
     public const int DuracionLibreMin = 180;
     public const int VisitaMinDefectoMin = 15;
     public const int VisitaMaxDefectoMin = 30;
@@ -79,9 +72,7 @@ public static class ReglasFlyer
     public const string AvisoVariosEventos = "El afiche tiene más de un evento; tomamos el principal.";
     public const string AvisoContenidoDescartado = "Se descartó un dato del afiche que no pudimos aceptar.";
 
-    /// <summary>HU34: como máximo se devuelven 5 fechas por afiche (cada una se crea como un evento aparte).</summary>
     public const int MaximoSesiones = 5;
-    /// <summary>HU34: cuántas fechas pasadas se nombran en el aviso (el resto se resume con «y N más»).</summary>
     public const int MaximoFechasPasadasEnAviso = 3;
 
     public static string AvisoFechasPasadas(IReadOnlyList<DateTime> pasadas)
@@ -127,7 +118,6 @@ public static class ReglasFlyer
         var descripcion = Limpio(leido.Descripcion, MaximoLargoDescripcion, 1);
         var lugar = Limpio(leido.Lugar, MaximoLargoLugar, 2);
 
-        // HU34: el evento conserva la primera fecha futura; las demás van en Sesiones.
         var (sesiones, pasadas, totalFuturas) = Sesiones(leido, ahoraLocal);
         var fechaPasada = pasadas.Count > 0;
         DateTime? inicio = null, fin;
@@ -138,7 +128,6 @@ public static class ReglasFlyer
         }
         else
         {
-            // Sin un inicio válido y futuro: se conserva el fin leído si todavía sirve (como antes de HU34).
             fin = LeerFecha(leido.Fin);
             if (fin is { } f && f <= ahoraLocal) { fin = null; fechaPasada = true; }
         }
@@ -175,11 +164,6 @@ public static class ReglasFlyer
         return new ResultadoFlyer(ReglasExtraccion.EstadoIncompleto, datos, faltantes, advertencias, mensaje, sesiones);
     }
 
-    /// <summary>
-    /// HU34: junta la fecha principal y las sesiones leídas, descarta las que no se pueden leer, une las repetidas
-    /// (mismo inicio) y separa las que ya empezaron. Una fecha sin hora de fin toma la duración de otra fecha del mismo
-    /// evento que sí la trae. Devuelve las futuras ordenadas (máximo 5), las pasadas y cuántas futuras había en total.
-    /// </summary>
     public static (List<SesionEvento> Futuras, List<DateTime> Pasadas, int TotalFuturas) Sesiones(EventoLeido leido, DateTime ahoraLocal)
     {
         var leidas = new List<SesionLeida> { new(leido.Inicio, leido.Fin) };
@@ -202,7 +186,6 @@ public static class ReglasFlyer
         return (futuras.Take(MaximoSesiones).ToList(), pasadas, futuras.Count);
     }
 
-    /// <summary>El LLM sugiere; si no dice nada válido, la regla de respaldo: 3 h o más → LIBRE, si no FIJA.</summary>
     public static string ElegirAsistencia(string? sugerida, DateTime? inicio, DateTime? fin)
     {
         var s = sugerida?.Trim().ToUpperInvariant();
@@ -210,7 +193,6 @@ public static class ReglasFlyer
         return inicio is { } i && fin is { } f && (f - i).TotalMinutes >= DuracionLibreMin ? AsistenciaLibre : AsistenciaFija;
     }
 
-    /// <summary>Visita corta sugerida. Valores inválidos del modelo se reemplazan por 15–30 min, acotados a la duración.</summary>
     public static (int Min, int Max) ElegirVisita(int? minimo, int? maximo, DateTime? inicio, DateTime? fin)
     {
         int? duracion = inicio is { } i && fin is { } f ? (int)(f - i).TotalMinutes : null;

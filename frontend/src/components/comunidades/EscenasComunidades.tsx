@@ -1,9 +1,5 @@
 import estilos from "./EscenasComunidades.module.css";
 
-/**
- * «Crear»: cómo funciona en un vistazo. Se escribe un mensaje, se arma la tarjeta del grupo y llega la gente.
- * Decorativa (aria-hidden): el formulario de al lado ya lo explica con palabras.
- */
 export function EscenaCrear() {
   return (
     <div className={estilos.crear} aria-hidden="true">
@@ -35,10 +31,6 @@ export function EscenaCrear() {
   );
 }
 
-/**
- * «Libres contigo»: cómo se coincide. Dos franjas del día (la tuya y la de Ana) con sus clases; se ilumina el rato
- * libre que comparten y aparece la afinidad. Decorativa: el texto de al lado ya lo explica.
- */
 export function EscenaCoincidir() {
   return (
     <div className={estilos.coincidir} aria-hidden="true">
@@ -69,7 +61,6 @@ export function EscenaCoincidir() {
   );
 }
 
-/** «Descubrir» sin comunidades: un radar que sigue buscando en tu campus. */
 export function EscenaBuscando() {
   return (
     <div className={estilos.radar} aria-hidden="true">

@@ -10,10 +10,8 @@ public sealed record ReenviarVerificacionRequest(string? Correo);
 
 public sealed record MensajeResponse(string Mensaje);
 
-/// <summary>Dónde abre el estudiante el enlace del correo: el primer origen de FRONTEND_ORIGIN, sin barra final.</summary>
 public sealed record OpcionesVerificacion(string UrlFrontend);
 
-/// <summary>Pidió demasiados correos: <see cref="Espera"/> es lo que falta para el próximo.</summary>
 public sealed class DemasiadosEnviosException : Exception
 {
     public TimeSpan Espera { get; }

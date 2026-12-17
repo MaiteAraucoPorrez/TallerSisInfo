@@ -47,7 +47,6 @@
     animation: aparecerCorazon 4.4s var(--curva-movimiento) infinite;
   }
 
-  /* El sol y la luna giran sobre el arco y se turnan. */
   .giro {
     transform-box: view-box;
     transform-origin: 80px 96px;

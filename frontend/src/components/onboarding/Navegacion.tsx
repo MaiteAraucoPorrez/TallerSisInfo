@@ -12,7 +12,6 @@ const ENLACES = [
 ];
 
 type Props = {
-  /** Sobre la foto de la portada empieza transparente; en las páginas legales, siempre sólida. */
   sobreFoto?: boolean;
 };
 

@@ -68,8 +68,6 @@ public class ReglasPurgaTests
         Assert.Equal(Destino.Eliminar, DecidirComunidad(Yo, archivada).Destino);
     }
 
-    // ---------- el orden de los pasos
-
     [Fact]
     public void La_baja_conserva_las_sanciones_y_la_eliminacion_de_cuenta_las_borra()
     {
@@ -85,7 +83,6 @@ public class ReglasPurgaTests
         var pasos = Pasos(eliminarCuenta).ToList();
         int En(Paso p) => pasos.IndexOf(p);
 
-        // Las comunidades (con su log_id) antes que los logs; las notificaciones antes que lo que apuntan.
         Assert.True(En(Paso.ComunidadesCreadas) < En(Paso.LogsAuditoria), "log_id en NULL antes de borrar los logs");
         Assert.True(En(Paso.ComunidadesCreadas) < En(Paso.Participaciones));
         Assert.True(En(Paso.Notificaciones) < En(Paso.Eventos), "notificacion.evento_id → evento");
@@ -135,7 +132,6 @@ public class PurgaUsuarioServiceTests
         public List<(int Comunidad, int Nuevo, DateTime Ahora)> CambiosDeCreador { get; } = [];
         public List<int> Eliminadas { get; } = [];
         public string? HashRecibido { get; private set; }
-        /// <summary>Otras cuentas cuyo <c>updated_by</c> apunta a alguien: (cuenta, updated_by). Imita fk_usuario_updated_by.</summary>
         public Dictionary<int, int?> UpdatedBy { get; } = [];
 
         private Task Anotar(string llamada)
@@ -274,7 +270,7 @@ public class PurgaUsuarioServiceTests
         await servicio.PurgarAsync(Yo, eliminarCuenta: true);
 
         Assert.Null(repo.UpdatedBy[11]);
-        Assert.Equal(1, repo.UpdatedBy[12]); // lo que apunta a otros no se toca
+        Assert.Equal(1, repo.UpdatedBy[12]);
         var llamadas = Pasos(repo);
         Assert.True(llamadas.IndexOf("ReferenciasDeAutoria") < llamadas.IndexOf("EliminarUsuario"));
         Assert.Equal(1, tx.Ejecuciones);
@@ -403,7 +399,7 @@ public class PurgaUsuarioServiceTests
 
         Assert.DoesNotContain(Yo, vivo.Avisados);
         Assert.Equal([21, 22, 23], vivo.Avisados.OrderBy(i => i));
-        Assert.Contains((7, "ACTIVA", 2), vivo.Actualizadas);   // comunidadActualizada de la que cambió de creador
-        Assert.Contains((99, "ACTIVA", 2), vivo.Actualizadas);  // cupo de una comunidad ajena de la que se lo quitó
+        Assert.Contains((7, "ACTIVA", 2), vivo.Actualizadas);
+        Assert.Contains((99, "ACTIVA", 2), vivo.Actualizadas);
     }
 }

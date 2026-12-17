@@ -58,7 +58,6 @@ function IconoCerrar() {
   );
 }
 
-// Título, estilo e ícono de cada tipo: ver lib/reglasNotificaciones.ts (un tipo desconocido usa uno genérico).
 const ICONOS: Record<IconoNotificacion, typeof IconoRayoApp> = {
   rayo: IconoRayoApp,
   personas: IconoPersonas,
@@ -80,7 +79,6 @@ const sinSuscripcion = () => () => {};
 
 type Props = {
   recarga: number;
-  /** Campanita del administrador: reportes nuevos y eventos por revisar. Sin la preferencia de avisos de puente. */
   admin?: boolean;
 };
 
@@ -130,7 +128,6 @@ export default function Notificaciones({ recarga, admin = false }: Props) {
     };
   }, [consultar, recarga]);
 
-  // HU18: lo nuevo llega al momento; la consulta de cada 15 s queda de respaldo por si se corta la conexión.
   const consultarEnVivo = useCallback(() => void consultar(() => true), [consultar]);
   useEventoEnVivo("avisosCambiaron", consultarEnVivo);
   useAlReconectar(consultarEnVivo);

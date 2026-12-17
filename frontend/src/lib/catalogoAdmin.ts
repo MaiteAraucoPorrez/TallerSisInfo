@@ -1,6 +1,5 @@
 import { pedirApi } from "@/lib/api";
 
-/** HU39: zona (campus) del catálogo, con las desactivadas y cuántos lugares tiene dentro de su radio. */
 export type ZonaAdmin = {
   id: number;
   nombre: string;
@@ -11,12 +10,10 @@ export type ZonaAdmin = {
   lugares: number;
 };
 
-/** HU39: categoría del catálogo, con las desactivadas y cuántos lugares la usan. */
 export type CategoriaGestionAdmin = { id: number; nombre: string; activa: boolean; lugares: number };
 
 export type CatalogoAdmin = { zonas: ZonaAdmin[]; categorias: CategoriaGestionAdmin[] };
 
-/** Lo que se envía al crear o editar una zona. */
 export type GuardarZona = { nombre: string; latitud: number; longitud: number; radioMaxM: number };
 
 export const listarCatalogoAdmin = () => pedirApi<CatalogoAdmin>("/api/admin/catalogo");

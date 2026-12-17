@@ -3,13 +3,6 @@ using System.Text.RegularExpressions;
 
 namespace Breaku.Tests;
 
-/// <summary>
-/// HU20: la arquitectura modular se cumple porque una prueba falla si alguien la rompe. Las capas son carpetas de un
-/// mismo proyecto, así que el compilador no lo impide; esta prueba sí.
-/// Regla (de adentro hacia afuera): Domain no conoce a nadie; Application solo a Domain; Infrastructure a Application y
-/// Domain; Presentation a Application y Domain (nunca a Infrastructure). <c>Program.cs</c> es la raíz de composición y
-/// puede ver todo.
-/// </summary>
 public partial class ArquitecturaTests
 {
     private static readonly Dictionary<string, string[]> Permitidas = new()
@@ -55,12 +48,10 @@ public partial class ArquitecturaTests
     {
         Assert.True(File.Exists(Path.Combine(Backend(), "Application", "DependencyInjection.cs")));
         Assert.True(File.Exists(Path.Combine(Backend(), "Infrastructure", "DependencyInjection.cs")));
-        // Program.cs compone las capas, no registra casos de uso ni repositorios uno por uno.
         var program = File.ReadAllText(Path.Combine(Backend(), "Program.cs"));
         Assert.DoesNotMatch(@"AddScoped<\w*(Service|Repository)\b", program);
     }
 
-    /// <summary>La regla misma, probada contra ejemplos (si no, una regex rota dejaría pasar todo).</summary>
     [Theory]
     [InlineData("using Breaku.Infrastructure.Persistence;", "Breaku.Infrastructure.Persistence")]
     [InlineData("using Breaku.Api.Hubs;", "Breaku.Api.Hubs")]
@@ -78,8 +69,6 @@ public partial class ArquitecturaTests
     [InlineData("Breaku.Application.TiempoReal", "Application")]
     [InlineData("Breaku.Tests", null)]
     public void Reconoce_la_capa(string espacio, string? capa) => Assert.Equal(capa, CapaDe(espacio));
-
-    // ---------- ayuda
 
     private static IEnumerable<(int Linea, string Usa)> Referencias(string archivo)
         => File.ReadLines(archivo).SelectMany((texto, i) => ReferenciasDe(texto).Select(r => (i + 1, r)));

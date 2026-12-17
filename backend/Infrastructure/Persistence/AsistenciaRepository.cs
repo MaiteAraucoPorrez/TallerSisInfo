@@ -10,7 +10,6 @@ public sealed class AsistenciaRepository : IAsistenciaRepository
     private readonly AppDbContext _db;
     public AsistenciaRepository(AppDbContext db) => _db = db;
 
-    /// <summary>ER_CHECK_CONSTRAINT_VIOLATED de MySQL: la base todavía no tiene el tipo de aviso nuevo (migración 031).</summary>
     private const int ErrorCheckIncumplido = 3819;
 
     public async Task ResponderAsync(int comunidadId, int usuarioId, DateTime ahoraUtc, Func<ContextoAsistencia, CambioAsistencia> decidir,
@@ -37,7 +36,6 @@ public sealed class AsistenciaRepository : IAsistenciaRepository
         var creadorEnTabla = await participaciones
             .AnyAsync(p => p.ComunidadId == comunidadId && p.UsuarioId == comunidad.CreadorId, ct);
 
-        // Un plan privado (migración 032) no acepta a nadie sin invitación.
         var puedeVerla = mia is null && !comunidad.Privada && await PuedeVerlaAsync(comunidad.CreadorId, usuarioId, ct);
 
         var cruce = await (from c in _db.Comunidades.AsNoTracking()
@@ -104,10 +102,6 @@ public sealed class AsistenciaRepository : IAsistenciaRepository
         await tx.CommitAsync(ct);
     }
 
-    /// <summary>
-    /// Un solo aviso por comunidad para quien la creó (uq_notif_comunidad): cada cambio reemplaza el mensaje y lo deja sin
-    /// leer. Si la base todavía no tiene la migración 031, el CHECK lo rechaza y se sigue sin aviso: la asistencia no se pierde.
-    /// </summary>
     private async Task AvisarCreadoraAsync(int creadoraId, int comunidadId, string mensaje, DateTime ahoraUtc, CancellationToken ct)
     {
         var quiere = await _db.Usuarios.AnyAsync(u => u.Id == creadoraId && u.Activo && u.NotificacionesActivas, ct);
@@ -123,7 +117,6 @@ public sealed class AsistenciaRepository : IAsistenciaRepository
         }
         catch (MySqlConnector.MySqlException ex) when (ex.Number == ErrorCheckIncumplido)
         {
-            // Base sin la 031: no hay aviso, pero la respuesta del estudiante ya quedó guardada.
         }
     }
 

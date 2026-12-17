@@ -5,12 +5,9 @@ import { MENSAJE_REENVIO, errorCorreo, textoEspera } from "@/lib/reglasRegistro"
 import { ErrorRegistro, reenviarVerificacion } from "@/services/registroService";
 import styles from "./LoginForm.module.css";
 
-/** El servidor permite un correo por minuto. */
 const ESPERA_ENTRE_ENVIOS = 60;
 
-/** HU31: botón «Reenviar correo», con la cuenta regresiva cuando hay que esperar. */
 export default function ReenviarCorreo({ correo, esperaInicial = 0 }: { correo: string; esperaInicial?: number }) {
-  // Se cuenta contra la hora de fin (no restando de a uno): con la pestaña en segundo plano los temporizadores se frenan.
   const [hasta, setHasta] = useState(() => (esperaInicial > 0 ? Date.now() + esperaInicial * 1000 : 0));
   const [segundos, setSegundos] = useState(esperaInicial);
   const [enviando, setEnviando] = useState(false);

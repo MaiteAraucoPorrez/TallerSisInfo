@@ -28,7 +28,6 @@ public class ActividadRepository : IActividadRepository
         catch (DbUpdateException ex) when (ex.InnerException is MySqlException { ErrorCode: MySqlErrorCode.DuplicateKeyEntry } m
                                            && m.Message.Contains("uq_com_log"))
         {
-            // Doble clic en «Confirmar y crear»: los dos pedidos pasan la comprobación previa y la base deja entrar uno solo.
             _db.Entry(comunidad).State = EntityState.Detached;
             throw new ReglaNegocioException("DUPLICADO", "Esa actividad ya se creó.");
         }

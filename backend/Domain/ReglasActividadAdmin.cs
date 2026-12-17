@@ -2,10 +2,6 @@ using System.Text.Json;
 
 namespace Breaku.Domain;
 
-/// <summary>
-/// «Quién hizo qué»: arma la actividad de los administradores con lo que el sistema ya guardaba (historial de cambios de
-/// lugares, eventos y cuentas, reportes resueltos y sanciones) y la describe en una frase.
-/// </summary>
 public static class ReglasActividadAdmin
 {
     public const int PorDefecto = 60;
@@ -20,7 +16,6 @@ public static class ReglasActividadAdmin
     public const string TipoReporte = "REPORTE";
     public const string TipoSancion = "SANCION";
 
-    /// <summary>Una fila de <c>historial_cambio</c> hecha por un admin. <c>NombreActual</c>: nombre o título de hoy (null si ya no existe).</summary>
     public sealed record CambioRegistrado(DateTime Fecha, int AdminId, string AdminNombre, string Entidad, int EntidadId, string Accion,
         string? Antes, string? Despues, string? NombreActual);
 
@@ -64,7 +59,6 @@ public static class ReglasActividadAdmin
             levantada ? $"Levantó {que} de «{usuarioNombre}»" : $"Aplicó {que} a «{usuarioNombre}»");
     }
 
-    /// <summary>Lo más reciente primero, sin pasarse del límite.</summary>
     public static List<Movimiento> Ordenar(IEnumerable<Movimiento> movimientos, int limite)
         => movimientos.OrderByDescending(m => m.Fecha).ThenBy(m => m.Tipo, StringComparer.Ordinal).Take(limite).ToList();
 
@@ -81,7 +75,6 @@ public static class ReglasActividadAdmin
         return $"Editó el lugar «{nombre}»";
     }
 
-    /// <summary>HU39: zonas y categorías. Solo cuenta como activar o desactivar si <c>activa</c> cambió (editar también la guarda).</summary>
     private static string DescribirCatalogo(string accion, JsonElement? antes, JsonElement? despues, string que, string nombre)
     {
         if (accion == "CREATE") return $"Creó {que} «{nombre}»";
@@ -91,7 +84,6 @@ public static class ReglasActividadAdmin
         return $"Editó {que} «{nombre}»";
     }
 
-    /// <summary>MySQL guarda el booleano de un parámetro como 1 o 0 dentro del JSON, y como true o false si es un literal.</summary>
     private static bool EsVerdadero(string? valor) => valor is "true" or "1";
 
     private static string DescribirEvento(JsonElement? antes, JsonElement? despues, string nombre)

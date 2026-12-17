@@ -20,16 +20,10 @@ const FECHA = new Intl.DateTimeFormat("es-BO", { day: "numeric", month: "short",
 const fecha = (iso: string) => FECHA.format(new Date(iso)).replace(".", "");
 
 type Props = {
-  /** El reporte al que llevó el aviso de la campanita: se resalta y se desplaza hasta él. */
   destacado?: number | null;
-  /** Lleva al formulario de «Reportar» desde el estado vacío. */
   onReportar?: () => void;
 };
 
-/**
- * HU27: «Mis reportes». Cada reporte con su motivo, a qué apunta, la fecha, el estado y la respuesta del administrador;
- * los pendientes dicen que siguen en revisión, sin respuesta. Se actualiza en vivo cuando llega el aviso de la revisión.
- */
 export default function MisReportes({ destacado = null, onReportar }: Props) {
   const reducir = useReducedMotion();
   const [reportes, setReportes] = useState<MiReporte[] | null>(null);
@@ -49,7 +43,6 @@ export default function MisReportes({ destacado = null, onReportar }: Props) {
     cargar();
   }, [cargar]);
 
-  // Si el admin responde mientras está mirando, la lista cambia sola.
   useEventoEnVivo("avisosCambiaron", cargar);
 
   useEffect(() => {

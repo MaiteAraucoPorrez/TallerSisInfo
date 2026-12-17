@@ -23,10 +23,8 @@ public record ContextoAsistencia(
     int Confirmados,
     CruceAsistencia? Cruce,
     List<int> PendientesConAviso,
-    /// <summary>Nombre de quien responde, para el aviso a quien creó la comunidad.</summary>
     string MiNombre = "");
 
-/// <param name="AvisoCreadora">Mensaje para quien creó la comunidad (alguien se sumó o se bajó); null si no hay aviso.</param>
 public record CambioAsistencia(string Estado, bool Guardar, IReadOnlyList<int> AvisarCerrada, string? MensajeCerrada, bool Reabrir,
     string? AvisoCreadora = null);
 
@@ -75,7 +73,6 @@ public class AsistenciaService
                 Confirmados: ctx.Confirmados,
                 Maximo: c?.MaxParticipantes ?? 0,
                 HayCruce: ctx.Cruce is not null,
-                // Al cambiar de creador (HU28) el texto original se vacía: así se distingue al organizador heredado.
                 CreadorHeredado: c is not null && c.TextoOriginal.Length == 0);
 
             var decision = ReglasAsistencia.Decidir(situacion, asisto.Value);

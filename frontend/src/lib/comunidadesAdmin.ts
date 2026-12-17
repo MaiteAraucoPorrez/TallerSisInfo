@@ -1,6 +1,5 @@
 import { pedirApi } from "./api";
 
-/** HU35: una comunidad en el panel del admin. `inicio`, `fin` y `fechaBaja` en hora de Bolivia. */
 export type ComunidadAdmin = {
   id: number;
   actividad: string;
@@ -20,7 +19,6 @@ export type ComunidadAdmin = {
 export const listarComunidadesAdmin = (estado: "ACTIVA" | "BAJADA") =>
   pedirApi<ComunidadAdmin[]>(`/api/admin/comunidades?estado=${estado}`);
 
-/** Quita una comunidad activa (queda oculta, no se borra y no sanciona). Con `reporteId`, ese reporte queda resuelto. */
 export const quitarComunidad = (id: number, motivo: string, reporteId?: number | null) =>
   pedirApi<void>(`/api/admin/comunidades/${id}/baja`, {
     method: "PATCH",

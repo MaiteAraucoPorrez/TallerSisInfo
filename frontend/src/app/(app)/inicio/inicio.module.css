@@ -20,7 +20,7 @@
 }
 
 .zonaActividades {
-  order: 1; /* en el celular, justo después de «Tu día» */
+  order: 1;
 }
 
 .zonaEventos {
@@ -39,7 +39,6 @@
   order: 4;
 }
 
-/* En el celular van al final, después de los atajos. */
 .zonaHoy {
   order: 5;
 }
@@ -387,7 +386,6 @@
   position: relative;
 }
 
-/* Más alta que antes: lleva encima el sello de verificado y la puntuación. */
 .lugarPortada > svg,
 .lugarPortada > img {
   height: 108px;
@@ -559,10 +557,6 @@
   }
 }
 
-/*
- * Las columnas cambian de alto según el día (actividades, eventos en tu puente…). Si la izquierda es más larga, la
- * derecha se queda a la vista al bajar en vez de dejar un hueco. Solo en pantallas con alto para mostrarla entera.
- */
 @media (min-width: 900px) and (min-height: 860px) {
   .columnaDerecha {
     position: sticky;
@@ -610,7 +604,6 @@
   border-top-color: var(--ucb-marino);
 }
 
-/* Tramos cerca de los bordes: el globo se apoya en el borde del tramo y la flecha queda cerca de ese lado. */
 .globoInicio {
   --globo-x: 0%;
   left: 0;
@@ -680,7 +673,6 @@
   }
 }
 
-/* Tus actividades de hoy (Comunidades): las que creaste y aquellas a las que te invitaron. */
 .actividades {
   margin: 12px 0 0;
   padding: 0;

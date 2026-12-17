@@ -106,7 +106,7 @@ public class DespuesDeClasesTests
         Assert.Equal(120, coincidencia.MinutosEnComun);
     }
 
-    private static readonly DateTime LunesALasSeis = new(2026, 11, 2, 22, 0, 0, DateTimeKind.Utc); // 18:00 en Bolivia
+    private static readonly DateTime LunesALasSeis = new(2026, 11, 2, 22, 0, 0, DateTimeKind.Utc);
 
     [Fact]
     public async Task El_aviso_dice_que_terminaron_las_clases()

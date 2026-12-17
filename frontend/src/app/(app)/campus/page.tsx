@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import FondoVivo from "@/components/app/FondoVivo";
-// Foto propia de Campus (grupo caminando por el campus): Recomendaciones usa la de estudiantes.
 import fotoCampus from "@/components/app/fotos/campus.webp";
 import { IconoBuscar, IconoCheck, IconoPin } from "@/components/app/Iconos";
 import { Entrada, Odometro, Pieza, RESORTE_TOQUE, SALIDA, seguirPuntero } from "@/components/app/Movimiento";
@@ -103,7 +102,6 @@ export default function Campus() {
     const filtrados = (resultado?.lugares ?? []).filter(
       (l) => (categoria === "Todos" || l.categoria === categoria) && (!texto || l.nombre.toLowerCase().includes(texto)),
     );
-    // «Mejor valorados»: por la puntuación de los estudiantes; los que aún no tienen votos, al final y por cercanía.
     return orden === "valorados"
       ? [...filtrados].sort((a, b) => (b.puntuacion ?? -1) - (a.puntuacion ?? -1) || a.distanciaM - b.distanciaM)
       : filtrados;

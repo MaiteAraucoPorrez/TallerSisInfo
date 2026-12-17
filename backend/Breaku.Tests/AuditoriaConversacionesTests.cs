@@ -5,10 +5,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Tests;
 
-/// <summary>
-/// Auditoría RAG: los turnos de una misma conversación con el asistente («jugar cartas» → «¿A qué hora?» → «5») se ven
-/// como una sola consulta, no como un «5» suelto.
-/// </summary>
 public class AuditoriaConversacionesTests
 {
     private static readonly DateTime Ahora = new(2026, 11, 3, 22, 30, 0, DateTimeKind.Utc);
@@ -18,8 +14,6 @@ public class AuditoriaConversacionesTests
     {
         Id = id, UsuarioId = usuario, Tipo = tipo, ConsultaOrigenId = origen, CreatedAt = Ahora.AddMinutes(-minutosAtras)
     };
-
-    // ---------- quién continúa una conversación
 
     [Fact]
     public void Responder_al_asistente_continua_la_conversacion_del_primer_turno()
@@ -46,8 +40,6 @@ public class AuditoriaConversacionesTests
     [Fact]
     public void Sin_consulta_anterior_no_hay_origen()
         => Assert.Null(ReglasExtraccion.OrigenDeConversacion(null, 1, Ahora));
-
-    // ---------- cómo se ve en la auditoría
 
     private static TurnoConsultaRag T(long id, long conversacion, int minuto, string entrada, string estado = "OK",
         string? motivo = null, int? latencia = 1000, string tipo = "EXTRACCION_COMUNIDAD", string usuario = "Usuario") =>
@@ -111,8 +103,6 @@ public class AuditoriaConversacionesTests
         Assert.Equal(["a las 5"], consultas[0].Respuestas);
         Assert.Equal(["5"], consultas[1].Respuestas);
     }
-
-    // ---------- el servicio guarda el origen
 
     [Fact]
     public async Task Al_responder_se_guarda_el_primer_turno_como_origen()

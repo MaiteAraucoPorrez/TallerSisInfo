@@ -1,5 +1,3 @@
-/** HU39: reglas del panel de zonas y categorías (el servidor manda; acá solo se avisa antes). */
-
 export const LARGO_MAXIMO_ZONA = 80;
 export const LARGO_MAXIMO_CATEGORIA = 50;
 export const RADIO_MINIMO_M = 50;
@@ -18,7 +16,6 @@ export function validarNombre(tipo: "zona" | "categoria", nombre: string): strin
   return null;
 }
 
-/** Convierte un campo del formulario: vacío no es cero (evita crear una zona en (0, 0)). */
 export function numero(texto: string): number | null {
   const limpio = texto.trim().replace(",", ".");
   if (limpio === "") return null;
@@ -38,17 +35,14 @@ export function validarZona(nombre: string, latitud: number | null, longitud: nu
   return null;
 }
 
-/** Los campos del formulario, tal como se escriben. Una categoría solo usa el nombre. */
 export type CamposCatalogo = { nombre: string; latitud: string; longitud: string; radio: string };
 
-/** El primer problema del formulario, o null. La ubicación solo se revisa en las zonas: una categoría no tiene. */
 export function validarFormulario(tipo: "zona" | "categoria", c: CamposCatalogo): string | null {
   return tipo === "zona"
     ? validarZona(c.nombre, numero(c.latitud), numero(c.longitud), numero(c.radio))
     : validarNombre("categoria", c.nombre);
 }
 
-/** Lo que se envía de una zona que ya pasó `validarFormulario`. */
 export const datosZona = (c: CamposCatalogo) => ({
   nombre: limpiarNombre(c.nombre),
   latitud: numero(c.latitud)!,
@@ -58,11 +52,9 @@ export const datosZona = (c: CamposCatalogo) => ({
 
 export const MENSAJE_ULTIMA_ZONA = "Es la única zona activa. Activa otra antes de desactivarla.";
 
-/** Sin ninguna zona activa, los estudiantes no reciben recomendaciones. */
 export const esUltimaZonaActiva = (zonas: { id: number; activa: boolean }[], id: number) =>
   zonas.every((z) => !z.activa || z.id === id);
 
-/** Pregunta que se hace antes de desactivar: dice cuántos lugares se quedan sin esta zona o categoría. */
 export function textoConfirmarDesactivar(tipo: "zona" | "categoria", nombre: string, lugares: number): string {
   const articulo = tipo === "zona" ? "la zona" : "la categoría";
   const consecuencia = tipo === "zona"
@@ -74,7 +66,6 @@ export function textoConfirmarDesactivar(tipo: "zona" | "categoria", nombre: str
   return `¿Desactivar ${articulo} «${nombre}»?${aviso} ${consecuencia}`;
 }
 
-/** HU39: /categorias solo trae las activas; al editar se ofrece además la categoría actual aunque esté desactivada. */
 export function opcionesCategoria(
   categorias: { id: number; nombre: string }[],
   actual?: { id: number; nombre?: string } | null,

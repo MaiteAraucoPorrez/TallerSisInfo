@@ -4,7 +4,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Breaku.Infrastructure.Persistence;
 
-/// <summary>Cuentas de administración y su actividad. Sin migraciones: <c>usuario</c> + <c>historial_cambio</c> + reportes y sanciones.</summary>
 public sealed class AdministradoresRepository : IAdministradoresRepository
 {
     private readonly AppDbContext _db;

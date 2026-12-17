@@ -4,7 +4,6 @@ import { Puente } from "./puentes";
 
 export type ConfiguracionMatching = { visible: boolean; desde: string | null };
 
-/** Coincide contigo en tiempo libre y en el test. `nombre` es el corto («Ana Q.»): el completo, al conectar. */
 export type CompaneroCompatible = {
   usuarioId: number;
   nombre: string;
@@ -15,9 +14,7 @@ export type CompaneroCompatible = {
   minutosEnComun: number;
   porcentaje: number;
   franjasCompartidas: number;
-  /** Qué tanto se parecen según el test (50–100: por debajo no son compatibles y no llegan). Es el número que se muestra. */
   afinidad: number;
-  /** 60 % test y 40 % tiempo libre. Ya no se muestra: mezclaba el tiempo con «qué tan compatibles son». */
   compatibilidad: number;
   enComun: string[];
   conexion: ConexionResumen | null;

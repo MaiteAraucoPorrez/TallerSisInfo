@@ -13,15 +13,9 @@ import estilos from "./PlanConConexion.module.css";
 
 const sinSuscripcion = () => () => {};
 type Pestana = "plan" | "invitar";
-/** Un puente puede quedar partido en dos ratos: la hora también identifica al rato. */
 const claveTramo = (t: TramoPlan) => `${t.puenteId}-${t.horaInicio}`;
 type Hecho = { mensaje: string; comunidadId?: number; eventoId?: number };
 
-/**
- * «Armar plan» / «Invitar a…» con una conexión de «Libres contigo». Todo es de hoy, en el rato libre que comparten:
- * el plan es una comunidad privada para los dos en un lugar de las sugerencias; invitar suma a la conexión a una
- * comunidad tuya o le avisa de un evento de hoy.
- */
 export default function PlanConConexion({ conexion, onCerrar }: { conexion: Conexion; onCerrar: () => void }) {
   const reducir = useReducedMotion();
   const enCliente = useSyncExternalStore(sinSuscripcion, () => true, () => false);
@@ -51,7 +45,6 @@ export default function PlanConConexion({ conexion, onCerrar }: { conexion: Cone
     };
   }, [conexion.id]);
 
-  // Los lugares para el rato elegido (no para el puente entero): los que ya cerraron a esa hora no salen.
   useEffect(() => {
     if (tramo === null) return;
     let activo = true;

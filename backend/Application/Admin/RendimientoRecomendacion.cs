@@ -2,7 +2,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Application.Admin;
 
-/// <summary>HU19: la tarjeta de rendimiento de Métricas (P50, P95, % a tiempo y respuestas del plan B).</summary>
 public static class RendimientoRecomendacion
 {
     public static RendimientoRecomendacionDto Calcular(IReadOnlyCollection<(int LatenciaMs, bool Respaldo)> recomendaciones)

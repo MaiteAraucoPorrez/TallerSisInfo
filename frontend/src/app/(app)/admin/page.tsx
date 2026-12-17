@@ -94,7 +94,6 @@ const avisarAlertas = (alertas: number) => avisarPendientes({ alertas });
 
 const segundos = (ms: number | null) => (ms === null ? "—" : `${(ms / 1000).toLocaleString("es-BO", { maximumFractionDigits: 1 })} s`);
 
-/** HU19: P95 de las recomendaciones frente al objetivo de 3,5 s, % a tiempo y cuántas veces respondió el plan B. */
 function TarjetaRendimiento({ rendimiento: r }: { rendimiento: NonNullable<MetricasAdmin["rendimiento"]> }) {
   const aTiempo = r.p95Ms !== null && r.p95Ms < r.objetivoMs;
   return (
@@ -136,27 +135,21 @@ export default function PanelAdmin() {
 function PanelAdminContenido() {
   const router = useRouter();
   const parametros = useSearchParams();
-  // ?usuario=… abre el detalle de ese estudiante (desde la campanita o desde la pestaña Alertas).
   const usuarioDelEnlace = Number(parametros.get("usuario")) || null;
   const { sesion, listo } = useSesion();
   const reducir = useReducedMotion();
   const aviso = useAviso();
-  // La sección vive en la URL (?pestana=…): así «Atrás», recargar o compartir el enlace abren la misma. Se lee con
-  // useSearchParams y no con window.location, que al llegar con un Link todavía tiene la URL anterior.
   const pestana = vistaDe(parametros.get("pestana"));
   const [resumen, setResumen] = useState<ResumenAdmin | null>(null);
   const [lugares, setLugares] = useState<LugarAdmin[] | null>(null);
   const [reportes, setReportes] = useState<ReporteAdmin[] | null>(null);
   const [resolviendoReporte, setResolviendoReporte] = useState<number | null>(null);
-  // HU28: sanción abierta desde un reporte (el usuario reportado y el reporte de origen).
   const [sancionDeReporte, setSancionDeReporte] = useState<{ usuario: { id: number; nombre: string }; reporteId: number } | null>(null);
   const [metricas, setMetricas] = useState<MetricasAdmin | null>(null);
   const [consultas, setConsultas] = useState<ConsultaRag[] | null>(null);
   const [filtroAuditoria, setFiltroAuditoria] = useState<FiltroAuditoria>("todas");
   const [error, setError] = useState("");
   const [cambiando, setCambiando] = useState<number | null>(null);
-  // Catálogo: formulario abierto (null = cerrado; { id: null } = lugar nuevo) y lugar a eliminar.
-  // HU30: `activar` = se abrió desde «Aprobar»/«Activar» de un lugar sin tipo de actividad; al guardar, queda activo.
   const [formulario, setFormulario] = useState<{ id: number | null; activar?: boolean } | null>(null);
   const [aEliminar, setAEliminar] = useState<LugarAdmin | null>(null);
   const [aQuitarValidacion, setAQuitarValidacion] = useState<LugarAdmin | null>(null);
@@ -183,18 +176,15 @@ function PanelAdminContenido() {
     if (esAdmin(sesion)) cargar();
   }, [sesion, cargar]);
 
-  // El menú lateral muestra estas cifras: se le avisa cuando cambian al resolver algo aquí.
   useEffect(() => {
     if (resumen) avisarPendientes({ reportes: resumen.reportesPendientes, revision: resumen.lugaresEnRevision });
   }, [resumen]);
 
-  // Sin botón «Actualizar»: llega un reporte o un evento nuevo (aviso en vivo) o el admin vuelve a la pestaña → se recarga solo.
   useRefrescoAutomatico(useCallback(() => {
     if (esAdmin(sesion)) cargar();
   }, [sesion, cargar]));
 
   async function cambiar(lugar: LugarAdmin, estado: EstadoLugar) {
-    // HU30: un lugar recomendable no se activa sin tipo de actividad. Se abre su formulario para elegirlo.
     if (estado === "ACTIVO" && !puedeActivarse(lugar)) {
       aviso.mostrar(`${lugar.nombre}: ${MENSAJE_SIN_ETIQUETA}`);
       setFormulario({ id: lugar.id, activar: true });
@@ -213,7 +203,6 @@ function PanelAdminContenido() {
     }
   }
 
-  // Después de crear, editar o eliminar: el catálogo y las cifras se vuelven a pedir.
   function catalogoCambio(mensaje: string) {
     setFormulario(null);
     setAEliminar(null);
@@ -222,7 +211,6 @@ function PanelAdminContenido() {
     void obtenerResumen().then(setResumen).catch(() => undefined);
   }
 
-  /** Validar se hace de una vez; quitar la validación pide confirmación antes de llamar a la API. */
   function pedirCambioValidacion(lugar: LugarAdmin) {
     if (cambiando === lugar.id) return;
     if (pideConfirmacionValidacion(accionValidacionLugar(lugar.validado))) setAQuitarValidacion(lugar);
@@ -243,7 +231,6 @@ function PanelAdminContenido() {
     }
   }
 
-  // HU35: quitar la comunidad del reporte (queda oculta y el reporte, resuelto). No sanciona a quien la creó.
   async function quitarDesdeReporte(reporte: ReporteAdmin, motivo: string): Promise<boolean> {
     if (!reporte.objetoId) return false;
     setResolviendoReporte(reporte.id);
@@ -261,7 +248,6 @@ function PanelAdminContenido() {
     }
   }
 
-  // HU38: bajar el evento del reporte (queda oculto y el reporte, resuelto). No sanciona a quien lo creó.
   async function bajarDesdeReporte(reporte: ReporteAdmin, motivo: string): Promise<boolean> {
     if (!reporte.objetoId) return false;
     setResolviendoReporte(reporte.id);
@@ -403,7 +389,6 @@ function PanelAdminContenido() {
 
   return (
     <Entrada as="main" className={estilos.pagina}>
-      {/* Portada como las demás pantallas (Inicio del admin, Moderación de eventos): foto, chip y título. */}
       <Pieza as="header" className={estilos.portada} onPointerMove={seguirPuntero}>
         <FondoVivo foto={fotoPanel} enfoque="70% 45%" />
         <span className={estilos.etiqueta}>

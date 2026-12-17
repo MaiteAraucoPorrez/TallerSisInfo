@@ -15,12 +15,6 @@ public static class ReglasFeedback
 
     public static bool CambiaElVoto(string? actual, string nuevo) => actual != nuevo;
 
-    /// <summary>
-    /// La puntuación de un lugar, de 1 a 5 con un decimal, a partir de los votos de los estudiantes («me gusta» y
-    /// «no me sirve» en sus recomendaciones). No hay estrellas inventadas: sale de esos votos.
-    /// Se suaviza con un voto imaginario de cada lado ((likes + 1) / (votos + 2)) para que un solo «me gusta» no dé 5,0
-    /// y un solo «no me sirve», 1,0. Sin votos, no hay puntuación (null).
-    /// </summary>
     public static decimal? Puntuacion(int meGusta, int noMeSirve)
     {
         if (meGusta < 0 || noMeSirve < 0) throw new ArgumentOutOfRangeException(nameof(meGusta), "Los votos no pueden ser negativos.");

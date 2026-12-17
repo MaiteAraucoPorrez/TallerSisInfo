@@ -7,10 +7,8 @@ using static Breaku.Domain.Rules.ReglasCuenta;
 
 namespace Breaku.Tests;
 
-/// <summary>Cambiar la contraseña desde el perfil y entrar con Google.</summary>
 public class CuentaTests
 {
-    // ---------- reglas de la contraseña nueva
 
     [Theory]
     [InlineData("breaku2026", null)]
@@ -32,10 +30,8 @@ public class CuentaTests
     {
         Assert.Null(ValidarNueva("a1" + new string('x', 70), "a1" + new string('x', 70)));
         Assert.NotNull(ValidarNueva("a1" + new string('x', 71), "a1" + new string('x', 71)));
-        Assert.NotNull(ValidarNueva("a1" + new string('ñ', 36), "a1" + new string('ñ', 36))); // 74 bytes: la ñ ocupa 2
+        Assert.NotNull(ValidarNueva("a1" + new string('ñ', 36), "a1" + new string('ñ', 36)));
     }
-
-    // ---------- HU1: login con correo y contraseña
 
     [Theory]
     [InlineData(null, null)]
@@ -49,20 +45,15 @@ public class CuentaTests
     public void Con_ambos_campos_se_puede_enviar_el_login()
         => Assert.Null(ValidarLogin("ana@ucb.edu.bo", "breaku2026"));
 
-    // ---------- quién entra con Google
-
     private static IdentidadGoogle G(string correo = "ana.quiroga@ucb.edu.bo", bool verificado = true, string sub = "g-ana")
         => new(sub, correo, verificado, "Ana Quiroga");
 
     private static CuentaExistente C(int id = 3, string rol = "ESTUDIANTE", bool activa = true, string? sub = null, bool verificado = true)
         => new(id, rol, activa, sub, CorreoVerificado: verificado);
 
-    // ---------- correo sin verificar (registro con contraseña)
-
     [Fact]
     public void Al_enlazar_una_cuenta_sin_verificar_se_descarta_su_contrasena()
     {
-        // Alguien pudo registrarse con el correo de Ana: cuando la verdadera Ana entra con Google, esa contraseña ya no sirve.
         var decision = DecidirGoogle(G(), null, C(verificado: false));
 
         Assert.Equal(Accion.Enlazar, decision.Accion);
@@ -83,10 +74,10 @@ public class CuentaTests
     }
 
     [Theory]
-    [InlineData(false, false, true)]  // sesión normal, correo sin verificar
-    [InlineData(false, true, true)]   // sesión normal (o abierta con Google), correo verificado
-    [InlineData(true, false, true)]   // sesión abierta sin verificar y nadie lo verificó todavía
-    [InlineData(true, true, false)]   // el dueño real verificó con Google: esa sesión vieja se corta
+    [InlineData(false, false, true)]
+    [InlineData(false, true, true)]
+    [InlineData(true, false, true)]
+    [InlineData(true, true, false)]
     public void Una_sesion_abierta_sin_verificar_se_corta_cuando_el_correo_se_verifica(bool tokenSinVerificar, bool verificadoAhora, bool vigente)
         => Assert.Equal(vigente, SesionVigente(tokenSinVerificar, verificadoAhora));
 
@@ -136,9 +127,6 @@ public class CuentaTests
         Assert.Equal("ana.quiroga", NombreParaCuentaNueva(new IdentidadGoogle("s", "ana.quiroga@ucb.edu.bo", true, null)));
     }
 
-    // ---------- cambiar la contraseña desde el perfil
-
-    // Por defecto, el admin: es la única cuenta que tiene contraseña en el perfil. Así se prueban las reglas de la contraseña.
     private static (PerfilService, Repo) Armar(string? hash = "h:Breaku-Dev-2026!", string? googleSub = null, string rol = "ADMIN")
     {
         var repo = new Repo
@@ -147,8 +135,6 @@ public class CuentaTests
         };
         return (new PerfilService(repo, new HasherFalso()), repo);
     }
-
-    // ---------- contraseña en el perfil (HU31: el estudiante que se registró con contraseña la cambia)
 
     [Theory]
     [InlineData("ADMIN", true, true)]

@@ -18,19 +18,13 @@ import { ETIQUETA_MOVIMIENTO, errorAltaAdministrador, haceCuanto, textoAlta } fr
 import estilos from "./Administradores.module.css";
 
 type Props = {
-  /** Avisos breves del panel (el mismo toast de las demás pestañas). */
   onAviso: (texto: string) => void;
 };
 
-/** La contraseña temporal recién generada: se muestra una sola vez. */
 type Credencial = { nombre: string; correo: string; contrasena: string; nueva: boolean };
 
 const mensaje = (e: unknown, porDefecto: string) => (e instanceof Error && e.message ? e.message : porDefecto);
 
-/**
- * Una cuenta de administración por persona: quién está en el equipo, agregar a alguien (con contraseña temporal),
- * desactivar o reactivar, y «Quién hizo qué» con lo que hizo cada uno.
- */
 export default function Administradores({ onAviso }: Props) {
   const reducir = useReducedMotion();
   const [admins, setAdmins] = useState<Administrador[] | null>(null);

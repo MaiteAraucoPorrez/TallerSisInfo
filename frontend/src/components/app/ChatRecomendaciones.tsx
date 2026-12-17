@@ -54,7 +54,6 @@ export default function ChatRecomendaciones({ puente }: Props) {
   async function consultar(consulta: string, idIa: number) {
     if (!puente) return;
     try {
-      // Los eventos y grupos de hoy del mismo tema son un complemento: si fallan, el chat sigue con los lugares.
       const [respuesta, extras] = await Promise.all([
         pedirRecomendaciones(puente.id, consulta),
         pedirEnTuPuente(puente.id, consulta).catch(() => null),

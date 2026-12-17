@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace Breaku.Presentation.TiempoReal;
 
-/// <summary>HU18/HU20: el canal en vivo por SignalR (<c>/hubs/comunidades</c>). Solo envía; los destinatarios los decide Application.</summary>
 public sealed class CanalSignalR : ICanalEnVivo
 {
     private readonly IHubContext<ComunidadHub> _hub;

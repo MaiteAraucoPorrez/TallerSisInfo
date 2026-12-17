@@ -6,7 +6,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Breaku.Tests;
 
-/// <summary>HU37: un error inesperado responde 500 ERROR_INESPERADO con código de seguimiento, sin filtrar detalles.</summary>
 public sealed class ErroresInesperadosMiddlewareTests
 {
     private sealed class LogFalso : ILogger<ErroresInesperadosMiddleware>
@@ -55,7 +54,6 @@ public sealed class ErroresInesperadosMiddlewareTests
         Assert.Equal("ERROR_INESPERADO", raiz.GetProperty("codigo").GetString());
         Assert.Equal("traza-123", raiz.GetProperty("codigoSeguimiento").GetString());
         Assert.Contains("traza-123", raiz.GetProperty("mensaje").GetString());
-        // Nada interno en la respuesta: ni el mensaje de la excepción, ni su tipo, ni la traza.
         Assert.DoesNotContain("secreta", cuerpo);
         Assert.DoesNotContain("InvalidOperationException", cuerpo);
         Assert.DoesNotContain("   at ", cuerpo);

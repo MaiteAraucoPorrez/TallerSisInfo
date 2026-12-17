@@ -1,5 +1,3 @@
-/* Test de afinidad (HU12): pantalla completa, una pregunta a la vez. */
-
 .fondo {
   position: fixed;
   inset: 0;
@@ -19,8 +17,6 @@
   margin: 0 auto;
   padding: 0 clamp(16px, 4vw, 40px);
 }
-
-/* ---------- Cabecera con progreso ---------- */
 
 .cabecera {
   position: sticky;
@@ -85,7 +81,6 @@
   background: #e3e8ef;
 }
 
-/* Paradas del camino sobre la barra: se rellenan cuando las pasas. */
 .hito {
   position: absolute;
   top: 50%;
@@ -112,8 +107,6 @@
   background: linear-gradient(90deg, #f6c90e, var(--ucb-amarillo));
   transform-origin: left center;
 }
-
-/* ---------- Cuerpo ---------- */
 
 .cuerpo {
   display: grid;
@@ -248,8 +241,6 @@
   color: var(--ucb-marino);
 }
 
-/* ---------- La pregunta ---------- */
-
 .principal {
   position: relative;
   display: grid;
@@ -258,7 +249,6 @@
   min-height: calc(100dvh - 120px);
 }
 
-/* La escena del bloque, arriba a la derecha; en pantallas angostas no hay lugar y se omite. */
 .ilustracion {
   position: absolute;
   top: clamp(4px, 3vh, 32px);
@@ -342,7 +332,6 @@
   color: var(--ucb-marino);
 }
 
-/* Ya eligió el máximo: las demás quedan atenuadas (se puede quitar una para cambiarla). */
 .opcion[data-lleno] {
   opacity: 0.5;
 }
@@ -364,8 +353,6 @@
   color: var(--error-texto);
   font-weight: 600;
 }
-
-/* ---------- Pie ---------- */
 
 .pie {
   position: sticky;

@@ -1,7 +1,7 @@
 .pagina {
   box-sizing: border-box;
   width: 100%;
-  max-width: 1680px; /* el mismo ancho que Campus */
+  max-width: 1680px;
   margin: 0 auto;
   padding: 20px 16px 120px;
   display: grid;
@@ -157,7 +157,6 @@
   max-width: 820px;
 }
 
-/* Crear: el formulario y, al lado, una escena que muestra cómo funciona (solo donde hay espacio). */
 .crearFila {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -629,7 +628,6 @@
   overflow-wrap: anywhere;
 }
 
-/* El botón «Reportar» queda discreto junto a quien creó la comunidad; el margen negativo alinea su texto con el borde. */
 .reportar {
   flex-shrink: 0;
   margin-right: -10px;

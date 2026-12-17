@@ -7,7 +7,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Tests;
 
-/// <summary>Respuestas armadas para las pruebas: todas las obligatorias, cambiando solo lo que interesa.</summary>
 internal static class Respuestas
 {
     public static Dictionary<string, List<string>> Base() => new()
@@ -23,7 +22,6 @@ internal static class Respuestas
         ["estudio"] = ["musica"],
     };
 
-    /// <summary>Nada en común con <see cref="Base"/> en ninguna pregunta.</summary>
     public static Dictionary<string, List<string>> Opuesta() => new()
     {
         ["planes"] = ["deporte", "leer", "caminar"],
@@ -168,7 +166,6 @@ public class CompararTestTests
     public void Lo_que_los_conecta_va_de_lo_que_mas_pesa_y_son_maximo_tres()
     {
         var r = ReglasAfinidad.Comparar(Respuestas.Base(), Respuestas.Base());
-        // planes (1,2) y confianza (1,2) pesan lo mismo y planes va primero.
         Assert.Equal(["Videojuegos", "Música", "Salir a comer"], r.EnComun);
     }
 
@@ -254,7 +251,6 @@ public class ReglasConexionTests
         => Assert.Contains("ya te saludó", ReglasConexion.MensajeYaExiste(ReglasConexion.Pendiente, laEnvieYo: false));
 }
 
-/// <summary>MatchingService y ConexionService de punta a punta, con un campus en memoria.</summary>
 public class LibresContigoServiciosTests
 {
     private const int Yo = 1, Ana = 2, Beto = 3, Ciro = 4, Dani = 5;
@@ -334,10 +330,6 @@ public class LibresContigoServiciosTests
         public Task ComunidadActualizadaAsync(int comunidadId, string estado, int confirmados, CancellationToken ct = default) => Task.CompletedTask;
     }
 
-    /// <summary>
-    /// Yo: martes 10:00–12:00. Ana: mismo test y mismo horario. Beto: test opuesto (no coincide en el test).
-    /// Ciro: mismo test pero libre otro día (no coincide en tiempo). Dani: libre conmigo, sin test.
-    /// </summary>
     private static (MatchingService Matching, ConexionService Conexiones, Campo Campo) Armar()
     {
         var c = new Campo();

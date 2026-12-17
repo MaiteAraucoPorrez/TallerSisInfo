@@ -12,6 +12,5 @@ public class AuthResponseDto
 
     public string Rol { get; set; } = string.Empty;
 
-    /// <summary>Algo que el estudiante tiene que saber al entrar (por ejemplo, que se descartó la contraseña no verificada); null si nada.</summary>
     public string? Aviso { get; set; }
 }

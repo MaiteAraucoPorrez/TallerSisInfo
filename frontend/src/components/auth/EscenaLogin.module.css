@@ -1,4 +1,3 @@
-/* Login en pantallas anchas: el video ocupa toda la pantalla y el formulario flota a la derecha (ver login.module.css). */
 .escena {
   position: fixed;
   inset: 0;
@@ -21,7 +20,6 @@
   background: url("/video/login-poster.webp") center / cover no-repeat;
 }
 
-/* El video se ve casi limpio en el centro; solo se oscurece donde va texto (izquierda y abajo). */
 .velo {
   position: absolute;
   inset: 0;
@@ -85,7 +83,6 @@
   text-shadow: 0 2px 24px rgba(0, 0, 0, 0.25);
 }
 
-/* inline-block con un poco de aire arriba: así el amarillo no tapa las «p» y «g» de la línea de arriba. */
 .resaltado {
   display: inline-block;
   margin-top: 0.1em;
@@ -107,7 +104,6 @@
   line-height: 1.55;
 }
 
-/* Tarjeta como las de la app: cambia con cada escena del video. */
 .tarjetaZona {
   align-self: end;
   display: grid;

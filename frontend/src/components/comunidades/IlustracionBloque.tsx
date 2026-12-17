@@ -1,9 +1,5 @@
 import estilos from "./IlustracionBloque.module.css";
 
-/**
- * Una escena chica por bloque del test, con un movimiento que cuenta de qué trata. Formas simples en los colores de la
- * UCB; solo transform y opacity, y quieta si la persona pidió reducir el movimiento.
- */
 export default function IlustracionBloque({ bloque }: { bloque: string }) {
   const tipo = bloque.toLowerCase();
   return (
@@ -18,7 +14,6 @@ export default function IlustracionBloque({ bloque }: { bloque: string }) {
   );
 }
 
-/** Un control de juego del que suben notas: lo que te gusta hacer. */
 function Gustos() {
   return (
     <>
@@ -44,7 +39,6 @@ function Gustos() {
   );
 }
 
-/** Dos burbujas de charla que aparecen por turnos: cómo eres con gente nueva. */
 function FormaDeSer() {
   return (
     <>
@@ -62,7 +56,6 @@ function FormaDeSer() {
   );
 }
 
-/** Dos círculos que se acercan hasta tocarse: lo que los conecta. */
 function Conectas() {
   return (
     <>
@@ -77,7 +70,6 @@ function Conectas() {
   );
 }
 
-/** El sol y la luna se turnan: tu ritmo del día. */
 function DiaADia() {
   return (
     <>
@@ -97,7 +89,6 @@ function DiaADia() {
   );
 }
 
-/** Un corazón que late, con chispas: lo que valoras. */
 function Valores() {
   return (
     <>

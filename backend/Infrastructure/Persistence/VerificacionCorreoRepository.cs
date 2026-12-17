@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Breaku.Infrastructure.Persistence;
 
-/// <summary>HU31: cuentas sin verificar y enlaces de verificación. Las reglas viven en <see cref="ReglasRegistro"/>.</summary>
 public sealed class VerificacionCorreoRepository : IVerificacionCorreoRepository
 {
     private readonly AppDbContext _db;
@@ -36,7 +35,6 @@ public sealed class VerificacionCorreoRepository : IVerificacionCorreoRepository
         }
         catch (DbUpdateException)
         {
-            // uq_usuario_correo: otro registro con el mismo correo se guardó primero.
             _db.ChangeTracker.Clear();
             return null;
         }
@@ -56,7 +54,6 @@ public sealed class VerificacionCorreoRepository : IVerificacionCorreoRepository
     public async Task GuardarTokenAsync(int usuarioId, string tokenHash, DateTime expiraEn, DateTime ahoraUtc, CancellationToken ct = default)
     {
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
-        // Reenviar invalida los anteriores: quedan vencidos desde ya (usado_en solo marca los que se abrieron).
         await _db.VerificacionesCorreo
             .Where(v => v.UsuarioId == usuarioId && v.UsadoEn == null && v.ExpiraEn > ahoraUtc)
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.ExpiraEn, ahoraUtc), ct);
@@ -76,7 +73,6 @@ public sealed class VerificacionCorreoRepository : IVerificacionCorreoRepository
     public async Task<bool> VerificarAsync(long tokenId, int usuarioId, DateTime ahoraUtc, CancellationToken ct = default)
     {
         await using var tx = await _db.Database.BeginTransactionAsync(ct);
-        // El UPDATE condicional es lo que garantiza el uso único aunque lleguen dos pedidos a la vez.
         var usados = await _db.VerificacionesCorreo
             .Where(v => v.Id == tokenId && v.UsuarioId == usuarioId && v.UsadoEn == null && v.ExpiraEn > ahoraUtc)
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.UsadoEn, ahoraUtc), ct);
@@ -85,7 +81,6 @@ public sealed class VerificacionCorreoRepository : IVerificacionCorreoRepository
         await _db.Usuarios.Where(u => u.Id == usuarioId).ExecuteUpdateAsync(s => s
             .SetProperty(u => u.CorreoVerificado, true)
             .SetProperty(u => u.UpdatedAt, ahoraUtc), ct);
-        // Los demás enlaces pendientes de la cuenta ya no hacen falta.
         await _db.VerificacionesCorreo
             .Where(v => v.UsuarioId == usuarioId && v.UsadoEn == null && v.ExpiraEn > ahoraUtc)
             .ExecuteUpdateAsync(s => s.SetProperty(v => v.ExpiraEn, ahoraUtc), ct);

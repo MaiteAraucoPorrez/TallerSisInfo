@@ -21,10 +21,6 @@ public static class ReglasEvento
     public const string MensajeLimiteDiario = "Ya alcanzaste el máximo de 3 eventos creados por día.";
     public const string MensajeInicioPasado = "No se puede editar ni cancelar un evento que ya empezó.";
 
-    /// <summary>
-    /// Un evento que ya terminó no se guarda: antes quedaba «en revisión» y le llegaba el aviso al admin, pero la lista de
-    /// pendientes solo muestra los que no terminaron, así que «Revisar» no abría nada.
-    /// </summary>
     public const string MensajeEventoTerminado =
         "Ese horario ya pasó: el evento terminaría antes de publicarse. Elige una fecha y hora que todavía no hayan pasado.";
 
@@ -40,12 +36,9 @@ public static class ReglasEvento
     public const string MensajeEventoFinalizado = "El evento ya terminó, así que no se puede revisar.";
     public const string MensajeFinCorregidoPasado = "Con esos cambios el evento ya habría terminado: corrige la fecha de fin para poder aprobarlo.";
 
-    /// <summary>HU37: al editar y aprobar, el fin que deja el admin tiene que seguir por delante (el evento no puede quedar ya terminado).</summary>
     public static bool FinCorregidoVigente(DateTime finUtc, DateTime ahoraUtc) => finUtc > ahoraUtc;
 
-    // HU26: moderación de eventos por el admin.
     public const int MaximoMotivo = 500;
-    /// <summary>Cuántos eventos rechazados muestra el historial del admin.</summary>
     public const int MaximoHistorialRechazados = 100;
     public const int MaximoAviso = 200;
     public const string MensajeEventoNoPublicado = "El evento ya no está publicado.";
@@ -57,7 +50,6 @@ public static class ReglasEvento
     public const string MensajeMotivoLargo = "El motivo no puede superar 500 caracteres.";
     public const string MensajeCambiosSoloAlAprobar = "Solo se puede editar un evento al aprobarlo.";
 
-    // HU33: detección de posibles duplicados, sin IA y sin tocar el esquema.
     public const string CodigoEventoDuplicado = "EVENTO_DUPLICADO";
     public const double SimilitudMinimaTitulo = 0.7;
     public const int ToleranciaInicioHoras = 3;
@@ -71,7 +63,6 @@ public static class ReglasEvento
         "por", "que", "se", "sin", "sobre", "su", "sus", "tu", "tus", "un", "una", "unas", "unos", "y"
     };
 
-    /// <summary>Un evento PUBLICADO o PENDIENTE con el que se compara uno nuevo. Nunca RECHAZADO ni CANCELADO.</summary>
     public sealed record CandidatoDuplicado(
         int Id,
         int CreadorId,
@@ -83,7 +74,6 @@ public static class ReglasEvento
         string? NombreLugar,
         string Estado);
 
-    /// <summary>Minusculas, sin tildes ni signos y con los espacios unificados.</summary>
     public static string NormalizarTexto(string? texto)
     {
         if (string.IsNullOrWhiteSpace(texto)) return "";
@@ -96,13 +86,11 @@ public static class ReglasEvento
         return string.Join(' ', new string(limpio).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
     }
 
-    /// <summary>Como <see cref="NormalizarTexto"/> pero sin palabras vacías: es lo que compara el título.</summary>
     public static string NormalizarTitulo(string? titulo)
         => string.Join(' ', NormalizarTexto(titulo)
             .Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .Where(palabra => !PalabrasVacias.Contains(palabra)));
 
-    /// <summary>Similitud de Jaccard entre las palabras del título normalizado (0 a 1).</summary>
     public static double SimilitudTitulos(string? primero, string? segundo)
     {
         var a = NormalizarTitulo(primero);
@@ -116,9 +104,6 @@ public static class ReglasEvento
         return todas.Count == 0 ? 0 : (double)palabrasA.Intersect(palabrasB).Count() / todas.Count;
     }
 
-    /// <summary>
-    /// Un candidato cuenta como duplicado solo si coincide el título, el lugar y el momento. Se ignora el propio id al editar.
-    /// </summary>
     public static bool EsDuplicado(
         CandidatoDuplicado candidato,
         string titulo,
@@ -141,11 +126,6 @@ public static class ReglasEvento
         return inicio < finCandidato && inicioCandidato < fin;
     }
 
-    /// <summary>
-    /// De todos los candidatos que coinciden, elige el que decide qué pasa: primero los del mismo creador (reenvío: 409) y,
-    /// si no hay propios, los de otras personas (queda PENDIENTE). En cada grupo gana el de inicio más cercano; si empatan, el
-    /// de menor id.
-    /// </summary>
     public static CandidatoDuplicado? ElegirDuplicado(IEnumerable<CandidatoDuplicado> coincidentes, int creadorId, DateTimeOffset inicio)
     {
         var lista = coincidentes.ToList();
@@ -182,11 +162,6 @@ public static class ReglasEvento
         return texto.Length <= MaximoMotivo ? texto : texto[..(MaximoMotivo - 1)] + "…";
     }
 
-    /// <summary>
-    /// Texto del aviso al autor cuando el admin aprueba, rechaza o baja su evento. Incluye el motivo y cabe en
-    /// <see cref="MaximoAviso"/> caracteres: si no entra, se recorta primero el motivo y después el título, con «…».
-    /// </summary>
-    /// <summary>HU38: lo que queda en el reporte (y ve quien reportó en «Mis reportes») cuando se baja el evento desde ahí.</summary>
     public static string RespuestaReporteBaja(string motivo)
     {
         var texto = $"Bajamos el evento. Motivo: {motivo.Trim()}";
@@ -209,7 +184,7 @@ public static class ReglasEvento
 
         if (!string.IsNullOrEmpty(motivo))
         {
-            var sobra = texto.Length - MaximoAviso + 1; // +1 por «…»
+            var sobra = texto.Length - MaximoAviso + 1;
             if (motivo.Length - sobra >= 20)
                 return Armar(titulo, motivo[..(motivo.Length - sobra)].TrimEnd() + "…");
             motivo = motivo[..Math.Min(motivo.Length, 19)].TrimEnd() + "…";
@@ -259,10 +234,6 @@ public static class ReglasEvento
         return null;
     }
 
-    /// <summary>
-    /// Origen con el que se guarda un evento nuevo. El cliente solo puede pedir FORMULARIO o FLYER (vacío = FORMULARIO);
-    /// cualquier otro valor, incluido ADMIN, es un error. Un administrador siempre crea con origen ADMIN.
-    /// </summary>
     public static (string? Origen, string? Error) ResolverOrigen(bool esAdmin, string? solicitado)
     {
         var pedido = string.IsNullOrWhiteSpace(solicitado) ? Evento.OrigenFormulario : solicitado.Trim().ToUpperInvariant();
@@ -329,10 +300,6 @@ public static class ReglasEvento
         return (inicioLocal.UtcDateTime, inicioLocal.AddDays(1).UtcDateTime);
     }
 
-    /// <summary>
-    /// Fin (UTC) del rango pedido en hora local de Bolivia: "hoy" llega hasta las 00:00 de manana y "semana"
-    /// son hoy y los 6 dias siguientes. Devuelve null si el rango no es valido.
-    /// </summary>
     public static DateTime? HastaDelRango(string? rango, DateTimeOffset ahora)
     {
         var (_, finDia) = RangoDiaLocal(ahora);

@@ -10,10 +10,6 @@ import { ahoraBoliviaParaFormulario } from "@/lib/reglasEventos";
 import { cuandoEs, horaDe, lineaDeHoy } from "@/lib/reglasHoyCampus";
 import estilos from "./HoyEnElCampus.module.css";
 
-/**
- * «Hoy en el campus»: los eventos publicados de hoy en una línea de tiempo, con la marca «Ahora» que avanza sola.
- * A diferencia de «Eventos en tu puente», muestra todos los de hoy, quepan o no en tus horas libres.
- */
 export default function HoyEnElCampus({ className = "" }: { className?: string }) {
   const reducir = useReducedMotion();
   const [eventos, setEventos] = useState<EventoPublico[] | null>(null);
@@ -34,7 +30,6 @@ export default function HoyEnElCampus({ className = "" }: { className?: string }
     };
   }, []);
 
-  // La marca «Ahora» y los «En 25 min» se ponen al día solos.
   useEffect(() => {
     const t = window.setInterval(() => setAhora(ahoraBoliviaParaFormulario()), 30_000);
     return () => window.clearInterval(t);

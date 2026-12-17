@@ -8,9 +8,6 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Breaku.Api.Controllers;
 
-/// <summary>
-/// Cuentas de administración (una por persona) y la actividad de los admins: quién aprobó, rechazó, resolvió o sancionó qué.
-/// </summary>
 [ApiController]
 [Authorize(Roles = "ADMIN")]
 [Route("api/admin")]
@@ -31,7 +28,6 @@ public class AdminAdministradoresController : ControllerBase
         int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub")
                   ?? throw new UnauthorizedAccessException());
 
-    /// <summary>Las cuentas de administración, activas primero, con quién las agregó.</summary>
     [HttpGet("administradores")]
     [ProducesResponseType(typeof(List<AdministradorDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -39,13 +35,6 @@ public class AdminAdministradoresController : ControllerBase
     public Task<IActionResult> Listar(CancellationToken ct)
         => Responder(async () => Ok(await _service.ListarAsync(AdminId, ct)));
 
-    /// <summary>
-    /// Agrega una cuenta de administración con correo @ucb.edu.bo y devuelve una contraseña temporal (se muestra una sola vez;
-    /// la persona la cambia al entrar).
-    /// </summary>
-    /// <response code="201">Cuenta creada, con la contraseña temporal.</response>
-    /// <response code="400">Nombre o correo inválidos.</response>
-    /// <response code="409">Ese correo ya tiene una cuenta (`YA_EXISTE`).</response>
     [HttpPost("administradores")]
     [ProducesResponseType(typeof(AltaAdministradorDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ErrorNegocioDto), StatusCodes.Status400BadRequest)]
@@ -55,10 +44,6 @@ public class AdminAdministradoresController : ControllerBase
     public Task<IActionResult> Agregar(AgregarAdministradorRequest req, CancellationToken ct)
         => Responder(async () => StatusCode(StatusCodes.Status201Created, await _service.AgregarAsync(AdminId, req, ct)));
 
-    /// <summary>Desactiva o reactiva una cuenta de administración (no la propia; siempre queda al menos un admin activo).</summary>
-    /// <response code="400">Intentaste desactivar tu propia cuenta (`A_TI_MISMO`).</response>
-    /// <response code="404">No es una cuenta de administración.</response>
-    /// <response code="409">Es el último administrador activo (`ULTIMO_ADMIN`).</response>
     [HttpPatch("administradores/{id:int}")]
     [ProducesResponseType(typeof(AdministradorDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorNegocioDto), StatusCodes.Status400BadRequest)]
@@ -69,7 +54,6 @@ public class AdminAdministradoresController : ControllerBase
     public Task<IActionResult> CambiarEstado(int id, CambiarEstadoAdministradorRequest req, CancellationToken ct)
         => Responder(async () => Ok(await _service.CambiarEstadoAsync(AdminId, id, req.Activo, ct)));
 
-    /// <summary>Genera una contraseña temporal nueva para un colega que olvidó la suya (la propia se cambia en «Mi cuenta»).</summary>
     [HttpPost("administradores/{id:int}/contrasena-temporal")]
     [ProducesResponseType(typeof(ContrasenaTemporalDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorNegocioDto), StatusCodes.Status400BadRequest)]
@@ -79,10 +63,6 @@ public class AdminAdministradoresController : ControllerBase
     public Task<IActionResult> ContrasenaTemporal(int id, CancellationToken ct)
         => Responder(async () => Ok(await _service.NuevaContrasenaTemporalAsync(AdminId, id, ct)));
 
-    /// <summary>Quién hizo qué: lugares, eventos, cuentas, reportes y sanciones, lo más reciente primero.</summary>
-    /// <param name="adminId">Solo lo de este administrador.</param>
-    /// <param name="limite">Cuántos movimientos (60 por defecto, máximo 200).</param>
-    /// <param name="ct">Cancelación de la petición.</param>
     [HttpGet("actividad")]
     [ProducesResponseType(typeof(List<MovimientoAdminDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

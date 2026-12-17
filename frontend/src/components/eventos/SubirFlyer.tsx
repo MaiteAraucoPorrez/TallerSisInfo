@@ -38,28 +38,15 @@ import estilos from "./SubirFlyer.module.css";
 
 const MENSAJES = ["Leyendo el afiche…", "Buscando título, fecha y lugar…", "Revisando el horario del evento…", "Armando tu borrador…"];
 
-/**
- * Lo que recibe `onBorrador` (HU24 parte 1). La parte 2 lo conecta al formulario de HU23, donde se edita.
- * - `evento`: campos leídos; vacíos (null) si no se pudieron leer. inicio/fin en hora de Bolivia «yyyy-MM-ddTHH:mm».
- * - `faltantes`: campos que hay que completar (de `titulo`, `inicio`, `fin`, `lugar`).
- * - `advertencias`: avisos del lector (imagen borrosa, datos dudosos, varios eventos).
- * - `imagen`: página 1 del PDF en JPEG (si el origen fue PDF y cabe en 2 MB); si no, null.
- * - `archivo`: el JPG/PNG original, para usarlo como imagen del evento; null si fue PDF o texto.
- */
 export type BorradorFlyer = {
   consultaId: number;
   estado: EstadoFlyer;
-  /** Explicación del servidor (p. ej. la imagen se ve borrosa); null si no hay. */
   mensaje: string | null;
   evento: BorradorEvento;
   faltantes: string[];
   advertencias: string[];
   imagen: ImagenFlyer | null;
   archivo: File | null;
-  /**
-   * HU34: fechas que el estudiante marcó cuando el afiche trae varias del mismo evento. Con 2 o más se crea un evento
-   * por cada una; vacío o una sola = el flujo de siempre (la fecha va en `evento`).
-   */
   sesiones: SesionFlyer[];
 };
 
@@ -69,9 +56,7 @@ type Pestana = "archivo" | "texto";
 type Props = {
   onCerrar: () => void;
   onBorrador: (borrador: BorradorFlyer) => void;
-  /** Se llama justo antes de cerrar cuando el estudiante elige «Llenar a mano» (no se llama a la IA). */
   onLlenarAMano?: () => void;
-  /** HU34: cuántos eventos más puede crear hoy (límite de 3 por día). null o sin pasar = sin límite (admin). */
   cupo?: number | null;
 };
 
@@ -95,7 +80,6 @@ export default function SubirFlyer({ onCerrar, onBorrador, onLlenarAMano, cupo =
   const [vista, setVista] = useState<string | null>(null);
   const [texto, setTexto] = useState("");
   const [lectura, setLectura] = useState<LecturaFlyer | null>(null);
-  // HU34: casillas de las fechas detectadas (mismo orden que lectura.sesiones).
   const [marcas, setMarcas] = useState<boolean[]>([]);
   const [textoLeido, setTextoLeido] = useState("");
   const [error, setError] = useState("");
@@ -159,7 +143,6 @@ export default function SubirFlyer({ onCerrar, onBorrador, onLlenarAMano, cupo =
       setTextoLeido(typeof entrada === "string" ? entrada : "");
       setPaso("revisar");
     } catch (e) {
-      // Ningún error de la lectura es sesión vencida (pedirApi ya maneja el 401): se explica y se puede volver a intentar.
       setError(e instanceof ErrorApi ? mensajeErrorFlyer(e.codigo, e.message) : e instanceof Error ? e.message : mensajeErrorFlyer(undefined, undefined));
       setPaso("elegir");
     }
@@ -183,7 +166,6 @@ export default function SubirFlyer({ onCerrar, onBorrador, onLlenarAMano, cupo =
   function usar() {
     if (!lectura || !sePuedeUsarBorrador(lectura.estado)) return;
     if (variasFechas && elegidas.length === 0) return;
-    // Con varias fechas, el formulario muestra la primera marcada (la que se ve en la vista previa).
     const primera = variasFechas ? elegidas[0] : null;
     const evento = primera ? { ...lectura.evento, inicio: primera.inicio, fin: primera.fin ?? lectura.evento.fin } : lectura.evento;
     const faltantes = primera ? lectura.faltantes.filter((c) => c !== "inicio" && !(c === "fin" && evento.fin)) : lectura.faltantes;
@@ -422,7 +404,6 @@ export default function SubirFlyer({ onCerrar, onBorrador, onLlenarAMano, cupo =
   );
 }
 
-/** HU34: «Detectamos N fechas» con una casilla por fecha. Las futuras vienen marcadas hasta donde alcanza el cupo de hoy. */
 function Fechas({ sesiones, marcas, cupo, onAlternar }: Readonly<{
   sesiones: SesionFlyer[];
   marcas: boolean[];

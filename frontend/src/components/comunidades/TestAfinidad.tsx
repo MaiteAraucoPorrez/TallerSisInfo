@@ -27,7 +27,6 @@ function guardarBorrador(r: RespuestasTest | null) {
     if (r) window.sessionStorage.setItem(CLAVE_BORRADOR, JSON.stringify(r));
     else window.sessionStorage.removeItem(CLAVE_BORRADOR);
   } catch {
-    // Sin almacenamiento (modo privado): el test funciona igual, solo no recuerda el borrador.
   }
 }
 
@@ -37,10 +36,6 @@ type Props = {
   onListo: (test: Test) => void;
 };
 
-/**
- * HU12: el test de afinidad, una pregunta a la vez. Barra de progreso, recorrido por bloques (en pantallas anchas),
- * «Saltar» en las opcionales y borrador en la pestaña por si se cierra a la mitad.
- */
 export default function TestAfinidad({ test, onCerrar, onListo }: Props) {
   const reducir = useReducedMotion();
   const enCliente = useSyncExternalStore(sinSuscripcion, () => true, () => false);
@@ -69,7 +64,6 @@ export default function TestAfinidad({ test, onCerrar, onListo }: Props) {
     return orden;
   }, [preguntas]);
 
-  // El camino: una parada por bloque, con cuántas preguntas tiene y cuántas ya respondió.
   const paradas = bloques.map((b) => ({
     nombre: b.nombre,
     opcional: b.opcional,
@@ -82,7 +76,6 @@ export default function TestAfinidad({ test, onCerrar, onListo }: Props) {
 
   useEffect(() => guardarBorrador(respuestas), [respuestas]);
 
-  // El foco va al título de cada pregunta: el lector de pantalla la anuncia y el teclado arranca desde ahí.
   useEffect(() => titulo.current?.focus({ preventScroll: true }), [indice]);
 
   useEffect(() => {
@@ -102,7 +95,6 @@ export default function TestAfinidad({ test, onCerrar, onListo }: Props) {
     setEnviando(true);
     setError("");
     try {
-      // Las opcionales sin responder no se mandan.
       const limpias = Object.fromEntries(Object.entries(respuestas).filter(([, v]) => v.length > 0));
       const guardado = await guardarTest(limpias);
       guardarBorrador(null);
@@ -119,7 +111,6 @@ export default function TestAfinidad({ test, onCerrar, onListo }: Props) {
     else ir(indice + 1);
   }, [lista, enviando, esUltima, terminar, ir, indice]);
 
-  /** En una opcional: «Prefiero no responder» borra solo esa pregunta y sigue (o termina si es la última). */
   function saltarPregunta() {
     setRespuestas((r) => Object.fromEntries(Object.entries(r).filter(([k]) => k !== pregunta.id)));
     if (esUltima) void terminarSin([pregunta.id]);
@@ -199,7 +190,6 @@ export default function TestAfinidad({ test, onCerrar, onListo }: Props) {
               animate={{ scaleX: (indice + 1) / preguntas.length }}
               transition={reducir ? { duration: 0 } : { duration: 0.45, ease: SALIDA }}
             />
-            {/* Una parada por bloque sobre la barra: el mismo camino del costado, en corto. */}
             {bloques.slice(1).map((b) => {
               const primera = preguntas.indexOf(b.preguntas[0]);
               return (
@@ -238,7 +228,6 @@ export default function TestAfinidad({ test, onCerrar, onListo }: Props) {
           </aside>
 
           <section className={estilos.principal}>
-            {/* La escena del bloque: cambia solo al pasar de bloque, no en cada pregunta. */}
             <div className={estilos.ilustracion}>
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div

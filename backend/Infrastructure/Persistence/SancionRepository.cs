@@ -5,7 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Breaku.Infrastructure.Persistence;
 
-/// <summary>HU28: lo que guarda y lee la gestión de sanciones. Las reglas viven en <see cref="ReglasSancion"/>.</summary>
 public sealed class SancionRepository : ISancionRepository
 {
     private readonly AppDbContext _db;

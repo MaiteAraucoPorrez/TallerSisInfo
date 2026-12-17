@@ -47,11 +47,9 @@ public static class DependencyInjection
         services.AddScoped<IDatabaseHealthCheck, DatabaseHealthCheck>();
         services.AddScoped<IAuthService, AuthService>();
         services.AddSingleton<IHasherContrasenas, HasherBCrypt>();
-        // Sin GOOGLE_CLIENT_ID, el inicio con Google queda apagado (el endpoint responde 503 y el botón no aparece).
         services.AddSingleton<IVerificadorGoogle>(sp => new VerificadorGoogle(
             configuration["GOOGLE_CLIENT_ID"], sp.GetRequiredService<ILogger<VerificadorGoogle>>()));
 
-        // HU31: correos de verificación por la API HTTP de Brevo. Las tres claves son obligatorias (sin valor por defecto).
         services.AddSingleton(new OpcionesBrevo(
             Required(configuration, "BREVO_API_KEY"), Required(configuration, "EMAIL_FROM"), Required(configuration, "EMAIL_FROM_NAME")));
         services.AddHttpClient<IEmailSender, BrevoEmailSender>(http =>
@@ -60,7 +58,7 @@ public static class DependencyInjection
             http.Timeout = TimeSpan.FromSeconds(15);
         });
         services.AddScoped<IVerificacionCorreoRepository, VerificacionCorreoRepository>();
-        services.AddScoped<IRestablecimientoRepository, RestablecimientoRepository>(); // HU40
+        services.AddScoped<IRestablecimientoRepository, RestablecimientoRepository>();
 
         services.AddScoped<IHorarioRepository, HorarioRepository>();
         services.AddScoped<IPuenteRepository, PuenteRepository>();
@@ -68,7 +66,6 @@ public static class DependencyInjection
         services.AddScoped<IAvisosAdminRepository, AvisosAdminRepository>();
         services.AddScoped<IRecomendacionRepository, RecomendacionRepository>();
         services.AddScoped<IAdminRepository, AdminRepository>();
-        // HU39: el catálogo de zonas y categorías que gestiona el admin.
         services.AddScoped<IAdminCatalogoRepository, AdminCatalogoRepository>();
         services.AddScoped<IAdministradoresRepository, AdministradoresRepository>();
         services.AddScoped<IEtiquetaRepository, EtiquetaRepository>();

@@ -27,13 +27,10 @@ function Estado({ estado }: { estado: EstadoUsuario }) {
 }
 
 type Props = {
-  /** Avisos breves del panel (el mismo toast de las demás pestañas). */
   onAviso: (texto: string) => void;
-  /** Se pide el detalle de este usuario al abrir (por ejemplo, desde un enlace). */
   usuarioInicial?: number | null;
 };
 
-/** HU28: lista de estudiantes con búsqueda y, al abrir uno, su detalle, su historial y las acciones de sanción. */
 export default function Usuarios({ onAviso, usuarioInicial = null }: Props) {
   const [abierto, setAbierto] = useState<number | null>(usuarioInicial);
   const [buscar, setBuscar] = useState("");
@@ -42,7 +39,6 @@ export default function Usuarios({ onAviso, usuarioInicial = null }: Props) {
   const [detalle, setDetalle] = useState<UsuarioDetalle | null>(null);
   const [errorDetalle, setErrorDetalle] = useState("");
   const [formulario, setFormulario] = useState<TipoSancion | null>(null);
-  // HU32: alertas activas del estudiante abierto (se ven llegues desde la campanita, la pestaña Alertas o la lista).
   const [alertas, setAlertas] = useState<Alerta[]>([]);
   const [levantando, setLevantando] = useState<number | null>(null);
   const pedido = useRef(0);
@@ -58,7 +54,6 @@ export default function Usuarios({ onAviso, usuarioInicial = null }: Props) {
       .catch((e: Error) => mio === pedido.current && setErrorLista(e.message));
   }, []);
 
-  // La búsqueda espera a que termines de escribir; sin texto trae a todos.
   useEffect(() => {
     const t = setTimeout(() => cargarLista(buscar), buscar ? 300 : 0);
     return () => clearTimeout(t);
@@ -112,7 +107,6 @@ export default function Usuarios({ onAviso, usuarioInicial = null }: Props) {
     if (abierto !== null) cargarDetalle(abierto);
   }
 
-  // ---------------------------------------------------------------- detalle
   if (abierto !== null) {
     return (
       <div className={estilos.contenedor}>
@@ -259,7 +253,6 @@ export default function Usuarios({ onAviso, usuarioInicial = null }: Props) {
     );
   }
 
-  // ------------------------------------------------------------------ lista
   return (
     <div className={estilos.contenedor}>
       <div className={estilos.barra}>

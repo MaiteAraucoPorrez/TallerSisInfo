@@ -24,9 +24,9 @@ test("HU31: la contraseña sigue la misma regla que el backend", () => {
   assert.match(errorContrasena("soloLetras") ?? "", /una letra y un número/);
   assert.match(errorContrasena("12345678") ?? "", /una letra y un número/);
   assert.match(errorContrasena(" breaku2026") ?? "", /espacios/);
-  assert.equal(errorContrasena("a1".repeat(36)), null); // 72 bytes
+  assert.equal(errorContrasena("a1".repeat(36)), null);
   assert.match(errorContrasena("a1".repeat(36) + "a") ?? "", /demasiado larga/);
-  assert.match(errorContrasena("ñ1".repeat(25)) ?? "", /demasiado larga/); // 75 bytes, 50 letras
+  assert.match(errorContrasena("ñ1".repeat(25)) ?? "", /demasiado larga/);
 });
 
 test("HU31: el formulario pide nombre y que las contraseñas coincidan", () => {

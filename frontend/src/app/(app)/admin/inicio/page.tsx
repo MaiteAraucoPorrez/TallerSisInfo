@@ -71,7 +71,6 @@ export default function InicioAdmin() {
       Icono: duo("catalogo"),
     },
     {
-      // HU39: las zonas y las categorías también se gestionan desde el panel.
       pestana: "zonas",
       titulo: "Zonas",
       texto: "Crea campus, o desactívalos sin borrar lo que ya hay.",

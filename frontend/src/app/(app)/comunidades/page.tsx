@@ -210,7 +210,6 @@ function Comunidades() {
   }, [sesion, clavePedida]);
 
   const hayDestacada = destacada !== null && descubrir?.comunidades.some((c) => c.id === destacada);
-  // HU15: un aviso viejo (o un enlace) que lleva a una comunidad que ya se archivó.
   const pedidaYaNoEsta =
     pestana === "descubrir" &&
     comunidadPedida !== null &&
@@ -243,12 +242,11 @@ function Comunidades() {
     descubrirActual.current = descubrir;
   }, [descubrir]);
   const alActualizarComunidad = useCallback((evento: EventoComunidad) => {
-    // HU15: si se archiva una en la que estás (tuya, vas o te invitaron), te avisamos en vez de hacerla desaparecer sin más.
     const terminada = descubrirActual.current?.comunidades.find((c) => c.id === evento.comunidadId);
     if (evento.estado !== "ACTIVA" && terminada && (terminada.esMia || terminada.miEstado === "CONFIRMADO" || terminada.miEstado === "PENDIENTE"))
       aviso.mostrar(
         evento.estado === "BAJADA"
-          ? `«${terminada.actividad}» fue retirada por moderación.` // HU35: el motivo llega en la campanita
+          ? `«${terminada.actividad}» fue retirada por moderación.`
           : `«${terminada.actividad}» ya terminó y se archivó.`,
       );
     setDescubrir((actual) => {
@@ -266,8 +264,6 @@ function Comunidades() {
   }, [aviso]);
   useComunidadesRealtime(comunidadIds, alActualizarComunidad);
 
-  // HU18: comunidades nuevas de tu sede, invitaciones que te llegan y lo que pasó mientras estabas sin conexión,
-  // sin recargar. Se vuelve a pedir la lista a la API (que decide qué puedes ver).
   useEffect(() => seguirDescubrir(), []);
   const recargarEnVivo = useCallback(() => {
     if (!sesion) return;
@@ -664,7 +660,6 @@ function Comunidades() {
                             </div>
                             <div className={estilos.filaCreador}>
                               <small className={estilos.creador}>{c.esMia ? "Creada por ti" : `Creada por ${c.creador}`}</small>
-                              {/* HU27: reportar una comunidad ajena que no cumple las normas. */}
                               {!c.esMia && <ReportarObjeto tipo="COMUNIDAD" id={c.id} nombre={c.actividad} className={estilos.reportar} />}
                             </div>
                             <AsistenciaComunidad

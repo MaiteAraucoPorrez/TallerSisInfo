@@ -22,7 +22,6 @@ import estilos from "./EliminarCuenta.module.css";
 
 const sinSuscripcion = () => () => {};
 
-/** HU29: zona «Eliminar mi cuenta» al final de Seguridad, con su confirmación y reautenticación. No se muestra al administrador. */
 export default function EliminarCuenta({ perfil }: { perfil: Perfil }) {
   const [abierto, setAbierto] = useState(false);
   if (!puedeVerEliminarCuenta(perfil.rol)) return null;
@@ -68,13 +67,11 @@ function DialogoEliminar({ perfil, onCerrar }: { perfil: Perfil; onCerrar: () =>
   async function enviar(credencial: { contrasena: string } | { credencialGoogle: string }) {
     setEnviando(true);
     setError("");
-    // 204: la cuenta ya no existe. Se cierra la sesión local y el login muestra el aviso una sola vez.
     const resultado = await eliminarYCerrarSesion(() => eliminarCuenta(credencial), guardarAvisoLogin, cerrarSesion);
     if (resultado.ok) {
       router.replace("/login");
       return;
     }
-    // Un rechazo (400/429) no cierra la sesión ni se trata como sesión vencida: solo se explica y se puede reintentar.
     const e = resultado.error;
     setError(e instanceof ErrorApi ? mensajeEliminarCuenta(e.codigo, e.message) : e instanceof Error ? e.message : mensajeEliminarCuenta(undefined, undefined));
     setEnviando(false);

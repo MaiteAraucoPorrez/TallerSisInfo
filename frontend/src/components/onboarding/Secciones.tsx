@@ -11,7 +11,6 @@ import fotoCaminando from "./fotos/caminando.webp";
 import { Estrellas, Icono, type NombreIcono } from "./Iconos";
 import styles from "./Secciones.module.css";
 
-/** Aparece al entrar en pantalla, una sola vez. */
 function useAparecer() {
   const reducir = useReducedMotion();
   return (retraso = 0) =>
@@ -24,8 +23,6 @@ function useAparecer() {
           transition: { duration: 0.7, ease: SALIDA, delay: retraso },
         };
 }
-
-/* ---------- Promesas: la tarjeta blanca que se monta sobre la foto ---------- */
 
 const PROMESAS: { icono: NombreIcono; titulo: string; texto: string }[] = [
   {
@@ -63,8 +60,6 @@ export function Promesas() {
     </section>
   );
 }
-
-/* ---------- Cómo funciona: tres tarjetas que se abren en abanico ---------- */
 
 function MaquetaHorario() {
   return (
@@ -161,7 +156,6 @@ const PASOS = [
 export function ComoFunciona() {
   const reducir = useReducedMotion();
   const aparecer = useAparecer();
-  // Las tarjetas entran juntas y se abren en abanico (la inclinación es CSS, más suave en el celular).
   const [abierto, setAbierto] = useState(false);
   return (
     <section id="como-funciona" className={styles.seccion} aria-labelledby="titulo-como">
@@ -198,8 +192,6 @@ export function ComoFunciona() {
     </section>
   );
 }
-
-/* ---------- Qué puedes hacer: lista y celular ---------- */
 
 const FUNCIONES: { icono: NombreIcono; titulo: string; texto: string }[] = [
   {
@@ -306,8 +298,6 @@ export function Funciones() {
   );
 }
 
-/* ---------- Opiniones ---------- */
-
 const OPINIONES = [
   {
     nombre: "Andrea Choque",
@@ -383,9 +373,6 @@ export function Opiniones() {
   );
 }
 
-/* ---------- Llamado final ---------- */
-
-/** Franjas en que se corta la foto del llamado; cada una entra con su propio retraso y escalón. */
 const FRANJAS = 6;
 
 export function Llamado() {
@@ -414,7 +401,6 @@ export function Llamado() {
           </div>
         </div>
 
-        {/* La foto entra en franjas escalonadas detrás de una cortina marino, como bloques que se acomodan. */}
         <div className={styles.llamadoFoto} data-visto={visto || reducir ? "" : undefined}>
           {Array.from({ length: FRANJAS }, (_, i) => (
             <div key={i} className={styles.franja} style={{ "--i": i } as CSSProperties} aria-hidden="true">

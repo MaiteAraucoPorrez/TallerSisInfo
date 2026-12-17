@@ -11,8 +11,6 @@ public class ReglasSancionTests
     private static Registro R(string tipo, int id = 1, DateTime? hasta = null, DateTime? levantada = null, string motivo = "Lenguaje ofensivo")
         => new(id, tipo, motivo, Ahora.AddDays(-1), hasta, levantada);
 
-    // ---------- conteo de advertencias
-
     [Fact]
     public void Las_advertencias_levantadas_no_cuentan()
     {
@@ -42,8 +40,6 @@ public class ReglasSancionTests
         var levantada = new[] { tres[0] with { LevantadaEn = Ahora }, tres[1], tres[2] };
         Assert.Equal(Sancion.TipoAdvertencia, SiguienteSugerida(ContarAdvertencias(levantada)));
     }
-
-    // ---------- sanción activa / bloqueo
 
     [Fact]
     public void Una_suspension_con_fecha_de_fin_por_llegar_bloquea_con_su_motivo_y_su_fecha()
@@ -102,7 +98,6 @@ public class ReglasSancionTests
     [Fact]
     public void El_mensaje_de_suspension_dice_motivo_y_fecha_de_fin_en_hora_de_Bolivia()
     {
-        // 2026-11-20 15:00 UTC = 11:00 en Bolivia (UTC-4).
         var mensaje = MensajeBloqueo(new BloqueoCuenta(Sancion.TipoSuspension, "Acoso", new DateTime(2026, 11, 20, 15, 0, 0, DateTimeKind.Utc)));
 
         Assert.Equal("Tu cuenta está suspendida hasta el 20/11/2026 11:00. Motivo: Acoso", mensaje);
@@ -111,8 +106,6 @@ public class ReglasSancionTests
     [Fact]
     public void El_mensaje_de_baja_dice_el_motivo_y_ninguna_fecha()
         => Assert.Equal("Tu cuenta fue dada de baja. Motivo: Fraude", MensajeBloqueo(new BloqueoCuenta(Sancion.TipoBaja, "Fraude", null)));
-
-    // ---------- validación de lo que manda el admin
 
     [Theory]
     [InlineData(null)]
@@ -175,8 +168,6 @@ public class ReglasSancionTests
     public void La_advertencia_y_la_baja_se_guardan_sin_fecha_de_fin(string tipo)
         => Assert.Null(Validar(tipo, "Motivo", null, Ahora).Valida!.Hasta);
 
-    // ---------- a quién se puede sancionar
-
     [Fact]
     public void Un_admin_no_se_sanciona_a_si_mismo()
         => Assert.Equal(MensajeUnoMismo, ValidarObjetivo(2, 2, "ADMIN"));
@@ -216,8 +207,6 @@ public class ReglasSancionTests
         Assert.Null(ValidarEstado(Sancion.TipoBaja, null));
     }
 
-    // ---------- levantar
-
     [Fact]
     public void La_baja_no_se_levanta()
         => Assert.Equal(ErrorBajaNoSeLevanta, ValidarLevantar(R(Sancion.TipoBaja))!.Value.Codigo);
@@ -232,8 +221,6 @@ public class ReglasSancionTests
         Assert.Null(ValidarLevantar(R(Sancion.TipoAdvertencia)));
         Assert.Null(ValidarLevantar(R(Sancion.TipoSuspension, hasta: Ahora.AddDays(1))));
     }
-
-    // ---------- aviso y baja
 
     [Fact]
     public void El_aviso_de_la_advertencia_cabe_en_la_columna_de_200_caracteres()
@@ -256,7 +243,7 @@ public class ReglasSancionTests
         var b = HashInutilizable();
 
         Assert.NotEqual(a, b);
-        Assert.InRange(a.Length, 1, 255); // columna password_hash VARCHAR(255)
+        Assert.InRange(a.Length, 1, 255);
         Assert.False(a.StartsWith("$2", StringComparison.Ordinal));
         Assert.Throws<BCrypt.Net.SaltParseException>(() => BCrypt.Net.BCrypt.Verify("cualquiera", a));
     }

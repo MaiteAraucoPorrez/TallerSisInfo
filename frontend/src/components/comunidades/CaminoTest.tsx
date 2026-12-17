@@ -7,18 +7,14 @@ import estilos from "./CaminoTest.module.css";
 export type ParadaCamino = {
   nombre: string;
   opcional: boolean;
-  /** Preguntas del bloque y cuántas tienen respuesta. */
   total: number;
   respondidas: number;
-  /** Índice de su primera pregunta, para saltar ahí. */
   primera: number;
 };
 
 type Props = {
   paradas: ParadaCamino[];
-  /** Bloque donde está la persona. */
   actual: number;
-  /** Avance dentro del bloque actual, de 0 a 1 (para que el camino crezca pregunta a pregunta). */
   avanceEnBloque: number;
   deshabilitado?: boolean;
   onIr: (pregunta: number) => void;
@@ -27,10 +23,8 @@ type Props = {
 const ANCHO = 240;
 const PASO = 92;
 const MARGEN = 30;
-/** Las paradas zigzaguean suave: izquierda, derecha, izquierda… */
 const X = [52, 168, 70, 176, 60];
 
-/** Curva suave entre paradas (bezier vertical): un camino, no una escalera. */
 function trazo(puntos: { x: number; y: number }[]): string {
   return puntos
     .map((p, i) => {
@@ -42,10 +36,6 @@ function trazo(puntos: { x: number; y: number }[]): string {
     .join(" ");
 }
 
-/**
- * El progreso del test como un camino con una parada por bloque. El tramo recorrido se dibuja (pathLength) a medida que
- * avanzas; las paradas hechas se rellenan y la actual late. Se puede tocar una parada para volver a ese bloque.
- */
 export default function CaminoTest({ paradas, actual, avanceEnBloque, deshabilitado, onIr }: Props) {
   const reducir = useReducedMotion();
   const alto = MARGEN * 2 + PASO * (paradas.length - 1);

@@ -95,7 +95,7 @@ public class ExtraccionActividadService
             resultado = ReglasExtraccion.Interpretar(respuesta.Argumentos, anterior, ahoraLocal);
         }
 
-        log.DatosExtraidos = ResumenSiEstaCompleto(resultado);   // HU10: lo que se va a confirmar
+        log.DatosExtraidos = ResumenSiEstaCompleto(resultado);
         log.Estado = resultado.Estado switch
         {
             ReglasExtraccion.EstadoCompleto => LogAuditoriaRag.EstadoOk,
@@ -129,7 +129,7 @@ public class ExtraccionActividadService
 
         var resultado = ReglasExtraccion.Interpretar(null, datos, ReglasNotificacion.AHoraLocal(ahoraUtc));
         log.Estado = resultado.Estado == ReglasExtraccion.EstadoCompleto ? LogAuditoriaRag.EstadoOk : LogAuditoriaRag.EstadoIncompleto;
-        log.DatosExtraidos = ResumenSiEstaCompleto(resultado);   // HU10: lo que se va a confirmar
+        log.DatosExtraidos = ResumenSiEstaCompleto(resultado);
 
         await _repo.GuardarLogAsync(log, ct);
         return ADto(log.Id, resultado);
@@ -140,7 +140,6 @@ public class ExtraccionActividadService
             ? ReglasExtraccion.OrigenDeConversacion(await _repo.ObtenerLogAsync(id, ct), usuarioId, ahoraUtc)
             : null;
 
-    /// <summary>HU10: solo un resumen completo se puede confirmar; se guarda tal como se le muestra al estudiante.</summary>
     private static string? ResumenSiEstaCompleto(ResultadoExtraccion r)
         => r.Estado == ReglasExtraccion.EstadoCompleto ? ReglasResumenActividad.Serializar(r.Datos) : null;
 
@@ -149,7 +148,6 @@ public class ExtraccionActividadService
         log.Estado = LogAuditoriaRag.EstadoRechazadoSeguridad;
         log.MotivoRechazo = rechazo.Categoria;
         await _repo.GuardarLogAsync(log, ct);
-        // HU32: si lo bloqueado lo escribió el estudiante (no la respuesta del modelo), cuenta para la alerta al admin.
         if (_avisos is not null && ReglasAlertasAdmin.CuentaComoIntento(log.Modelo, ModeloCorreccionManual))
             await _avisos.IntentoBloqueadoAsync(log.UsuarioId, ct);
         throw new ReglaNegocioException(RecomendacionService.CodigoSolicitudNoPermitida, rechazo.Mensaje);

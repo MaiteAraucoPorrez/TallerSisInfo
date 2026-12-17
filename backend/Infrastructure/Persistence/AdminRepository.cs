@@ -43,7 +43,6 @@ public class AdminRepository : IAdminRepository
                 FROM lugar l JOIN categoria c ON c.id = l.categoria_id
                 ORDER BY FIELD(l.estado, 'EN_REVISION', 'ACTIVO', 'INACTIVO'), l.nombre
                 """).ToListAsync(ct);
-        // HU30: las etiquetas de cada lugar, en una consulta.
         var etiquetas = (await _db.Database.SqlQuery<FilaEtiquetaLugar>($"""
                 SELECT le.lugar_id AS LugarId, e.id AS Id, e.nombre AS Nombre
                 FROM lugar_etiqueta le JOIN etiqueta_actividad e ON e.id = le.etiqueta_id
@@ -105,7 +104,6 @@ public class AdminRepository : IAdminRepository
 
     public async Task<List<CategoriaAdminDto>> ListarCategoriasAsync(CancellationToken ct = default)
     {
-        // HU39: los formularios nuevos solo ofrecen las categorías activas; las desactivadas siguen en el catálogo.
         var filas = await _db.Database.SqlQuery<FilaCategoria>($"SELECT id AS Id, nombre AS Nombre FROM categoria WHERE activa = TRUE ORDER BY nombre")
             .ToListAsync(ct);
         return filas.Select(f => new CategoriaAdminDto(f.Id, f.Nombre)).ToList();
@@ -162,7 +160,6 @@ public class AdminRepository : IAdminRepository
         }
         catch (Exception ex) when (EsNombreRepetido(ex))
         {
-            // Dos admins guardan el mismo nombre a la vez: la base (uq_lugar_nombre) deja pasar solo uno.
             throw new ReglaNegocioException("NOMBRE_REPETIDO", ReglasLugar.MensajeNombreRepetido);
         }
     }
@@ -234,14 +231,12 @@ public class AdminRepository : IAdminRepository
         return (await consulta.ToListAsync(ct)).FirstOrDefault();
     }
 
-    // El historial sobrevive al lugar (entidad_id sin FK): queda quién lo creó, editó o eliminó y con qué datos.
     private Task<int> HistorialLugarAsync(int lugarId, string accion, string? antes, string? despues, int adminId, CancellationToken ct)
         => _db.Database.ExecuteSqlAsync($"""
                 INSERT INTO historial_cambio (entidad, entidad_id, accion, valores_anteriores, valores_nuevos, usuario_id)
                 VALUES ('LUGAR', {lugarId}, {accion}, CAST({antes} AS JSON), CAST({despues} AS JSON), {adminId})
                 """, ct);
 
-    /// <summary>HU30: reemplaza las etiquetas del lugar (dentro de la transacción de quien llama). null = no se tocan.</summary>
     private async Task GuardarEtiquetasAsync(int lugarId, IReadOnlyList<int>? etiquetaIds, CancellationToken ct)
     {
         if (etiquetaIds is null) return;
@@ -310,7 +305,6 @@ public class AdminRepository : IAdminRepository
             WHERE id = {reporteId} AND estado = 'PENDIENTE'
             """, ct);
 
-        // HU27: el aviso para quien lo envió, en la misma transacción que la decisión (si falla uno, no queda ninguno).
         var mensaje = ReglasReporte.MensajeAviso(fila.Motivo, estado, respuesta);
         await _db.Database.ExecuteSqlAsync($"""
             INSERT INTO notificacion (usuario_id, tipo, reporte_id, mensaje)
@@ -323,7 +317,6 @@ public class AdminRepository : IAdminRepository
 
     public async Task<List<TurnoConsultaRag>> ListarConsultasRagAsync(int limite, CancellationToken ct = default)
     {
-        // Primero las últimas conversaciones (por su turno más reciente) y después todos sus turnos.
         var filas = await _db.Database.SqlQuery<FilaConsultaRag>($"""
                 SELECT g.id AS Id, COALESCE(g.consulta_origen_id, g.id) AS Conversacion, g.created_at AS Fecha,
                        u.nombre AS Usuario, g.tipo AS Tipo, g.entrada_usuario AS Entrada,

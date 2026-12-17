@@ -43,7 +43,6 @@ export default function ParticipantesComunidad({ comunidadId, actividad, miNombr
 
   useEffect(() => cargar(), [cargar]);
 
-  // HU18: si alguien responde mientras la lista está abierta, se actualiza sola.
   useEventoEnVivo("comunidadActualizada", (evento: EventoComunidad) => {
     if (evento.comunidadId === comunidadId && evento.estado === "ACTIVA") cargar();
   });

@@ -1,9 +1,5 @@
-// HU24-FE: reglas de la pantalla «Subir flyer». Funciones puras, sin React ni red, para poder probarlas.
-// El frontend NO cuenta las páginas del PDF ni valida la firma real: lo decide el servidor.
-
 export const FLYER_BYTES_MAX = 8 * 1024 * 1024;
 export const FLYER_TIPOS = ["image/jpeg", "image/png", "application/pdf"];
-/** Para el atributo accept de los inputs (algunos navegadores dan type vacío, por eso también extensiones). */
 export const FLYER_ACCEPT = "image/jpeg,image/png,application/pdf,.jpg,.jpeg,.png,.pdf";
 export const FLYER_TEXTO_MAX = 4000;
 
@@ -29,7 +25,6 @@ const formatoMB = (bytes: number) => (bytes / MB).toFixed(1).replace(/\.0$/, "")
 
 export type ArchivoBasico = { name: string; type: string; size: number };
 
-/** Devuelve el mensaje de error, o null si el archivo se puede enviar. El servidor vuelve a validar. */
 export function validarArchivoFlyer(archivo: ArchivoBasico): string | null {
   const tipoValido = FLYER_TIPOS.includes(archivo.type) || (archivo.type === "" && EXTENSION.test(archivo.name));
   if (!tipoValido) return "El archivo tiene que ser JPG, PNG o PDF.";
@@ -38,7 +33,6 @@ export function validarArchivoFlyer(archivo: ArchivoBasico): string | null {
   return null;
 }
 
-/** Texto pegado: devuelve el mensaje de error, o null si se puede enviar. */
 export function validarTextoFlyer(texto: string): string | null {
   const limpio = texto.trim();
   if (limpio.length === 0) return "Pega el texto del evento.";
@@ -61,7 +55,6 @@ export const MENSAJES_FLYER: Record<string, string> = {
   LECTOR_NO_DISPONIBLE: "La lectura de afiches no está disponible en este momento. Llena el formulario a mano o inténtalo más tarde.",
 };
 
-/** El mensaje para el estudiante según el código del servidor; si no lo conoce, el del servidor o uno genérico. */
 export function mensajeErrorFlyer(codigo: string | undefined, mensajeServidor: string | undefined): string {
   return (
     (codigo ? MENSAJES_FLYER[codigo] : undefined) ??
@@ -80,7 +73,6 @@ export type EventoLeido = {
   visitaMax: number | null;
 };
 
-/** Qué campos del resumen faltan: lo que dice el servidor, más cualquier obligatorio que llegue vacío. */
 export function camposFaltantes(faltantes: readonly string[], evento: EventoLeido): Set<string> {
   const f = new Set(faltantes);
   if (!evento.titulo) f.add("titulo");
@@ -90,7 +82,6 @@ export function camposFaltantes(faltantes: readonly string[], evento: EventoLeid
   return f;
 }
 
-/** «2026-11-20T08:00» → «20/11/2026 08:00». No usa Date para no mover la hora por zona horaria. */
 export function formatearFechaHora(valor: string | null): string {
   const m = valor?.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
   return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : "";
@@ -102,8 +93,6 @@ export const textoVisita = (e: EventoLeido): string =>
 export const textoAsistencia = (a: EventoLeido["asistencia"]): string =>
   a === "FIJA" ? "Fija: hay que llegar a la hora" : a === "LIBRE" ? "Libre: puedes pasar un rato" : "";
 
-/** La imagen se ve borrosa: el servidor la marca con INCOMPLETO y ese mensaje exacto. */
 export const imagenBorrosa = (estado: string, mensaje: string | null): boolean => estado === "INCOMPLETO" && mensaje === MENSAJE_BORROSA;
 
-/** Con NO_ENTENDIDO no hay borrador que usar; con los demás sí (aunque falten campos, el formulario los completa). */
 export const sePuedeUsarBorrador = (estado: string): boolean => estado === "COMPLETO" || estado === "INCOMPLETO";

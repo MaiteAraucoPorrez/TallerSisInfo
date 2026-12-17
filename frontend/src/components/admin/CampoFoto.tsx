@@ -6,13 +6,10 @@ import ArteCategoria from "@/components/inicio/ArteCategoria";
 import { achicarFoto, urlDeFoto } from "@/lib/fotos";
 import estilos from "./CampoFoto.module.css";
 
-/** Qué hacer con la foto al guardar el lugar. */
 export type CambioFoto = { tipo: "igual" } | { tipo: "nueva"; foto: Blob } | { tipo: "quitar" };
 
 type Props = {
-  /** Ruta de la foto guardada (`fotoUrl` del detalle), o null. */
   fotoActual: string | null;
-  /** Para la ilustración que se muestra mientras no hay foto. */
   categoria: string;
   cambio: CambioFoto;
   onCambio: (cambio: CambioFoto) => void;
@@ -24,7 +21,6 @@ export default function CampoFoto({ fotoActual, categoria, cambio, onCambio, des
   const entrada = useRef<HTMLInputElement>(null);
   const [preparando, setPreparando] = useState(false);
   const [error, setError] = useState("");
-  // La vista previa de una foto nueva es una URL local; se libera al cambiarla o al cerrar.
   const vistaPrevia = useMemo(() => (cambio.tipo === "nueva" ? URL.createObjectURL(cambio.foto) : null), [cambio]);
   useEffect(() => () => {
     if (vistaPrevia) URL.revokeObjectURL(vistaPrevia);
@@ -59,7 +55,6 @@ export default function CampoFoto({ fotoActual, categoria, cambio, onCambio, des
         Foto <em>(opcional)</em>
       </span>
       <div className={estilos.marco} aria-busy={preparando || undefined}>
-        {/* Sin foto se ve la ilustración de la categoría, igual que en las tarjetas del estudiante. */}
         {hayFoto ? (
           // eslint-disable-next-line @next/next/no-img-element -- foto servida por la API, no por Next
           <img className={estilos.foto} src={mostrada!} alt="Vista previa de la foto del lugar" />

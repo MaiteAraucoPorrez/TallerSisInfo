@@ -11,11 +11,9 @@ import estilos from "./TambienEnTuPuente.module.css";
 
 type Props = {
   datos: EnTuPuente | null;
-  /** Dentro del chat: sin título grande, justo debajo de la respuesta de la IA. */
   enChat?: boolean;
 };
 
-/** Estado de la comunidad para quien mira, en pocas palabras. */
 function etiquetaComunidad(c: ComunidadActiva): { texto: string; tono: "mia" | "voy" | "invitacion" | "llena" } | null {
   if (c.esMia) return { texto: "La creaste tú", tono: "mia" };
   if (c.miEstado === "CONFIRMADO") return { texto: "Vas", tono: "voy" };
@@ -24,10 +22,6 @@ function etiquetaComunidad(c: ComunidadActiva): { texto: string; tono: "mia" | "
   return null;
 }
 
-/**
- * «También en tu puente»: el RAG solo recomienda lugares del catálogo, así que los eventos y las comunidades de hoy que
- * caben en el puente se muestran aparte, con sus datos reales (no los elige ni los explica la IA).
- */
 export default function TambienEnTuPuente({ datos, enChat = false }: Props) {
   const reducir = useReducedMotion();
   if (!datos || cuantosEnTuPuente(datos) === 0) return null;

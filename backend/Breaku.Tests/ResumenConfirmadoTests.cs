@@ -6,7 +6,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Tests;
 
-/// <summary>HU10: el resumen que se confirma es el que se crea.</summary>
 public class ReglasResumenActividadTests
 {
     private static readonly DatosActividad Cartas = new("jugar cartas", new TimeOnly(16, 0), 60, 4);
@@ -39,20 +38,18 @@ public class ReglasResumenActividadTests
         => Assert.False(ReglasResumenActividad.Coinciden(Cartas, new DatosActividad(actividad, new TimeOnly(hora, 0), duracion, personas)));
 
     [Theory]
-    [InlineData(2026, 11, 3, 14, 0, true)]    // 10:00 de hoy en Bolivia
-    [InlineData(2026, 11, 4, 3, 30, true)]    // 23:30 de hoy en Bolivia (en UTC ya es mañana)
-    [InlineData(2026, 11, 3, 3, 30, false)]   // 23:30 de ayer en Bolivia
+    [InlineData(2026, 11, 3, 14, 0, true)]
+    [InlineData(2026, 11, 4, 3, 30, true)]
+    [InlineData(2026, 11, 3, 3, 30, false)]
     public void El_resumen_tiene_que_ser_de_hoy_en_hora_de_Bolivia(int a, int m, int d, int h, int min, bool esperado)
     {
-        var ahora = new DateTime(2026, 11, 4, 3, 45, 0, DateTimeKind.Utc);   // 23:45 del 3 de noviembre en Bolivia
+        var ahora = new DateTime(2026, 11, 4, 3, 45, 0, DateTimeKind.Utc);
         Assert.Equal(esperado, ReglasResumenActividad.EsDeHoy(new DateTime(a, m, d, h, min, 0, DateTimeKind.Utc), ahora));
     }
 }
 
-/// <summary>HU10 y HU11: la extracción guarda el resumen y la creación lo exige.</summary>
 public class ResumenConfirmadoServiciosTests
 {
-    // 15:00 en Bolivia (19:00 UTC).
     private static readonly DateTimeOffset Ahora = new(2026, 11, 3, 19, 0, 0, TimeSpan.Zero);
     private const int Usuario = 7;
     private const long Consulta = 58;
@@ -134,7 +131,7 @@ public class ResumenConfirmadoServiciosTests
     public async Task Una_extraccion_sin_resumen_guardado_se_sigue_aceptando()
     {
         var (servicio, repo) = Crear();
-        repo.Extraccion.DatosExtraidos = null;   // hecha antes de la migración 013
+        repo.Extraccion.DatosExtraidos = null;
 
         await servicio.CrearAsync(Usuario, Pedido(actividad: "tomar un café", hora: "17:00"));
 
@@ -148,8 +145,6 @@ public class ResumenConfirmadoServiciosTests
         var ex = await Assert.ThrowsAsync<ReglaNegocioException>(() => servicio.CrearAsync(99, Pedido()));
         Assert.Equal("NO_ENCONTRADO", ex.Codigo);
     }
-
-    // ---------- HU11: la extracción guarda el resumen ----------
 
     private sealed class ExtraccionesFalsas : IExtraccionRepository
     {

@@ -6,7 +6,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Application.Admin;
 
-/// <summary>HU35: una comunidad en el panel del admin.</summary>
 public sealed record ComunidadAdminDto(
     int Id,
     string Actividad,
@@ -22,10 +21,8 @@ public sealed record ComunidadAdminDto(
     string? MotivoBaja,
     DateTimeOffset? FechaBaja);
 
-/// <summary>Quitar una comunidad: motivo obligatorio; con <c>ReporteId</c>, ese reporte queda RESUELTO en la misma transacción.</summary>
 public sealed record QuitarComunidadRequest(string? Motivo, int? ReporteId = null);
 
-/// <summary>Una comunidad tal como la lee la base para el panel.</summary>
 public sealed record FilaComunidadAdmin(
     int Id, string Actividad, int CreadorId, string Creador, DateTime InicioUtc, DateTime FinUtc, int ConfirmadosEnTabla,
     bool CreadorEnTabla, int MaxParticipantes, bool Privada, string Estado, int ReportesPendientes, string? MotivoBaja,
@@ -33,30 +30,18 @@ public sealed record FilaComunidadAdmin(
 
 public enum ResultadoModeracionComunidad { Aplicado, NoEncontrada, EstadoInvalido, YaTermino, ReporteNoCorresponde, ReporteYaRevisado }
 
-/// <summary>
-/// Lo que pasó al quitar o restaurar: a quiénes se avisó (para refrescar sus campanitas en vivo), cuántos van (para las
-/// pantallas abiertas) y, si venía de un reporte, su id (para cerrar el aviso del reporte en la campanita de los admins).
-/// </summary>
 public sealed record CambioComunidad(ResultadoModeracionComunidad Resultado, IReadOnlyList<int> Avisados, int Confirmados, int? ReporteId);
 
 public interface IModeracionComunidadRepository
 {
-    /// <summary>Las ACTIVAS que no terminaron (por inicio) o las BAJADAS (la última quitada primero), hasta <paramref name="maximo"/>.</summary>
     Task<List<FilaComunidadAdmin>> ListarAsync(string estado, DateTime ahoraUtc, int maximo, CancellationToken ct = default);
 
-    /// <summary>
-    /// En una transacción: si sigue ACTIVA, la deja BAJADA con motivo y fecha, avisa (COMUNIDAD_BAJADA) a quien la creó y a
-    /// los CONFIRMADO, apaga sus invitaciones pendientes y, con <paramref name="reporteId"/>, deja el reporte RESUELTO y avisa
-    /// a quien reportó (REPORTE_RESUELTO). No borra nada ni sanciona.
-    /// </summary>
     Task<CambioComunidad> QuitarAsync(int comunidadId, int adminId, string motivo, Func<string, string> aviso, int? reporteId,
         string respuestaReporte, DateTime ahoraUtc, CancellationToken ct = default);
 
-    /// <summary>En una transacción: si está BAJADA, vuelve a ACTIVA sin motivo ni fecha y avisa (COMUNIDAD_RESTAURADA).</summary>
     Task<CambioComunidad> RestaurarAsync(int comunidadId, Func<string, string> aviso, DateTime ahoraUtc, CancellationToken ct = default);
 }
 
-/// <summary>HU35: el admin quita y restaura comunidades. Quitar no sanciona a quien la creó.</summary>
 public sealed class ModeracionComunidadesService
 {
     public const int Maximo = 100;
@@ -129,14 +114,13 @@ public sealed class ModeracionComunidadesService
         }
     }
 
-    /// <summary>Ya guardado: campanitas en vivo, pantallas abiertas de esa comunidad y Descubrir de su sede. Nada de esto rompe la acción.</summary>
     private async Task AvisarAsync(int comunidadId, string estado, CambioComunidad cambio, CancellationToken ct)
     {
         if (_tiempoReal is not null)
         {
             if (cambio.Avisados.Count > 0) await _tiempoReal.AvisosCambiaronAsync(cambio.Avisados, ct);
             await _tiempoReal.ComunidadActualizadaAsync(comunidadId, estado, cambio.Confirmados, ct);
-            await _tiempoReal.ComunidadCreadaAsync(comunidadId, ct); // refresca Descubrir de su sede (aparece o desaparece)
+            await _tiempoReal.ComunidadCreadaAsync(comunidadId, ct);
         }
         if (_avisos is not null && cambio.ReporteId is int reporteId) await _avisos.ReporteRevisadoAsync(reporteId, ct);
     }

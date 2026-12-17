@@ -12,7 +12,6 @@
   min-width: 0;
 }
 
-/* Portada: la misma de Moderación de eventos y de las pantallas del estudiante. */
 .portada {
   position: relative;
   isolation: isolate;
@@ -131,7 +130,6 @@
   font-weight: 800;
 }
 
-/* Pantalla de entrada: reportes y alertas juntos. */
 .pendientes {
   display: grid;
   gap: 14px;
@@ -226,7 +224,6 @@
 .desactivar { border: 1.5px solid var(--error-borde); background: var(--superficie); color: var(--error); }
 .aprobar:active, .desactivar:active { transform: scale(0.95); }
 
-/* Catálogo: crear, editar y eliminar lugares. */
 .cabeceraCatalogo {
   display: flex;
   flex-wrap: wrap;
@@ -322,7 +319,6 @@
 .reporte p { margin: 0; color: var(--texto-suave); }
 .reporte small { color: var(--texto-tenue); }
 
-/* HU27: a qué apunta el reporte y la respuesta que dejó el admin. */
 .reporte .objetoReporte {
   display: flex;
   flex-wrap: wrap;
@@ -695,7 +691,6 @@
   .fila:not(.encabezado):hover { background: #f4f8fc; }
 }
 
-/* HU30: las etiquetas de tipo de actividad bajo el nombre, y el aviso de los recomendables que no tienen ninguna. */
 .etiquetasLugar {
   display: block;
   margin-top: 3px;

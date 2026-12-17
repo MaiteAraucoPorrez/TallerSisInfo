@@ -4,13 +4,8 @@ using Microsoft.Extensions.Logging;
 
 namespace Breaku.Infrastructure.Services;
 
-/// <summary>De dónde salen los correos (BREVO_API_KEY, EMAIL_FROM y EMAIL_FROM_NAME).</summary>
 public sealed record OpcionesBrevo(string ApiKey, string From, string FromName);
 
-/// <summary>
-/// Envía por la API HTTP de Brevo (POST /v3/smtp/email), no por SMTP: Render gratis bloquea los puertos SMTP.
-/// Nunca registra la clave ni el contenido del correo (lleva el enlace con el token).
-/// </summary>
 public sealed class BrevoEmailSender : IEmailSender
 {
     public const string NombreCliente = "brevo";

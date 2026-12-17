@@ -17,7 +17,6 @@ import styles from "./Onboarding.module.css";
 import PiePagina from "./PiePagina";
 import { ComoFunciona, Funciones, Llamado, Opiniones, Promesas } from "./Secciones";
 
-/** Portada pública de BreakU: lo primero que ve quien todavía no inició sesión. */
 export default function Onboarding() {
   const router = useRouter();
   const reducir = useReducedMotion();
@@ -42,7 +41,6 @@ export default function Onboarding() {
       {!verificando && <Navegacion sobreFoto />}
       <main className={styles.principal}>
         <section className={styles.portada} aria-labelledby="titulo-portada">
-          {/* La foto se pinta aunque se esté verificando la sesión: así no hay pantalla vacía. */}
           <motion.div
             className={styles.foto}
             initial={reducir ? false : { scale: 1.08, opacity: 0 }}
@@ -83,7 +81,6 @@ export default function Onboarding() {
                 </motion.div>
               </div>
 
-              {/* La entrada la anima motion en el envoltorio; la flotación es CSS en la tarjeta, así no se pisan los transform. */}
               <motion.div className={styles.testimonioLugar} {...aparece(0.6)}>
               <figure className={styles.testimonio}>
                 <div className={styles.testimonioCabeza}>

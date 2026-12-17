@@ -6,11 +6,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Application.Perfil;
 
-/// <summary>
-/// HU29: el estudiante elimina su propia cuenta. Pide el texto de confirmación y reautenticación (contraseña, o un nuevo
-/// login con Google si la cuenta lo tiene enlazado); no deja eliminar al ADMIN ni con una SUSPENSION vigente. El borrado
-/// reutiliza la purga de HU28 con <c>eliminarCuenta: true</c>, en una sola transacción.
-/// </summary>
 public class EliminarCuentaService
 {
     private readonly IPerfilRepository _perfil;
@@ -50,7 +45,6 @@ public class EliminarCuentaService
         ResultadoPurga? purga = null;
         await _transaccion.EjecutarAsync(async () =>
         {
-            // Con la fila bloqueada, una sanción que llegue a la vez no se pisa con el borrado.
             await _sanciones.BloquearUsuarioAsync(usuarioId, ct);
             var registros = (await _sanciones.ListarSancionesAsync(usuarioId, ct)).Select(s => s.Registro).ToList();
             if (ReglasEliminarCuenta.TieneSancionActiva(registros, _reloj.GetUtcNow().UtcDateTime))
@@ -60,16 +54,14 @@ public class EliminarCuentaService
             return 0;
         }, ct);
 
-        // Ya confirmado: el token deja de servir en la siguiente petición (el usuario ya no existe).
         _validador.Invalidar(usuarioId);
         if (purga is not null)
         {
             try { await _purga.AvisarAsync(purga, ct); }
-            catch (Exception) { /* el borrado ya se confirmó: un fallo al avisar en vivo no lo deshace ni debe responder error */ }
+            catch (Exception) { }
         }
     }
 
-    /// <summary>Contraseña o login de Google; si la cuenta tiene las dos, sirve cualquiera. No toca la base.</summary>
     private async Task ReautenticarAsync(Usuario usuario, EliminarCuentaRequest req, CancellationToken ct)
     {
         if (!ReglasEliminarCuenta.HayCredencial(req.Contrasena, req.CredencialGoogle))
@@ -78,7 +70,6 @@ public class EliminarCuentaService
         if (!string.IsNullOrEmpty(req.Contrasena))
         {
             if (_hasher.Verificar(req.Contrasena, usuario.PasswordHash)) return;
-            // Si además mandó Google, se intenta con él antes de rechazar.
             if (string.IsNullOrWhiteSpace(req.CredencialGoogle))
                 throw new ReglaNegocioException(ReglasEliminarCuenta.ErrorContrasenaIncorrecta, ReglasEliminarCuenta.MensajeContrasenaIncorrecta);
         }

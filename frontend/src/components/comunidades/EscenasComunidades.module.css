@@ -1,5 +1,3 @@
-/* ---------- Escena de «Crear» ---------- */
-
 .crear {
   position: relative;
   display: grid;
@@ -138,10 +136,6 @@
   font-weight: 600;
 }
 
-/*
- * La secuencia dura 8 s y se repite: mensaje (0–10 %), puntos (10–25 %), tarjeta (25–35 %) y llegan las caras
- * (40, 50, 60 %). Todo queda quieto hasta el 90 % y se desvanece para volver a empezar.
- */
 @media (prefers-reduced-motion: no-preference) {
   .mensaje,
   .flecha span,
@@ -285,8 +279,6 @@
   }
 }
 
-/* ---------- Radar de «Descubrir» ---------- */
-
 .radar {
   position: relative;
   display: grid;
@@ -403,8 +395,6 @@
   }
 }
 
-/* ---------- Cómo se coincide en «Libres contigo» ---------- */
-
 .coincidir {
   display: none;
   gap: 12px;
@@ -430,7 +420,6 @@
   gap: 10px 12px;
 }
 
-/* Posiciones explícitas: el cruce ocupa las dos filas y no debe empujar a las demás piezas. */
 .filaUno {
   grid-row: 1;
 }
@@ -448,7 +437,6 @@
   grid-column: 2;
 }
 
-/* Sin animación de llegada (las caras de «Crear» sí la tienen). */
 .caraAna {
   display: grid;
   place-items: center;
@@ -530,7 +518,6 @@
   color: var(--ucb-marino);
 }
 
-/* 7 s: se ilumina el cruce (12–24 %), aparecen la hora y la afinidad (28 y 36 %) y todo queda quieto hasta el 92 %. */
 @media (prefers-reduced-motion: no-preference) {
   .brillo {
     animation: iluminarCruce 7s var(--curva-salida) infinite both;

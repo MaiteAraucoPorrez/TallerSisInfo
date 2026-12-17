@@ -1,5 +1,3 @@
-/* «Mi cuenta» del administrador: la misma portada que el resto del panel y dos tarjetas (datos y contraseña). */
-
 .pagina {
   box-sizing: border-box;
   display: grid;

@@ -1,9 +1,5 @@
-/* Portada pública: foto a pantalla completa, mensaje y testimonio. Las secciones siguientes están en Secciones.module.css. */
-
 .pagina {
   min-height: 100svh;
-  /* Las tarjetas de «Cómo funciona» entran corridas a los costados: sin esto, en el celular la página se podía
-     deslizar hacia los lados antes de que aparecieran. clip (no hidden) no rompe la barra fija. */
   overflow-x: clip;
   background: var(--fondo-app);
   color: var(--texto);
@@ -14,7 +10,6 @@
   color: var(--ucb-marino);
 }
 
-/* globals.css le da padding a todo <main>; la portada va de borde a borde. */
 .principal {
   padding: 0;
 }
@@ -40,7 +35,6 @@
   object-position: 68% 40%;
 }
 
-/* El velo lleva el marino de la UCB: oscurece donde va el texto y deja ver a los estudiantes. */
 .velo {
   position: absolute;
   inset: 0;
@@ -65,7 +59,6 @@
   min-height: 100svh;
   max-width: 1300px;
   margin: 0 auto;
-  /* Abajo deja lugar para la tarjeta de promesas, que se monta sobre la foto. */
   padding: 128px clamp(16px, 4.5vw, 64px) clamp(120px, 16vh, 160px);
 }
 
@@ -152,8 +145,6 @@
   outline-offset: 3px;
 }
 
-/* ---------- Testimonio de la portada ---------- */
-
 .testimonio {
   box-sizing: border-box;
   max-width: 500px;
@@ -161,7 +152,6 @@
   padding: 20px 22px 22px;
   border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 22px;
-  /* El vidrio esmerilado separa la cita de la foto sin taparla. */
   background: rgba(5, 40, 69, 0.55);
   -webkit-backdrop-filter: blur(16px) saturate(1.2);
   backdrop-filter: blur(16px) saturate(1.2);
@@ -172,7 +162,6 @@
   min-width: 0;
 }
 
-/* Flota suave, como la tarjeta del inicio de sesión, pero con menos giro para que la cita se lea tranquila. */
 @media (prefers-reduced-motion: no-preference) {
   .testimonio {
     animation: flotarTestimonio 6.5s ease-in-out 1.4s infinite alternate;
@@ -249,7 +238,6 @@
   }
 }
 
-/* Escritorio ancho: el testimonio se va a la derecha, a la altura del mensaje. */
 @media (min-width: 1180px) {
   .portadaContenido {
     grid-template-columns: minmax(0, 1fr) auto;

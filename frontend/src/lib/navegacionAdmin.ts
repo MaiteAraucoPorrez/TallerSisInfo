@@ -1,5 +1,3 @@
-/** Secciones del Panel Admin: cómo se agrupan en la barra lateral y cuál está abierta según la URL (?pestana=…). */
-
 export type Seccion =
   | "reportes"
   | "alertas"
@@ -12,7 +10,6 @@ export type Seccion =
   | "metricas"
   | "auditoria";
 
-/** «pendientes» es la pantalla de entrada (/admin sin parámetro): reportes y alertas juntos. */
 export type Vista = Seccion | "pendientes";
 
 export type Grupo = "moderacion" | "catalogo" | "personas" | "analisis";
@@ -67,11 +64,9 @@ export type Pendientes = { reportes?: number; alertas?: number; revision?: numbe
 export const contadorDeSeccion = (seccion: Seccion, p: Pendientes): number =>
   (seccion === "reportes" ? p.reportes : seccion === "alertas" ? p.alertas : seccion === "catalogo" ? p.revision : 0) ?? 0;
 
-/** La cifra del título del grupo: solo Moderación, con los reportes y las alertas que esperan una decisión. */
 export const contadorDeGrupo = (grupo: Grupo, p: Pendientes): number =>
   grupo === "moderacion" ? (p.reportes ?? 0) + (p.alertas ?? 0) : 0;
 
-/** El panel avisa al menú que las cifras cambiaron, sin que el menú tenga que volver a pedirlas. */
 export const AVISO_PENDIENTES = "breaku:pendientes-admin";
 
 export function avisarPendientes(pendientes: Pendientes) {

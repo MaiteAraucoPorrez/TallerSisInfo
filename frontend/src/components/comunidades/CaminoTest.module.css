@@ -12,7 +12,6 @@
   overflow: visible;
 }
 
-/* El camino que falta: punteado, como un sendero por recorrer. */
 .pendiente {
   fill: none;
   stroke: var(--borde);
@@ -21,7 +20,6 @@
   stroke-dasharray: 2 9;
 }
 
-/* Lo recorrido: trazo lleno, marino. */
 .hecho {
   fill: none;
   stroke: var(--ucb-marino);
@@ -86,7 +84,6 @@
   transform: scale(1.12);
 }
 
-/* Un aro que sale de la parada actual: «estás aquí». */
 .latido {
   position: absolute;
   inset: -6px;
@@ -113,7 +110,6 @@
   }
 }
 
-/* El nombre del bloque, al costado de la parada (del lado con más espacio). */
 .texto {
   position: absolute;
   top: 50%;

@@ -1,5 +1,3 @@
-/** Íconos de la portada: trazo de 2 px, redondeado, en `currentColor`. */
-
 export type NombreIcono =
   | "rayo"
   | "calendario"
@@ -98,7 +96,6 @@ export function Icono({ nombre, tamano = 24 }: { nombre: NombreIcono } & PropsIc
   );
 }
 
-/** Cinco estrellas rellenas para las opiniones. El texto accesible lo pone quien las usa. */
 export function Estrellas({ tamano = 18 }: PropsIcono) {
   return (
     <span style={{ display: "inline-flex", gap: 3 }} aria-hidden="true">

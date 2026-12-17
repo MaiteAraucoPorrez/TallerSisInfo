@@ -26,7 +26,6 @@ const mensaje = (e: unknown, porDefecto: string) => (e instanceof Error && e.mes
 const ordenar = <T extends { nombre: string; activa: boolean }>(lista: T[]) =>
   [...lista].sort((a, b) => Number(b.activa) - Number(a.activa) || a.nombre.localeCompare(b.nombre, "es"));
 
-/** HU39: el admin gestiona zonas (campus) y categorías del catálogo sin tocar la base. */
 export default function ZonasYCategorias({ vista, onAviso }: Props) {
   const [catalogo, setCatalogo] = useState<CatalogoAdmin | null>(null);
   const [error, setError] = useState("");
@@ -135,7 +134,6 @@ export default function ZonasYCategorias({ vista, onAviso }: Props) {
 
   async function cambiarActiva(tipo: Tipo, id: number, activa: boolean, nombre: string, lugares: number) {
     if (!activa) {
-      // El servidor también lo impide (409 ULTIMA_ZONA); aquí se explica antes de preguntar.
       if (tipo === "zona" && catalogo && esUltimaZonaActiva(catalogo.zonas, id)) return onAviso(MENSAJE_ULTIMA_ZONA);
       setConfirmando({ tipo, id, nombre, lugares });
       return;

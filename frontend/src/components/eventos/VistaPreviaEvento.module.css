@@ -21,7 +21,6 @@
   box-shadow: var(--sombra-2);
 }
 
-/* La foto ocupa el ancho de la tarjeta (los componentes de foto traen 150 px de alto: aquí se agranda). */
 .foto > * {
   display: block;
   height: 210px;

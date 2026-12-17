@@ -56,7 +56,6 @@ const textoError = (e: unknown, porDefecto: string) =>
 
 export default function EventosPendientesPage() {
   const router = useRouter();
-  // HU37: como /admin, esta pantalla es solo para administradores.
   const { sesion, listo } = useSesion();
   const fueraDeLugar = debeIrAlInicio(listo, Boolean(sesion), Boolean(sesion && esAdmin(sesion)));
   useEffect(() => {
@@ -65,23 +64,18 @@ export default function EventosPendientesPage() {
   const [pestana, setPestana] = useState<Pestana>("pendientes");
   const [eventos, setEventos] = useState<EventoCampus[]>([]);
   const [publicados, setPublicados] = useState<EventoCampus[]>([]);
-  // HU26: historial de rechazados y bajados (solo lectura).
   const [rechazados, setRechazados] = useState<EventoRechazado[]>([]);
   const [lugares, setLugares] = useState<LugarEvento[]>([]);
   const [motivos, setMotivos] = useState<Record<number, string>>({});
-  // HU26: el evento que el admin está editando antes de aprobarlo, con sus campos.
   const [editando, setEditando] = useState<{ id: number; campos: Campos } | null>(null);
   const [cargando, setCargando] = useState(true);
   const [procesando, setProcesando] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
-  // El aviso «Evento por revisar» abre /admin/eventos?evento=ID: se resalta ese evento o se explica por qué ya no está.
   const [destacado, setDestacado] = useState<number | null>(null);
   const [aviso, setAviso] = useState("");
-  // HU34: los afiches con varias fechas que el admin prefirió revisar una por una.
   const [separados, setSeparados] = useState<ReadonlySet<number>>(new Set());
 
-  // Sin botón «Actualizar»: un evento nuevo en revisión (aviso en vivo) o volver a la pestaña trae las listas al día, sin parpadeo.
   const refrescar = useCallback(() => {
     void Promise.allSettled([listarEventosPendientes(), listarEventosPublicadosAdmin(), listarEventosRechazadosAdmin()]).then(
       ([p, pub, rech]) => {
@@ -128,7 +122,6 @@ export default function EventosPendientesPage() {
     };
   }, []);
 
-  // Lleva la vista al evento que abrió el aviso, una vez que la lista ya está en pantalla.
   useEffect(() => {
     if (cargando || !destacado) return;
     document.getElementById(`evento-${destacado}`)?.scrollIntoView({ block: "center" });
@@ -175,7 +168,6 @@ export default function EventosPendientesPage() {
     );
   }
 
-  /** HU34: aprobar o rechazar en un solo paso las fechas de un mismo afiche. El motivo se guarda con la primera. */
   async function resolverSesiones(fechas: EventoCampus[], estado: "PUBLICADO" | "RECHAZADO") {
     const [primera] = fechas;
     const motivo = motivos[primera.id] ?? "";
@@ -239,7 +231,6 @@ export default function EventosPendientesPage() {
 
   return (
     <Entrada as="main" className={estilos.pagina}>
-      {/* Misma portada que Eventos del estudiante: foto, luz que sigue al cursor y pastilla con ícono. */}
       <Pieza as="header">
         <div className={estilos.portada} onPointerMove={seguirPuntero}>
           <FondoVivo foto={fotoEventos} enfoque="72% 45%" />
@@ -406,7 +397,6 @@ export default function EventosPendientesPage() {
   );
 }
 
-/** HU34: las fechas pendientes de un mismo afiche en una sola tarjeta, para aprobarlas o rechazarlas juntas. */
 function TarjetaSesiones({
   fechas,
   destacado,
@@ -477,7 +467,6 @@ function TarjetaSesiones({
   );
 }
 
-/** HU26: «Editar y aprobar». Mismos campos y reglas que el formulario del estudiante (HU23), sin la foto. */
 function FormularioEdicion({
   campos,
   lugares,
@@ -496,7 +485,6 @@ function FormularioEdicion({
   onAprobar: () => void;
 }) {
   const cambiar = <K extends keyof Campos>(campo: K, valor: Campos[K]) => onCambio({ ...campos, [campo]: valor });
-  // «Otro lugar» elegido en el selector: se muestra elegido aunque el nombre todavía esté vacío.
   const [otroLugar, setOtroLugar] = useState(false);
   const seleccion = lugares.find((l) => String(l.id) === campos.lugarId);
   const opcionesLugar = [
@@ -588,7 +576,6 @@ function FormularioEdicion({
   );
 }
 
-/** HU26: un evento del historial de rechazados. Solo lectura: el motivo, cuándo y quién. */
 function TarjetaRechazado({ rechazado }: { rechazado: EventoRechazado }) {
   const { evento, fueBajado, admin, rechazadoEn } = rechazado;
   return (

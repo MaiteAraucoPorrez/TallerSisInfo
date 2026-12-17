@@ -11,10 +11,8 @@ namespace Breaku.Api.Controllers;
 
 public class ExtraerEventoForm
 {
-    /// <summary>Afiche: JPG, PNG o PDF de hasta 8 MB (PDF de hasta 2 páginas).</summary>
     public IFormFile? Archivo { get; set; }
 
-    /// <summary>Texto pegado del evento (alternativa al archivo; uno solo de los dos).</summary>
     public string? Texto { get; set; }
 }
 
@@ -34,7 +32,6 @@ public class ExtraccionEventoController : ControllerBase
         int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub")
                   ?? throw new UnauthorizedAccessException());
 
-    /// <summary>HU24: lee un afiche (foto o PDF) o un texto y devuelve un borrador de evento. No crea el evento.</summary>
     [HttpPost("extraer")]
     [EnableRateLimiting(ReglasRendimiento.PoliticaIa)]
     [Consumes("multipart/form-data")]

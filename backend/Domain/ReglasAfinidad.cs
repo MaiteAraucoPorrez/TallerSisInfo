@@ -1,24 +1,12 @@
 namespace Breaku.Domain.Rules;
 
-/// <summary>
-/// HU12 (ampliación): el test de afinidad de «Libres contigo». Unas 11 preguntas de opción múltiple, unos 2 minutos.
-/// Lo que más predice una amistad universitaria es coincidir en el mismo lugar y a la misma hora (eso ya lo da el puente
-/// compartido); después pesan los gustos, el estilo de vida (salir o no, cómo estudia) y la forma de conectar. Por eso el
-/// test pregunta por eso y no por un perfil psicológico largo. Valores y creencias son opcionales.
-/// </summary>
 public static partial class ReglasAfinidad
 {
-    /// <summary>Si cambian las preguntas, se sube la versión y los tests viejos dejan de contar hasta que se repitan.</summary>
     public const int Version = 1;
     public const int MinutosEstimados = 2;
 
-    /// <summary>
-    /// Desde aquí dos estudiantes son «compatibles» según el test. Por debajo no se muestran aunque coincidan en tiempo.
-    /// Maite lo subió de 35 a 50 (2026-11-20): con 35 aparecía gente que se parecía poco.
-    /// </summary>
     public const int AfinidadMinima = 50;
 
-    /// <summary>La compatibilidad final: 60 % el test y 40 % el tiempo libre que comparten.</summary>
     public const double PesoTest = 0.6;
 
     public const int MaximoEnComun = 3;
@@ -28,7 +16,6 @@ public static partial class ReglasAfinidad
 
     public sealed record Opcion(string Id, string Texto, string Resumen);
 
-    /// <param name="Ordinal">En las de una sola respuesta: si las opciones van en escala, la vecina vale la mitad.</param>
     public sealed record Pregunta(
         string Id, string Bloque, string Texto, string Tipo, int Maximo, bool Opcional, double Peso,
         IReadOnlyList<Opcion> Opciones, bool Ordinal = false);
@@ -133,7 +120,6 @@ public static partial class ReglasAfinidad
             O("catolico", "Católico o católica practicante", "Fe católica"),
             O("creyente", "Creyente a mi manera", "Creer a su manera"),
             O("espiritual", "Espiritual, sin religión", "Espiritualidad"),
-            // «Otra religión» en las dos no significa la misma: cuenta para la afinidad, pero no se muestra en común.
             O("otra", "Otra religión", ""),
             O("agnostico", "Agnóstico o agnóstica", "Agnosticismo"),
             O("ateo", "Ateo o atea", "Ateísmo"),
@@ -142,11 +128,6 @@ public static partial class ReglasAfinidad
 
     private static readonly Dictionary<string, Pregunta> PorId = Preguntas.ToDictionary(p => p.Id);
 
-    /// <summary>
-    /// Revisa y normaliza las respuestas: solo preguntas y opciones del test, sin repetir, entre 1 y el máximo de cada
-    /// pregunta (exactamente 1 en las de una respuesta). Las opcionales pueden faltar o venir vacías. Lanza
-    /// <see cref="ArgumentException"/> con un mensaje para el estudiante si algo no cuadra.
-    /// </summary>
     public static Dictionary<string, List<string>> Validar(IReadOnlyDictionary<string, List<string>?>? respuestas)
     {
         if (respuestas is null) throw new ArgumentException("Faltan las respuestas del test.");
@@ -185,13 +166,6 @@ public static partial class ReglasAfinidad
 
     public sealed record Resultado(int Afinidad, IReadOnlyList<string> EnComun);
 
-    /// <summary>
-    /// Qué tan parecidas son dos personas según el test (0–100) y lo que más las conecta.
-    /// · Varias respuestas: con al menos una en común vale 0,4 + 0,6 × Dice (una en común de 3 y 3 ya es 0,6; tres, 1).
-    /// · Una respuesta: igual vale 1; en las de escala, la vecina vale 0,5; distinta, 0.
-    /// · Una pregunta solo cuenta si las dos personas la respondieron (las opcionales pueden faltar).
-    /// «En común» junta, de las preguntas de más peso a las de menos, las opciones compartidas (hasta 3).
-    /// </summary>
     public static Resultado Comparar(IReadOnlyDictionary<string, List<string>> mias, IReadOnlyDictionary<string, List<string>> suyas)
     {
         double suma = 0, pesos = 0;
@@ -226,11 +200,9 @@ public static partial class ReglasAfinidad
         return new Resultado(Math.Clamp(afinidad, 0, 100), resumen);
     }
 
-    /// <summary>Compatibilidad final que se muestra: mezcla el test y el tiempo libre compartido (los dos de 0 a 100).</summary>
     public static int Compatibilidad(int afinidad, int porcentajeTiempo) =>
         (int)Math.Round(PesoTest * afinidad + (1 - PesoTest) * porcentajeTiempo, MidpointRounding.AwayFromZero);
 
-    /// <summary>Se muestra solo si coinciden en las dos cosas: tiempo (eso lo filtra el matching) y test.</summary>
     public static bool Coinciden(Resultado r) => r.Afinidad >= AfinidadMinima && r.EnComun.Count > 0;
 
     private static int Indice(Pregunta p, string opcion) => p.Opciones.ToList().FindIndex(o => o.Id == opcion);

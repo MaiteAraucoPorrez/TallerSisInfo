@@ -21,11 +21,8 @@ const sinSuscripcion = () => () => {};
 type Props = {
   usuario: { id: number; nombre: string };
   tipo: TipoSancion;
-  /** Muestra un selector de tipo (al sancionar desde un reporte, donde todavía no se eligió). */
   elegirTipo?: boolean;
-  /** Reporte que originó la sanción, si se abrió desde uno. */
   reporteId?: number | null;
-  /** HU32: motivo sugerido por una alerta. Se puede editar o borrar; nunca se envía sin que el admin confirme. */
   motivoInicial?: string;
   onCerrar: () => void;
   onAplicada: (mensaje: string) => void;
@@ -37,7 +34,6 @@ const TITULO: Record<TipoSancion, string> = {
   BAJA: "Dar de baja a",
 };
 
-/** Formulario de sanción. Motivo obligatorio; fecha de fin solo en la suspensión; la baja pide confirmación explícita. */
 export default function FormularioSancion({
   usuario,
   tipo: tipoInicial,
@@ -81,7 +77,6 @@ export default function FormularioSancion({
           : `${ETIQUETA_TIPO[tipo]} aplicada a ${usuario.nombre} (${r.advertencias} ${r.advertencias === 1 ? "advertencia vigente" : "advertencias vigentes"}).`,
       );
     } catch (e) {
-      // El backend explica el rechazo (sancionarse a uno mismo, a otro admin, suspensión ya vigente…): se muestra tal cual.
       setError((e as Error).message);
       setEnviando(false);
     }
@@ -172,7 +167,6 @@ export default function FormularioSancion({
             <span id={`${idTitulo}-fin`}>
               Fin de la suspensión <em>(opcional)</em>
             </span>
-            {/* Los selectores de la app en vez del control nativo del navegador, como en Eventos. Solo deja elegir desde hoy. */}
             <CampoFechaHora valor={hasta} onCambio={setHasta} nombre="fin de la suspensión" />
             <span id={`${idTitulo}-hasta`} className="hz-nota">
               {ayudaFechaFin(hasta)}

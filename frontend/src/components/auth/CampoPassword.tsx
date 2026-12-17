@@ -11,7 +11,6 @@ type Props = {
   valor: string;
   alCambiar: (valor: string) => void;
   error?: string;
-  /** Texto fijo bajo el campo (la regla de la contraseña). */
   ayuda?: string;
 };
 

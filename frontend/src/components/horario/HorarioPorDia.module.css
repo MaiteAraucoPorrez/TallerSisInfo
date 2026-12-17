@@ -210,7 +210,6 @@
   color: var(--ucb-amarillo-oscuro);
 }
 
-/* Después de clases no es un puente: misma fila, pero gris y sin el amarillo, para que pese menos. */
 .despues {
   min-height: 48px;
   border: 1px dashed var(--borde);

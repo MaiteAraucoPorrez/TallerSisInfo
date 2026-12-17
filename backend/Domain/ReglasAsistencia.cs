@@ -10,7 +10,6 @@ public static class ReglasAsistencia
     public const string MensajeNoEncontrada = "La comunidad no existe o ya no está disponible.";
     public const string MensajeFaltaRespuesta = "Indica si vas o no.";
     public const string MensajeEresCreador = "Creaste esta comunidad: tú siempre vas.";
-    /// <summary>La comunidad cambió de creador cuando el creador original fue dado de baja (HU28/HU29).</summary>
     public const string MensajeEresOrganizador = "Ahora organizas esta comunidad.";
     public const string MensajeTerminada = "La actividad ya terminó.";
     public const string MensajeNoEstabas = "No estás en esta comunidad.";
@@ -96,10 +95,6 @@ public static class ReglasAsistencia
         return Armar(corta);
     }
 
-    /// <summary>
-    /// Aviso a quien creó la comunidad: solo cuando alguien pasa a «voy» o deja de ir después de haber confirmado.
-    /// Rechazar una invitación sin haber dicho que iba no avisa (no cambia nada para el grupo). Null = no hay aviso.
-    /// </summary>
     public static string? MensajeParaCreadora(string? estadoAntes, string estadoDespues, bool cambia, string nombre,
         string actividad, int confirmados, int maximo)
     {

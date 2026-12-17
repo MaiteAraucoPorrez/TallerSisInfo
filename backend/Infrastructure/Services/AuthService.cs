@@ -36,19 +36,14 @@ public class AuthService : IAuthService
         ValidarCorreoInstitucional(request.Email);
 
         var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Email == request.Email);
-        // Sin contraseña (entra solo con Google), correo inexistente o contraseña incorrecta: mismo mensaje, para no revelar
-        // qué cuentas existen. Antes, una cuenta sin contraseña hacía fallar BCrypt y el login respondía 500.
         if (usuario == null || !_hasher.Verificar(request.Password, usuario.PasswordHash))
         {
             throw new UnauthorizedAccessException("Credenciales inválidas.");
         }
 
-        // HU28: solo quien demostró conocer la contraseña se entera de que su cuenta está suspendida o dada de baja, y por qué.
-        // (La baja reemplaza la contraseña por un valor inutilizable: esa cuenta recibe el mensaje genérico de arriba.)
         if (await BloqueoAsync(usuario, CancellationToken.None) is { } bloqueo)
             throw new CuentaBloqueadaException(bloqueo);
 
-        // HU31: solo quien conoce la contraseña se entera de que falta verificar el correo (403, para ofrecer el reenvío).
         if (!usuario.CorreoVerificado) throw new CorreoSinVerificarException();
 
         return Respuesta(usuario);
@@ -85,7 +80,6 @@ public class AuthService : IAuthService
                     usuario.UpdatedAt = DateTime.UtcNow;
                     if (decision.DescartarContrasena && usuario.PasswordHash is not null)
                     {
-                        // Pudo registrarla otra persona con este correo: Google demostró quién es el dueño real.
                         usuario.PasswordHash = null;
                         aviso = ReglasCuenta.MensajeContrasenaDescartada;
                     }
@@ -108,7 +102,6 @@ public class AuthService : IAuthService
             try
             {
                 await _context.SaveChangesAsync(ct);
-                // Las sesiones abiertas antes de verificar el correo dejan de valer ya, sin esperar al caché del validador.
                 if (decision.Accion == ReglasCuenta.Accion.Enlazar) _sesiones?.Invalidar(usuario.Id);
                 var respuesta = Respuesta(usuario);
                 respuesta.Aviso = aviso;
@@ -116,7 +109,6 @@ public class AuthService : IAuthService
             }
             catch (DbUpdateException) when (intento == 0)
             {
-                // Dos pestañas a la vez: la otra ya creó o enlazó la cuenta. Se vuelve a decidir con lo guardado.
                 _context.ChangeTracker.Clear();
             }
         }
@@ -126,7 +118,6 @@ public class AuthService : IAuthService
         => u is null ? null : new ReglasCuenta.CuentaExistente(u.Id, u.Rol, u.Activo, u.GoogleSub, await BloqueoAsync(u, ct),
             u.CorreoVerificado);
 
-    /// <summary>HU28: por qué esta cuenta no puede entrar (suspensión vigente o baja), o null si puede.</summary>
     private async Task<ReglasSancion.BloqueoCuenta?> BloqueoAsync(Usuario u, CancellationToken ct)
     {
         var ahora = DateTime.UtcNow;
@@ -175,7 +166,6 @@ public class AuthService : IAuthService
             new("nombre", usuario.Nombre),
             new(ClaimTypes.Role, usuario.Rol)
         };
-        // Si después el dueño real verifica el correo con Google, esta sesión deja de valer (ReglasCuenta.SesionVigente).
         if (!usuario.CorreoVerificado) claims.Add(new Claim(ReglasCuenta.ClaimCorreoSinVerificar, "true"));
 
         var token = new JwtSecurityToken(

@@ -1,4 +1,3 @@
-/* Mismo ancho y márgenes que Campus: la pantalla aprovecha el espacio en la laptop en vez de quedar en una columna angosta. */
 .pagina {
   box-sizing: border-box;
   width: 100%;
@@ -7,7 +6,6 @@
   padding: 20px 16px 120px;
 }
 
-/* Portada con foto (como Horario, Campus y Comunidades): un evento de noche en el campus, solo de esta pantalla. */
 .portada {
   position: relative;
   isolation: isolate;
@@ -147,7 +145,6 @@
   gap: 18px;
 }
 
-/* Los campos se achican con la pantalla (sin esto, el más ancho empuja el formulario fuera del celular). */
 .formulario > *,
 .dosColumnas > *,
 .campo > * {
@@ -219,12 +216,10 @@
   line-height: 1.5;
 }
 
-/* Dentro de un campo (debajo de su caja) ya hay separación: sin el margen negativo. */
 .campo .ayuda {
   margin-top: 0;
 }
 
-/* HU24 parte 2: avisos del afiche y campos que la IA no pudo leer. */
 .aviso {
   margin: 0 0 18px;
   padding: 12px 14px;
@@ -271,7 +266,6 @@
   margin-top: -8px;
 }
 
-/* Edición: vista previa de la foto actual o de la nueva. */
 .fotoVista {
   display: grid;
   gap: 8px;
@@ -287,7 +281,6 @@
   font-weight: 700;
 }
 
-/* Las dos opciones de asistencia son tarjetas lado a lado (sin el recuadro del fieldset alrededor). */
 .grupo {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
@@ -322,7 +315,6 @@
   background: var(--fondo-suave);
 }
 
-/* Círculo propio en vez del radio nativo. */
 .opcion input {
   flex-shrink: 0;
   width: 20px;
@@ -366,7 +358,6 @@
   gap: 10px;
 }
 
-/* Mismos botones que el resto de la app (.hz-btn): 14 px de radio, 46 px de alto, degradado marino y presión al tocar. */
 .botonPrimario,
 .botonSecundario,
 .botonPeligro {
@@ -460,7 +451,6 @@
   grid-column: 1 / -1;
 }
 
-/* Crear: formulario a la izquierda y, en pantallas anchas, la vista previa fija a la derecha. */
 .zonaCrear {
   display: grid;
   gap: 24px;
@@ -479,13 +469,11 @@
     position: sticky;
     top: 96px;
   }
-  /* La foto ya se ve en la vista previa. */
   .soloAngosto {
     display: none;
   }
 }
 
-/* Foto: zona propia en vez del botón nativo «Seleccionar archivo». */
 .zonaFoto {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -530,7 +518,6 @@
   }
 }
 
-/* `.campo input` da ancho y relleno a todos los inputs: aquí se anulan para que el input real no ocupe lugar. */
 .campo .archivoOculto {
   position: absolute;
   width: 1px;
@@ -557,7 +544,6 @@
   border-radius: 18px;
 }
 
-/* Sin foto, el detalle es el único hijo: ocupa todo el ancho en vez de caer en la columna de 180px de la foto. */
 .evento > :only-child {
   grid-column: 1 / -1;
 }
@@ -705,7 +691,6 @@
   }
 }
 
-/* HU34: fechas del afiche (un evento por cada una) y resultado de cada fecha. */
 .listaFechas {
   display: grid;
   gap: 8px;

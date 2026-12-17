@@ -1,5 +1,3 @@
-/* Pestaña «Administradores» del Panel Admin: el equipo y «Quién hizo qué». Usa los botones hz-* de la app. */
-
 .contenedor {
   display: grid;
   gap: 22px;
@@ -51,8 +49,6 @@
   color: var(--error-texto);
   font-weight: 600;
 }
-
-/* ---------- Alta ---------- */
 
 .formulario {
   display: grid;
@@ -116,8 +112,6 @@
   gap: 8px;
 }
 
-/* ---------- Contraseña temporal recién generada ---------- */
-
 .credencial {
   display: flex;
   gap: 14px;
@@ -170,8 +164,6 @@
   overflow-wrap: anywhere;
   user-select: all;
 }
-
-/* ---------- Equipo ---------- */
 
 .lista {
   display: grid;
@@ -286,8 +278,6 @@
   font-size: 0.9rem;
   font-weight: 700;
 }
-
-/* ---------- Quién hizo qué ---------- */
 
 .actividad {
   display: grid;

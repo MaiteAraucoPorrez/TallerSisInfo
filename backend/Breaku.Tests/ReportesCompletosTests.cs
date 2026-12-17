@@ -6,7 +6,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Tests;
 
-/// <summary>HU27: qué reportes de comunidades y eventos se aceptan, y cómo queda la respuesta del admin.</summary>
 public class ReglasReportesCompletosTests
 {
     private const string Texto = "Una descripción bastante larga";
@@ -28,11 +27,11 @@ public class ReglasReportesCompletosTests
         => Assert.Equal(mensaje, ReglasReporte.ValidarNuevo(motivo, lugar, comunidad, evento, Texto));
 
     [Theory]
-    [InlineData("COMUNIDAD_INAPROPIADA", 4, 31, null)]   // un lugar en un reporte de comunidad
-    [InlineData("EVENTO_INAPROPIADO", null, 31, 8)]      // una comunidad en un reporte de evento
-    [InlineData("LUGAR_INCORRECTO", 4, null, 8)]          // un evento en un reporte de lugar
-    [InlineData("SUGERENCIA", null, null, 8)]             // un evento en una sugerencia
-    [InlineData("ERROR_APP", null, 31, null)]             // una comunidad en «algo no funciona»
+    [InlineData("COMUNIDAD_INAPROPIADA", 4, 31, null)]
+    [InlineData("EVENTO_INAPROPIADO", null, 31, 8)]
+    [InlineData("LUGAR_INCORRECTO", 4, null, 8)]
+    [InlineData("SUGERENCIA", null, null, 8)]
+    [InlineData("ERROR_APP", null, 31, null)]
     public void Un_objeto_que_no_corresponde_al_motivo_es_error_de_validacion(string motivo, int? lugar, int? comunidad, int? evento)
         => Assert.Equal(ReglasReporte.MensajeObjetoQueNoCorresponde, ReglasReporte.ValidarNuevo(motivo, lugar, comunidad, evento, Texto));
 
@@ -84,7 +83,6 @@ public class ReglasReportesCompletosTests
         => Assert.DoesNotContain('\n', ReglasReporte.MensajeAviso("ERROR_APP", "RESUELTO", "Primera línea\nSegunda línea"));
 }
 
-/// <summary>HU27: enviar reportes de comunidades y eventos, y ver los propios.</summary>
 public class ReporteServiceHu27Tests
 {
     private const int Usuario = 3;
@@ -225,7 +223,6 @@ public class ReporteServiceHu27Tests
     }
 }
 
-/// <summary>HU27: el admin resuelve o descarta con una respuesta opcional, y el estudiante recibe el aviso.</summary>
 public class ResolverReporteConRespuestaTests
 {
     private const int Admin = 2;

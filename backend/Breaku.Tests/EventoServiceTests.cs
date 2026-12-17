@@ -120,7 +120,6 @@ public sealed class EventoServiceTests
                 .ToList());
 
         public List<ModeracionEvento> Moderaciones { get; } = [];
-        /// <summary>HU38: los reportes que existen (id, evento al que apuntan, estado) y los que quedaron resueltos con su respuesta.</summary>
         public List<(int Id, int EventoId, string Estado)> Reportes { get; } = [];
         public List<(int Id, string? Respuesta)> ReportesResueltos { get; } = [];
 
@@ -198,7 +197,6 @@ public sealed class EventoServiceTests
         return (new EventoService(repo, new RelojFijo(Ahora)), repo);
     }
 
-    // Ahora = 17/11, 12:00 en Bolivia. Un evento de 07:00 a 10:00 de ese día ya terminó.
     private static readonly DateTimeOffset InicioPasado = new(2026, 11, 17, 7, 0, 0, TimeSpan.FromHours(-4));
     private static readonly DateTimeOffset FinPasado = new(2026, 11, 17, 10, 0, 0, TimeSpan.FromHours(-4));
 
@@ -324,7 +322,6 @@ public sealed class EventoServiceTests
         Assert.Equal(4, repo.Eventos.Count);
     }
 
-    // HU34: el FE crea un evento por cada fecha del afiche con POST /api/eventos (origen FLYER). Cada uno se evalúa solo.
     [Fact]
     public async Task Cada_fecha_de_un_afiche_es_un_evento_aparte_que_puede_quedar_pendiente_por_separado()
     {
@@ -337,7 +334,7 @@ public sealed class EventoServiceTests
             inicio: new DateTimeOffset(2026, 11, 20, 20, 0, 0, hora), fin: new DateTimeOffset(2026, 11, 20, 22, 0, 0, hora)), null);
 
         Assert.Equal(Evento.EstadoPublicado, publicada.Estado);
-        Assert.Equal(Evento.EstadoPendiente, deNoche.Estado);   // fuera del horario: solo esa fecha va a revisión
+        Assert.Equal(Evento.EstadoPendiente, deNoche.Estado);
         Assert.All(repo.Eventos, e => Assert.Equal(Evento.OrigenFlyer, e.Origen));
         Assert.Equal(2, repo.Eventos.Select(e => e.Inicio.Date).Distinct().Count());
     }
@@ -499,7 +496,7 @@ public sealed class EventoServiceTests
     public async Task Editar_con_una_foto_nueva_reemplaza_la_anterior()
     {
         var (servicio, repo, id) = await EventoConFotoAsync();
-        repo.Imagenes[id] = (FotoJpg, "image/jpeg", Ahora.UtcDateTime.AddDays(-1)); // la foto se subió ayer
+        repo.Imagenes[id] = (FotoJpg, "image/jpeg", Ahora.UtcDateTime.AddDays(-1));
         var antes = (await servicio.ListarMiosAsync(Usuario)).Single().FotoUrl;
 
         var dto = await servicio.ActualizarAsync(id, Usuario, Solicitud(titulo: "Con foto nueva"), FotoPng);
@@ -727,7 +724,6 @@ public sealed class EventoServiceTests
         Assert.Equal("NO_ENCONTRADO", error.Codigo);
     }
 
-    /// <summary>HU34: una fecha de un afiche, pendiente. Las del mismo afiche se crean con segundos de diferencia.</summary>
     private static Evento Fecha(int id, int dias, string titulo = "Ciclo ODS", string estado = Evento.EstadoPendiente, int segundos = 0) => new()
     {
         Id = id,
@@ -822,8 +818,6 @@ public sealed class EventoServiceTests
         Assert.Equal("YA_REVISADO", repetida.Codigo);
         Assert.Equal(Evento.EstadoPublicado, Assert.Single(repo.Eventos).Estado);
     }
-
-    // ── Campanita del admin (migración 030) ──
 
     private static (EventoService Servicio, RepositorioFalso Repo, AvisosAdminTests.AvisosFalsos Avisos) ConAvisos()
     {
@@ -945,8 +939,6 @@ public sealed class EventoServiceTests
             Assert.Equal("NO_ENCONTRADO", error.Codigo);
         }
     }
-
-    // ── HU26: moderación de eventos por el admin ──
 
     [Fact]
     public async Task El_admin_edita_y_aprueba_en_un_solo_paso()
@@ -1102,8 +1094,6 @@ public sealed class EventoServiceTests
         Assert.Equal([2, 1], lista.Select(e => e.Id));
     }
 
-    // ── HU38: bajar un evento desde un reporte ──
-
     private static (EventoService Servicio, RepositorioFalso Repo, AvisosAdminTests.AvisosFalsos Avisos) ConEventoYReporte(
         string estadoReporte = "PENDIENTE", int eventoDelReporte = 1)
     {
@@ -1155,7 +1145,7 @@ public sealed class EventoServiceTests
     }
 
     [Theory]
-    [InlineData("PENDIENTE", 2, "REPORTE_NO_CORRESPONDE")] // el reporte es de otro evento
+    [InlineData("PENDIENTE", 2, "REPORTE_NO_CORRESPONDE")]
     [InlineData("RESUELTO", 1, "YA_REVISADO")]
     [InlineData("DESCARTADO", 1, "YA_REVISADO")]
     public async Task Un_reporte_que_no_corresponde_o_ya_no_esta_pendiente_no_deja_bajar_el_evento(string estado, int eventoDelReporte, string codigo)
@@ -1234,8 +1224,6 @@ public sealed class EventoServiceTests
         Assert.Equal(viejo.UpdatedAt, antiguo.RechazadoEn.UtcDateTime);
     }
 
-    // ── HU33: eventos duplicados ──
-
     [Fact]
     public async Task Reenviar_un_evento_igual_responde_409_y_no_guarda_otro()
     {
@@ -1299,8 +1287,8 @@ public sealed class EventoServiceTests
     public async Task Si_hay_un_duplicado_ajeno_y_otro_propio_responde_409_aunque_el_ajeno_este_primero()
     {
         var (servicio, repo) = CrearServicio();
-        await servicio.CrearAsync(99, false, Solicitud(), null);                       // ajeno, primero en la lista
-        var propio = await servicio.CrearAsync(Usuario, false, Solicitud(), null);     // propio: queda PENDIENTE por el ajeno
+        await servicio.CrearAsync(99, false, Solicitud(), null);
+        var propio = await servicio.CrearAsync(Usuario, false, Solicitud(), null);
         Assert.Equal(Evento.EstadoPendiente, propio.Estado);
         Assert.Equal(99, repo.Eventos[0].CreadorId);
 

@@ -22,14 +22,10 @@ public record RecomendacionDto(
     string Explicacion,
     string? Feedback = null,
     string? FotoUrl = null,
-    /// <summary>De 1 a 5, a partir de los votos de los estudiantes; null si nadie votó.</summary>
     decimal? Puntuacion = null,
     int Votos = 0,
-    /// <summary>El lugar fue verificado por el equipo (<c>lugar.validado</c>).</summary>
     bool Verificado = false,
-    /// <summary>HU30: tipos de actividad del lugar que al estudiante le suelen gustar («Porque te gusta…»). Vacío sin personalización.</summary>
     IReadOnlyList<string>? PorQueTeGusta = null,
-    /// <summary>HU36: horario de atención; null si el lugar no lo tiene cargado («Horario no disponible»).</summary>
     HorarioLugarDto? Horario = null
 );
 

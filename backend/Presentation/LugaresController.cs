@@ -27,10 +27,6 @@ public class LugaresController : ControllerBase
         int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub")
                   ?? throw new UnauthorizedAccessException());
 
-    /// <param name="puenteId">Un puente tuyo.</param>
-    /// <param name="desde">Opcional (<c>HH:mm</c>), junto con <c>hasta</c>: busca solo para esa parte del puente.</param>
-    /// <param name="hasta">Opcional (<c>HH:mm</c>).</param>
-    /// <param name="ct"></param>
     [HttpGet("viables")]
     [ProducesResponseType(typeof(ResultadoBusquedaLugaresDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ErrorNegocioDto), StatusCodes.Status400BadRequest)]
@@ -58,14 +54,6 @@ public class LugaresController : ControllerBase
         }
     }
 
-    /// <summary>Foto real de un lugar del catálogo.</summary>
-    /// <remarks>
-    /// Es pública porque la pide la etiqueta <c>img</c>, que no manda el token; una foto de un lugar del campus no es un
-    /// dato privado. Usa la ruta que viene en <c>fotoUrl</c> (con <c>?v=</c>): con la versión, el navegador la guarda un año
-    /// y solo la vuelve a pedir cuando el administrador la cambia.
-    /// </remarks>
-    /// <response code="200">La imagen (JPG, PNG o WebP).</response>
-    /// <response code="404">El lugar no tiene foto o no existe (<c>NO_ENCONTRADO</c>).</response>
     [AllowAnonymous]
     [HttpGet("{id:int}/foto")]
     [Produces("image/jpeg", "image/png", "image/webp", "application/json")]

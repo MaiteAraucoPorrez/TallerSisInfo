@@ -2,7 +2,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Tests;
 
-/// <summary>La puntuación de 1 a 5 que se muestra en el catálogo del admin y en las recomendaciones.</summary>
 public class PuntuacionLugarTests
 {
     [Fact]

@@ -41,7 +41,6 @@ public class LugarRepository : ILugarRepository
     public async Task<Dictionary<int, List<int>>> ListarEtiquetasDeLugaresAsync(IReadOnlyCollection<int> lugarIds, CancellationToken ct = default)
     {
         if (lugarIds.Count == 0) return [];
-        // lugar_etiqueta no está mapeada en EF: SQL con la lista de ids como parámetros (nunca concatenados).
         var ids = string.Join(",", lugarIds.Select((_, i) => "{" + i + "}"));
         var filas = await _db.Database
             .SqlQueryRaw<FilaEtiquetaLugar>(

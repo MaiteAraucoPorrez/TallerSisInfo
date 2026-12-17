@@ -1,4 +1,3 @@
-/* «¿Qué hacen hoy?»: armar un plan o invitar a una conexión. Usa .hz-overlay y .hz-modal de globals.css. */
 .modal {
   position: relative;
   max-width: 560px;
@@ -61,8 +60,6 @@
   outline-offset: 2px;
 }
 
-/* ---------- Pestañas ---------- */
-
 .pestanas {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -119,8 +116,6 @@
   outline: 3px solid var(--ucb-celeste);
   outline-offset: 2px;
 }
-
-/* ---------- Paneles ---------- */
 
 .panel {
   display: grid;
@@ -247,8 +242,6 @@
   line-height: 1.4;
 }
 
-/* ---------- Invitar ---------- */
-
 .lista {
   display: grid;
   gap: 8px;
@@ -303,8 +296,6 @@
   font-size: 0.86rem;
   font-weight: 800;
 }
-
-/* ---------- Estados ---------- */
 
 .vacio {
   margin: 0;

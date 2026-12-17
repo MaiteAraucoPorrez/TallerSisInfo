@@ -2,7 +2,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Tests;
 
-/// <summary>Planes con conexiones de «Libres contigo» (migración 032): ratos de hoy, horarios y avisos.</summary>
 public class ReglasPlanTests
 {
     private static ReglasMatching.Franja F(int dia, string inicio, string fin) => new(dia, TimeOnly.Parse(inicio), TimeOnly.Parse(fin));
@@ -32,7 +31,6 @@ public class ReglasPlanTests
         ReglasPlan.Tramo[] tramos = [new(1, new(13, 0), new(13, 30)), new(1, new(14, 0), new(15, 0)), new(2, new(17, 0), new(18, 0))];
 
         Assert.Equal(tramos[1], ReglasPlan.Elegir(tramos, 1, new(14, 0), new(15, 0)));
-        // La pantalla se abrió a las 12:50: el inicio ya avanzó, pero es el mismo rato.
         Assert.Equal(tramos[0], ReglasPlan.Elegir(tramos, 1, new(12, 50), new(13, 30)));
         Assert.Equal(tramos[0], ReglasPlan.Elegir(tramos, 1, null, null));
         Assert.Null(ReglasPlan.Elegir(tramos, 1, new(13, 30), new(14, 0)));
@@ -119,7 +117,6 @@ public class ReglasPlanTests
     {
         Assert.Equal("Plan en Coffee Break", ReglasPlan.ActividadDelPlan(" Coffee Break "));
         Assert.True(ReglasPlan.ActividadDelPlan(new string('x', 200)).Length <= ReglasPlan.MaximoLargoActividad);
-        // Nunca vacío: un texto original vacío marca a un organizador heredado (HU28).
         Assert.Equal("Plan con Ana Quiroga desde Libres contigo", ReglasPlan.TextoOriginal("Ana Quiroga"));
     }
 

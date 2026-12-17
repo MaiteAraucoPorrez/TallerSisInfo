@@ -9,7 +9,6 @@
   color: var(--ucb-marino);
 }
 
-/* globals.css le da padding a todo <main>; aquí no. */
 .principal {
   padding: 0;
 }
@@ -127,7 +126,6 @@
   text-underline-offset: 4px;
 }
 
-/* Nota destacada dentro del documento (lo más importante en una línea). */
 .hoja aside {
   margin: 0 0 8px;
   padding: 18px 20px;

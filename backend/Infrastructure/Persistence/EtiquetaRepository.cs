@@ -6,7 +6,6 @@ using MySqlConnector;
 
 namespace Breaku.Infrastructure.Persistence;
 
-/// <summary>HU30: etiquetas de tipo de actividad (las tablas etiqueta_actividad y lugar_etiqueta no están mapeadas en EF).</summary>
 public class EtiquetaRepository : IEtiquetaRepository
 {
     private readonly AppDbContext _db;
@@ -33,7 +32,6 @@ public class EtiquetaRepository : IEtiquetaRepository
         }
         catch (Exception ex) when ((ex as MySqlException ?? ex.InnerException as MySqlException) is { ErrorCode: MySqlErrorCode.DuplicateKeyEntry })
         {
-            // Dos admins crean la misma a la vez: uq_etiqueta_nombre deja pasar solo una.
             throw new ReglaNegocioException("NOMBRE_REPETIDO", ReglasEtiquetas.MensajeRepetida);
         }
     }

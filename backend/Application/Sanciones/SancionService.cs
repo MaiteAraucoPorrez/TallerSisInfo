@@ -5,10 +5,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Application.Sanciones;
 
-/// <summary>
-/// HU28: el administrador ve a los estudiantes y los sanciona (ADVERTENCIA, SUSPENSION o BAJA). Orquesta: las reglas
-/// están en <see cref="ReglasSancion"/> y <see cref="ReglasPurga"/>.
-/// </summary>
 public class SancionService
 {
     public const int LimitePorDefecto = 100;
@@ -95,7 +91,6 @@ public class SancionService
 
             var id = await _repo.AgregarAsync(usuarioId, valida, req.ReporteId, adminId, ahora, ct);
 
-            // Solo la advertencia notifica: el suspendido y el dado de baja no pueden abrir sus avisos; ven el motivo al intentar entrar.
             if (valida.Tipo == Sancion.TipoAdvertencia)
                 await _repo.AgregarAvisoAdvertenciaAsync(usuarioId, id, ReglasSancion.MensajeAdvertencia(valida.Motivo), ahora, ct);
             else if (valida.Tipo == Sancion.TipoBaja)
@@ -104,7 +99,6 @@ public class SancionService
             return id;
         }, ct);
 
-        // Ya confirmado: el caché deja de ser válido y se avisa en vivo.
         _validador.Invalidar(usuarioId);
         if (valida.Tipo == Sancion.TipoAdvertencia) await _tiempoReal.AvisosCambiaronAsync([usuarioId], ct);
         if (purga is not null) await _purga.AvisarAsync(purga, ct);

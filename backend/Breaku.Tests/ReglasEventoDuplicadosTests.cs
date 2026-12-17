@@ -77,8 +77,6 @@ public sealed class ReglasEventoDuplicadosTests
         Assert.True(EsDuplicado(candidato, inicio: inicio, fin: inicio.AddHours(1)));
     }
 
-    // ── Elegir cuál de varios candidatos decide (propios primero, luego el más cercano) ──
-
     [Fact]
     public void Sin_candidatos_no_hay_duplicado()
         => Assert.Null(ReglasEvento.ElegirDuplicado([], 7, Inicio));

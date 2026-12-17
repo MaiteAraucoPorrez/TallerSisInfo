@@ -10,16 +10,14 @@ using Microsoft.Extensions.Logging;
 
 namespace Breaku.Application.Eventos;
 
-/// <summary>HU24: lee un flyer (JPG, PNG, PDF) o un texto pegado y devuelve un borrador de evento. No crea el evento (HU23).</summary>
 public class ExtraccionEventoService
 {
     public const long BytesMaximos = 8 * 1024 * 1024;
     public const int PaginasMaximas = 2;
     public const int LadoMaximoPx = 1600;
     public const int CalidadJpeg = 85;
-    public const int BytesMaximosImagenEvento = 2 * 1024 * 1024;   // ck_evimg_bytes
+    public const int BytesMaximosImagenEvento = 2 * 1024 * 1024;
 
-    /// <summary>Si la página 1 no cabe en 2 MB, se vuelve a renderizar con menos resolución y calidad.</summary>
     public static readonly (int Lado, int Calidad)[] Reducciones = [(1200, 75), (900, 65), (700, 55)];
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -73,7 +71,6 @@ public class ExtraccionEventoService
                 log.Estado = LogAuditoriaRag.EstadoRechazadoSeguridad;
                 log.MotivoRechazo = rechazo.Categoria;
                 await _repo.GuardarLogAsync(log, ct);
-                // HU32: texto escrito por el estudiante: cuenta para la alerta al admin.
                 if (_avisos is not null) await _avisos.IntentoBloqueadoAsync(usuarioId, ct);
                 throw new ReglaNegocioException(RecomendacionService.CodigoSolicitudNoPermitida, rechazo.Mensaje);
             }
@@ -142,7 +139,6 @@ public class ExtraccionEventoService
         }, Json);
         await _repo.GuardarLogAsync(registro, ct);
 
-        // Solo un PDF aporta imagen: la foto (JPG/PNG) ya la tiene el estudiante en su dispositivo.
         var imagen = paginaUno is null ? null : PrepararImagen(archivo!, paginaUno);
         return dto with { ConsultaId = registro.Id, Imagen = imagen };
     }
@@ -183,7 +179,6 @@ public class ExtraccionEventoService
 
     private enum Formato { Desconocido, Jpeg, Png, Pdf }
 
-    /// <summary>La firma real del archivo; el ContentType que declara el navegador no cuenta.</summary>
     private static Formato DetectarFormato(byte[] b)
     {
         if (b.Length >= 3 && b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF) return Formato.Jpeg;

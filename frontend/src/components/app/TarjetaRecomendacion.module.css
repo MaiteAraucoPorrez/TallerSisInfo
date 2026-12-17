@@ -33,7 +33,6 @@
   height: 148px;
 }
 
-/* Sobre la imagen, como en una tarjeta de lugar: verificado arriba a la derecha y la puntuación abajo. */
 .sello,
 .puntaje {
   position: absolute;
@@ -146,7 +145,6 @@
   border: 1px solid var(--borde-suave);
 }
 
-/* En el celular cada columna mide unos 90 px: «Ida y vuelta» y «En el campus» bajan de línea en vez de salirse. */
 .metricas dt {
   display: flex;
   align-items: center;
@@ -161,7 +159,6 @@
   flex-shrink: 0;
 }
 
-/* 320–360 px: «Distancia» y «Actividad» no entran junto al ícono; el ícono es decorativo y se va. */
 @media (max-width: 360px) {
   .metricas div {
     padding: 10px 8px;

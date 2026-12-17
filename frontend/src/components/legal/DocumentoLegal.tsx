@@ -17,7 +17,6 @@ type Props = {
   children: React.ReactNode;
 };
 
-/** Página de un documento legal: portada marina, texto en una hoja blanca y enlaces a los otros documentos. */
 export default function DocumentoLegal({ ruta, titulo, resumen, actualizado, children }: Props) {
   return (
     <div className={styles.pagina}>

@@ -103,10 +103,6 @@ export default function SelectorAnimo({ onElegir }: { onElegir: (estado: EstadoA
   );
 }
 
-/*
- * Escenas de noche en azul marino con luz amarilla, en el mismo tono que la foto de la portada: objetos y siluetas,
- * sin caras. El movimiento es lento (vapor, luz, una página, una pelota) y se apaga con «reducir movimiento».
- */
 function Escena({ estado }: { estado: EstadoAnimo }) {
   switch (estado) {
     case "cansado":

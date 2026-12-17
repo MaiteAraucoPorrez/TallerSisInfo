@@ -6,11 +6,6 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Application.Auth;
 
-/// <summary>
-/// HU31: registro con correo @ucb.edu.bo y contraseña, y verificación del correo. La cuenta nace sin verificar y no entra
-/// hasta abrir el enlace. Errores: <see cref="ReglaNegocioException"/> con VALIDACION, CUENTA_EXISTENTE, NO_DISPONIBLE,
-/// ENLACE_INVALIDO o CORREO_NO_ENVIADO, y <see cref="DemasiadosEnviosException"/> si pide más correos de los permitidos.
-/// </summary>
 public class RegistroService
 {
     private readonly IVerificacionCorreoRepository _repo;
@@ -51,7 +46,6 @@ public class RegistroService
             existente = await _repo.CrearUsuarioAsync(nuevo, ct);
             if (existente is null)
             {
-                // Otro registro con el mismo correo ganó por milisegundos: se trata como cuenta existente.
                 existente = await _repo.BuscarUsuarioPorCorreoAsync(correo, ct)
                             ?? throw new ReglaNegocioException("NO_DISPONIBLE", ReglasRegistro.MensajeNoDisponible);
                 return await ReintentarAsync(existente, nombre, hash, ahora, ct);
@@ -66,10 +60,8 @@ public class RegistroService
         return new RegistroResponse(correo, ReglasRegistro.MensajeRevisaTuCorreo);
     }
 
-    /// <summary>Ya había una cuenta con ese correo: si no estaba verificada se reemplazan sus datos y se manda otro enlace.</summary>
     private async Task<RegistroResponse> ReintentarAsync(Usuario existente, string nombre, string hash, DateTime ahora, CancellationToken ct)
     {
-        // Baja, suspensión o desactivada: no puede registrarse de nuevo y el mensaje no dice por qué.
         if (await _repo.BloqueoAsync(existente, ahora, ct) is not null)
             throw new ReglaNegocioException("NO_DISPONIBLE", ReglasRegistro.MensajeNoDisponible);
         if (existente.CorreoVerificado)
@@ -81,10 +73,6 @@ public class RegistroService
         return new RegistroResponse(existente.Email, ReglasRegistro.MensajeRevisaTuCorreo);
     }
 
-    /// <summary>
-    /// Abre el enlace del correo. Un enlace inválido, vencido, ya usado o de una cuenta bloqueada da el mismo error
-    /// (ENLACE_INVALIDO): no se dice cuál de los casos fue.
-    /// </summary>
     public async Task<MensajeResponse> VerificarAsync(VerificarCorreoRequest req, CancellationToken ct = default)
     {
         var invalido = new ReglaNegocioException("ENLACE_INVALIDO", ReglasRegistro.MensajeEnlaceInvalido);
@@ -101,10 +89,6 @@ public class RegistroService
         return new MensajeResponse(ReglasRegistro.MensajeCuentaVerificada);
     }
 
-    /// <summary>
-    /// Manda otro enlace y deja vencidos los anteriores. Responde lo mismo exista o no la cuenta (o ya esté verificada o
-    /// bloqueada), salvo cuando pide más correos de los permitidos.
-    /// </summary>
     public async Task<MensajeResponse> ReenviarAsync(ReenviarVerificacionRequest req, CancellationToken ct = default)
     {
         var correo = req.Correo?.Trim();
@@ -140,7 +124,6 @@ public class RegistroService
         }
         catch (CorreoNoEnviadoException)
         {
-            // La cuenta queda creada y sin verificar: puede pedir el reenvío.
             throw new ReglaNegocioException("CORREO_NO_ENVIADO", ReglasRegistro.MensajeCorreoNoEnviado);
         }
     }

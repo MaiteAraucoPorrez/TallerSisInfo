@@ -34,10 +34,6 @@ public static class PromptRecomendacion
         Máximo {{ReglasRecomendacion.MaximoRecomendaciones}} recomendaciones, de la más a la menos adecuada.
         """;
 
-    /// <param name="preferencias">
-    /// HU30: el resumen de preferencias (solo nombres de etiquetas, sin datos personales). Sin él, el prompt es el de antes:
-    /// los lugares van sin etiquetas y no hay sección de preferencias.
-    /// </param>
     public static PromptRag Construir(IReadOnlyList<LugarCandidato> lugares, int minutosDisponibles, string? entrada,
         ReglasAfinidad.ResumenPreferencias? preferencias = null)
     {

@@ -33,7 +33,6 @@ export default function RestablecerContrasena({ token }: { token: string }) {
     setEnviando(true);
     try {
       await restablecerContrasena(token, contrasena);
-      // Si había una sesión abierta en este navegador, el login no debe saltarse el aviso entrando solo.
       cerrarSesion();
       guardarAvisoLogin(MENSAJE_CONTRASENA_ACTUALIZADA);
       router.replace("/login");

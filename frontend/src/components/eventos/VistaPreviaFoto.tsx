@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import estilos from "./FotoEvento.module.css";
 
-/** Vista previa de una foto elegida en el navegador (aún no subida; pesa 2 MB como máximo). */
 export default function VistaPreviaFoto({ archivo, titulo }: { archivo: File; titulo: string }) {
   const [vista, setVista] = useState<{ archivo: File; url: string } | null>(null);
 

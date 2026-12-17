@@ -3,10 +3,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Breaku.Application.TiempoReal;
 
-/// <summary>
-/// HU18/HU20: a quién avisar en vivo. Busca los destinatarios con el repositorio de comunidades y los manda por el
-/// <see cref="ICanalEnVivo"/>. Un fallo acá nunca rompe la operación que lo pidió: se registra y sigue.
-/// </summary>
 public sealed class TiempoRealService : ITiempoReal
 {
     private readonly ICanalEnVivo _canal;

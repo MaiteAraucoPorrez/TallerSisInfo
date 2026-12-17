@@ -4,7 +4,6 @@ public class ComunidadEfimera
 {
     public const string EstadoActiva = "ACTIVA";
     public const string EstadoArchivada = "ARCHIVADA";
-    /// <summary>HU35: el admin la quitó por moderación (migración 034). Se puede restaurar; el cierre automático no la toca.</summary>
     public const string EstadoBajada = "BAJADA";
 
     public int Id { get; set; }
@@ -22,10 +21,6 @@ public class ComunidadEfimera
 
     public int? LugarId { get; set; }
 
-    /// <summary>
-    /// Plan armado con una conexión de «Libres contigo» (migración 032): no aparece en Descubrir, nadie entra sin
-    /// invitación y no se buscan invitados automáticos.
-    /// </summary>
     public bool Privada { get; set; }
 
     public string Estado { get; set; } = EstadoActiva;

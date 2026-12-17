@@ -4,15 +4,10 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Tests;
 
-/// <summary>
-/// HU4: el aviso llega mientras el puente está en curso, no solo en su primer minuto. Antes, si ningún servidor estaba
-/// prendido justo al empezar el puente, el aviso no se creaba nunca.
-/// </summary>
 public class AvisosEnCursoTests
 {
     private static TimeOnly H(string hora) => TimeOnly.Parse(hora);
 
-    // Lunes 2 de noviembre de 2026; Bolivia es UTC-4.
     private static DateTime LunesBolivia(int hora, int minuto) => new(2026, 11, 2, hora + 4, minuto, 0, DateTimeKind.Utc);
 
     [Theory]

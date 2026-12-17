@@ -4,23 +4,15 @@ import { useEffect, useRef } from "react";
 import { motion, useReducedMotion, useSpring } from "motion/react";
 import estilos from "./Mascota.module.css";
 
-/**
- * Breaki, la mascota de BREAKU: un cuerpo azul marino con un puente amarillo encima (el «puente» entre clases).
- * Sus pupilas siguen al cursor con un resorte, parpadea de vez en cuando y, si piensa, mira hacia arriba.
- * Es decorativa: siempre va con aria-hidden y el texto de al lado dice lo que hace falta.
- */
 type Props = {
-  /** `parada` para el chat; `recostada` boca abajo, mirando hacia abajo (sobre el horario). */
   pose?: "parada" | "recostada";
   tamano?: number;
-  /** Mientras la IA responde: mira hacia arriba y no sigue al cursor. */
   pensando?: boolean;
-  /** Saluda con el brazo al aparecer (solo la pose parada). */
   saludar?: boolean;
   className?: string;
 };
 
-const ALCANCE = 2.4; // cuánto se mueven las pupilas dentro del ojo, en unidades del viewBox
+const ALCANCE = 2.4;
 
 export default function Mascota({ pose = "parada", tamano = 64, pensando = false, saludar = false, className }: Props) {
   const reducir = useReducedMotion();
@@ -37,7 +29,6 @@ export default function Mascota({ pose = "parada", tamano = 64, pensando = false
     }
     x.set(0);
     y.set(pose === "recostada" ? 1.2 : 0);
-    // Solo con mouse: en el celular no hay cursor que seguir.
     if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
 
     function mover(e: PointerEvent) {
@@ -68,7 +59,6 @@ export default function Mascota({ pose = "parada", tamano = 64, pensando = false
   );
 
   if (pose === "recostada") {
-    // Boca abajo: el cuerpo estirado, la cabeza a la derecha apoyada en las manos y las piernas al aire.
     return (
       <svg
         ref={raiz}

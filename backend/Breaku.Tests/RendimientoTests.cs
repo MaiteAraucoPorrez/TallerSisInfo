@@ -8,10 +8,8 @@ using Breaku.Domain.Rules;
 
 namespace Breaku.Tests;
 
-/// <summary>HU19: la recomendación responde en menos de 3,5 s aunque la IA tarde o se caiga.</summary>
 public class RendimientoTests
 {
-    // ---------- plan B: los más cercanos de lo ya recuperado
 
     private static ReglasRendimiento.Candidato C(int id, int traslado, int metros, int duracion) => new(id, traslado, metros, duracion);
 
@@ -20,7 +18,7 @@ public class RendimientoTests
     {
         var elegidos = ReglasRendimiento.Respaldo(
         [
-            C(1, traslado: 2, metros: 150, duracion: 90),   // muy cerca, pero no entra en 60 min
+            C(1, traslado: 2, metros: 150, duracion: 90),
             C(2, traslado: 8, metros: 600, duracion: 30),
             C(3, traslado: 4, metros: 300, duracion: 30),
             C(4, traslado: 4, metros: 250, duracion: 20),
@@ -46,11 +44,9 @@ public class RendimientoTests
         foreach (var (_, explicacion) in ReglasRendimiento.Respaldo([C(1, 2, 100, 10), C(2, 3, 200, 10), C(3, 4, 300, 10)], 60))
         {
             Assert.True(ReglasRecomendacion.ExplicacionEsSegura(explicacion, "Cafetería Central"));
-            Assert.DoesNotMatch(@"\d", explicacion); // regla 3 del prompt: sin cifras, la app ya las muestra
+            Assert.DoesNotMatch(@"\d", explicacion);
         }
     }
-
-    // ---------- el servicio no espera de más
 
     [Fact]
     public async Task Si_la_ia_tarda_responde_el_plan_b_dentro_del_presupuesto()
@@ -106,8 +102,6 @@ public class RendimientoTests
         Assert.Empty(repo.Logs);
     }
 
-    // ---------- la tarjeta de Métricas
-
     [Fact]
     public void Metricas_p50_p95_porcentaje_a_tiempo_y_respaldos()
     {
@@ -137,8 +131,6 @@ public class RendimientoTests
     [InlineData(3500, false)]
     public void El_objetivo_es_menos_de_3_5_segundos(int ms, bool aTiempo)
         => Assert.Equal(aTiempo, ReglasRendimiento.DentroDelObjetivo(ms));
-
-    // ---------- falsos
 
     private static (RecomendacionService, Repositorio) Armar(IAsistenteIa asistente, TimeSpan? presupuesto = null)
     {
