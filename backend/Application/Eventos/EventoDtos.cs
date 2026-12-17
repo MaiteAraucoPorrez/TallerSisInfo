@@ -34,7 +34,15 @@ public sealed record EventoDto(
     string? FotoUrl,
     DateTimeOffset CreatedAt,
     /// <summary>HU33: aviso para el admin cuando publica un evento que coincide con otro.</summary>
-    string? Aviso = null);
+    string? Aviso = null,
+    /// <summary>HU34: qué fecha es de un afiche con varias («Sesión 2 de 3»); null si es un evento suelto.</summary>
+    SesionEventoDeAficheDto? Sesion = null);
+
+/// <summary>HU34: una fecha de un afiche con varias. <c>Grupo</c> es igual en todas las fechas del mismo afiche.</summary>
+/// <param name="Numero" example="2">1 es la fecha más cercana.</param>
+/// <param name="Total" example="3">Fechas en pie: las rechazadas y canceladas no cuentan.</param>
+/// <param name="Grupo" example="41">Para juntar las fechas del mismo afiche en pantalla.</param>
+public sealed record SesionEventoDeAficheDto(int Numero, int Total, int Grupo);
 
 public sealed record EventoLugarDto(int Id, string Nombre);
 
@@ -107,7 +115,17 @@ public sealed record ModeracionEvento(
     DateTime AhoraUtc,
     // HU38: si la baja viene de un reporte, el reporte que se resuelve y lo que se le responde a quien reportó.
     int? ReporteId = null,
-    string? RespuestaReporte = null);
+    string? RespuestaReporte = null,
+    // HU34: al revisar varias fechas juntas, el aviso dice cuál es cada una (si no, llegarían varios avisos iguales).
+    string? FechaEnAviso = null);
+
+/// <summary>HU34: aprobar o rechazar juntas las fechas pendientes de un mismo afiche. El motivo es obligatorio al rechazar.</summary>
+public sealed record ResolverSesionesRequest(List<int>? EventoIds, string? Estado, string? Motivo);
+
+/// <summary>HU34: qué fechas se revisaron y cuáles no (por ejemplo, si otro admin ya las había resuelto).</summary>
+public sealed record SesionesRevisadasDto(List<int> Revisados, List<SesionOmitidaDto> Omitidos);
+
+public sealed record SesionOmitidaDto(int EventoId, string Codigo, string Mensaje);
 
 public enum ResultadoModeracionEvento
 {
@@ -131,4 +149,6 @@ public sealed record EventoPublicoDto(
     string Asistencia,
     short? VisitaMin,
     short? VisitaMax,
-    string? FotoUrl);
+    string? FotoUrl,
+    /// <summary>HU34: «Sesión 2 de 3» entre las fechas publicadas; null si es un evento suelto.</summary>
+    SesionEventoDeAficheDto? Sesion = null);

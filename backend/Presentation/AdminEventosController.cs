@@ -60,6 +60,27 @@ public sealed class AdminEventosController : ControllerBase
     public Task<IActionResult> Moderar(int id, ResolverEventoRequest request, CancellationToken ct)
         => Ejecutar(() => _service.ModerarAsync(id, AdminId, request, ct));
 
+    /// <summary>HU34: aprobar o rechazar juntas las fechas pendientes de un mismo afiche.</summary>
+    /// <remarks>
+    /// Solo acepta eventos del mismo afiche (<c>sesion.grupo</c>). Si otro admin ya resolvió una fecha o su horario pasó, esa
+    /// se omite y las demás se guardan igual.
+    /// </remarks>
+    /// <response code="200">Las fechas revisadas y las omitidas.</response>
+    /// <response code="400">Falta el motivo, la lista está vacía o no son del mismo afiche (<c>VALIDACION</c>).</response>
+    /// <response code="409">Ninguna seguía pendiente (<c>YA_REVISADO</c>).</response>
+    [HttpPatch("sesiones/moderacion")]
+    [ProducesResponseType(typeof(SesionesRevisadasDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ErrorNegocioDto), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(typeof(ErrorNegocioDto), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> ModerarSesiones(ResolverSesionesRequest request, CancellationToken ct)
+    {
+        SesionesRevisadasDto? resultado = null;
+        var respuesta = await Ejecutar(async () => resultado = await _service.ModerarSesionesAsync(AdminId, request, ct));
+        return resultado is null ? respuesta : Ok(resultado);
+    }
+
     /// <summary>
     /// HU26: bajar un evento publicado. Queda RECHAZADO (oculto, no se borra) y el autor recibe un aviso. Con <c>reporteId</c>
     /// (HU38), ese reporte queda RESUELTO y quien reportó recibe REPORTE_RESUELTO, en la misma transacción. No sanciona.
