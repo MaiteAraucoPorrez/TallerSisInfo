@@ -23,6 +23,29 @@ public class ReglasLugarTests
     [Fact]
     public void Sin_horario_tambien_es_valido() => Assert.Null(Validar(Lugar()));
 
+    [Fact]
+    public void Un_lugar_puede_cerrar_a_mediodia_y_volver_a_abrir()
+        => Assert.Null(Validar(Lugar(abre: new(9, 0), cierra: new(12, 0)) with { HoraApertura2 = new(15, 30), HoraCierre2 = new(20, 30) }));
+
+    [Theory]
+    [InlineData("15:30", null)]
+    [InlineData(null, "20:30")]
+    [InlineData("11:00", "20:30")]
+    [InlineData("12:00", "20:30")]
+    [InlineData("15:30", "15:30")]
+    [InlineData("15:30", "14:00")]
+    public void El_segundo_turno_va_completo_y_despues_del_primero(string? abre, string? cierra)
+    {
+        TimeOnly? Hora(string? h) => h is null ? null : TimeOnly.Parse(h);
+
+        Assert.Equal(ReglasLugar.MensajeSegundoTurno,
+            Validar(Lugar(abre: new(9, 0), cierra: new(12, 0)) with { HoraApertura2 = Hora(abre), HoraCierre2 = Hora(cierra) }));
+    }
+
+    [Fact]
+    public void No_hay_segundo_turno_sin_el_primero()
+        => Assert.Equal(ReglasLugar.MensajeSegundoTurno, Validar(Lugar() with { HoraApertura2 = new(15, 30), HoraCierre2 = new(20, 30) }));
+
     [Theory]
     [InlineData("ab")]
     [InlineData("   ")]

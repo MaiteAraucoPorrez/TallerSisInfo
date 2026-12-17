@@ -132,7 +132,8 @@ public class AdminRepository : IAdminRepository
         return new LugarDetalleAdminDto(f.Id, f.Nombre, f.Descripcion, f.CategoriaId, f.Latitud, f.Longitud,
             f.DuracionEstimadaMin, Hora(f.HoraApertura), Hora(f.HoraCierre), f.MinAPieDesdeBloqueA, f.Estado, f.Validado,
             ReglasFotoLugar.Url(f.Id, f.FotoActualizadaEn is { } v ? DateTime.SpecifyKind(v, DateTimeKind.Utc) : null),
-            etiquetas.Select(e => new EtiquetaDto(e.Id, e.Nombre)).ToList(), recomendable, f.CategoriaNombre);
+            etiquetas.Select(e => new EtiquetaDto(e.Id, e.Nombre)).ToList(), recomendable, f.CategoriaNombre,
+            Hora(f.HoraApertura2), Hora(f.HoraCierre2));
     }
 
     public async Task<bool> NombreEnUsoAsync(string nombre, int? excluirId, CancellationToken ct = default)
@@ -147,9 +148,10 @@ public class AdminRepository : IAdminRepository
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.Database.ExecuteSqlAsync($"""
                     INSERT INTO lugar (nombre, descripcion, categoria_id, latitud, longitud, duracion_estimada_min, hora_apertura,
-                                       hora_cierre, min_a_pie_desde_bloque_a, estado, recomendable, validado, created_by, updated_by)
+                                       hora_cierre, hora_apertura_2, hora_cierre_2, min_a_pie_desde_bloque_a, estado, recomendable, validado, created_by, updated_by)
                     VALUES ({d.Nombre}, {d.Descripcion}, {d.CategoriaId}, {d.Latitud}, {d.Longitud}, {d.DuracionEstimadaMin},
-                            {d.HoraApertura?.ToTimeSpan()}, {d.HoraCierre?.ToTimeSpan()}, {d.MinAPieDesdeBloqueA},
+                            {d.HoraApertura?.ToTimeSpan()}, {d.HoraCierre?.ToTimeSpan()}, {d.HoraApertura2?.ToTimeSpan()},
+                            {d.HoraCierre2?.ToTimeSpan()}, {d.MinAPieDesdeBloqueA},
                             'ACTIVO', TRUE, TRUE, {adminId}, {adminId})
                     """, ct);
             var id = (int)(await _db.Database.SqlQuery<ulong>($"SELECT LAST_INSERT_ID() AS Value").ToListAsync(ct)).Single();
@@ -176,6 +178,7 @@ public class AdminRepository : IAdminRepository
                     UPDATE lugar SET nombre = {d.Nombre}, descripcion = {d.Descripcion}, categoria_id = {d.CategoriaId},
                            latitud = {d.Latitud}, longitud = {d.Longitud}, duracion_estimada_min = {d.DuracionEstimadaMin},
                            hora_apertura = {d.HoraApertura?.ToTimeSpan()}, hora_cierre = {d.HoraCierre?.ToTimeSpan()},
+                           hora_apertura_2 = {d.HoraApertura2?.ToTimeSpan()}, hora_cierre_2 = {d.HoraCierre2?.ToTimeSpan()},
                            min_a_pie_desde_bloque_a = {d.MinAPieDesdeBloqueA}, updated_at = UTC_TIMESTAMP(6), updated_by = {adminId}
                     WHERE id = {lugarId}
                     """, ct);
@@ -217,14 +220,16 @@ public class AdminRepository : IAdminRepository
             ? _db.Database.SqlQuery<FilaLugarDetalle>($"""
                 SELECT l.id AS Id, l.nombre AS Nombre, l.descripcion AS Descripcion, l.categoria_id AS CategoriaId, l.latitud AS Latitud,
                        l.longitud AS Longitud, l.duracion_estimada_min AS DuracionEstimadaMin, l.hora_apertura AS HoraApertura,
-                       l.hora_cierre AS HoraCierre, l.min_a_pie_desde_bloque_a AS MinAPieDesdeBloqueA, l.estado AS Estado, l.validado AS Validado,
+                       l.hora_cierre AS HoraCierre, l.hora_apertura_2 AS HoraApertura2, l.hora_cierre_2 AS HoraCierre2,
+                       l.min_a_pie_desde_bloque_a AS MinAPieDesdeBloqueA, l.estado AS Estado, l.validado AS Validado,
                        l.foto_actualizada_en AS FotoActualizadaEn, c.nombre AS CategoriaNombre
                 FROM lugar l JOIN categoria c ON c.id = l.categoria_id WHERE l.id = {lugarId} FOR UPDATE
                 """)
             : _db.Database.SqlQuery<FilaLugarDetalle>($"""
                 SELECT l.id AS Id, l.nombre AS Nombre, l.descripcion AS Descripcion, l.categoria_id AS CategoriaId, l.latitud AS Latitud,
                        l.longitud AS Longitud, l.duracion_estimada_min AS DuracionEstimadaMin, l.hora_apertura AS HoraApertura,
-                       l.hora_cierre AS HoraCierre, l.min_a_pie_desde_bloque_a AS MinAPieDesdeBloqueA, l.estado AS Estado, l.validado AS Validado,
+                       l.hora_cierre AS HoraCierre, l.hora_apertura_2 AS HoraApertura2, l.hora_cierre_2 AS HoraCierre2,
+                       l.min_a_pie_desde_bloque_a AS MinAPieDesdeBloqueA, l.estado AS Estado, l.validado AS Validado,
                        l.foto_actualizada_en AS FotoActualizadaEn, c.nombre AS CategoriaNombre
                 FROM lugar l JOIN categoria c ON c.id = l.categoria_id WHERE l.id = {lugarId}
                 """);
@@ -256,6 +261,8 @@ public class AdminRepository : IAdminRepository
         duracion_estimada_min = d.DuracionEstimadaMin,
         hora_apertura = d.HoraApertura?.ToString("HH:mm"),
         hora_cierre = d.HoraCierre?.ToString("HH:mm"),
+        hora_apertura_2 = d.HoraApertura2?.ToString("HH:mm"),
+        hora_cierre_2 = d.HoraCierre2?.ToString("HH:mm"),
         min_a_pie_desde_bloque_a = d.MinAPieDesdeBloqueA,
         etiquetas = d.EtiquetaIds
     });
@@ -448,14 +455,18 @@ public class AdminRepository : IAdminRepository
         public short DuracionEstimadaMin { get; set; }
         public TimeSpan? HoraApertura { get; set; }
         public TimeSpan? HoraCierre { get; set; }
+        public TimeSpan? HoraApertura2 { get; set; }
+        public TimeSpan? HoraCierre2 { get; set; }
         public short? MinAPieDesdeBloqueA { get; set; }
         public string Estado { get; set; } = "";
         public bool Validado { get; set; }
         public DateTime? FotoActualizadaEn { get; set; }
 
         public DatosLugar ADatos() => new(Nombre, Descripcion, CategoriaId, Latitud, Longitud, DuracionEstimadaMin,
-            HoraApertura is { } a ? TimeOnly.FromTimeSpan(a) : null, HoraCierre is { } c ? TimeOnly.FromTimeSpan(c) : null,
-            MinAPieDesdeBloqueA);
+            ALaHora(HoraApertura), ALaHora(HoraCierre), MinAPieDesdeBloqueA,
+            HoraApertura2: ALaHora(HoraApertura2), HoraCierre2: ALaHora(HoraCierre2));
+
+        private static TimeOnly? ALaHora(TimeSpan? hora) => hora is { } h ? TimeOnly.FromTimeSpan(h) : null;
     }
 
     private sealed class FilaReporte

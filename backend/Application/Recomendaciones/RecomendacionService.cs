@@ -192,7 +192,7 @@ public class RecomendacionService
     private static RecomendacionDto ADto(Recomendacion r, LugarCandidato l, IReadOnlyList<string>? leGustan, Puente puente) =>
         new(r.Id, l.LugarId, l.Nombre, l.Categoria, l.DistanciaM, l.TiempoTrasladoMin, l.DuracionEstimadaMin, r.Explicacion, r.Feedback, l.FotoUrl,
             l.Puntuacion, l.Votos, l.Validado, ReglasRecomendacion.MotivosDeGusto(l.Etiquetas, leGustan),
-            HorarioLugarDto.Para(l.Horario, puente));
+            HorarioLugarDto.Para(l.Horario, puente, l.TiempoTrasladoMin, l.DuracionEstimadaMin));
 
     public async Task<FeedbackGuardadoDto> GuardarFeedbackAsync(int usuarioId, long recomendacionId, string? feedback, CancellationToken ct = default)
     {

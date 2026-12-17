@@ -49,14 +49,48 @@ public class ReglasHorarioAtencionTests
     [InlineData("12:00", null)]
     [InlineData("20:00", null)]
     public void Avisa_el_cierre_solo_si_es_antes_de_que_termine_el_puente(string cierra, string? esperado)
-        => Assert.Equal(esperado, ReglasHorarioAtencion.CierraDurante(Horario("08:00", cierra), H("12:00"))?.ToString("HH:mm"));
+        => Assert.Equal(esperado, ReglasHorarioAtencion.CierraDurante(new(H("08:00"), H(cierra)), H("12:00"))?.ToString("HH:mm"));
 
     [Theory]
     [InlineData("10:30", "10:30")]
     [InlineData("10:00", null)]
     [InlineData("08:00", null)]
     public void Avisa_la_apertura_solo_si_es_despues_de_que_empiece_el_puente(string abre, string? esperado)
-        => Assert.Equal(esperado, ReglasHorarioAtencion.AbreDurante(Horario(abre, "20:00"), H("10:00"))?.ToString("HH:mm"));
+        => Assert.Equal(esperado, ReglasHorarioAtencion.AbreDurante(new(H(abre), H("20:00")), H("10:00"))?.ToString("HH:mm"));
+
+    private static ReglasHorarioAtencion.Horario? DosTurnos() => ReglasHorarioAtencion.Leer(H("09:00"), H("12:00"), H("15:30"), H("20:30"));
+
+    [Theory]
+    [InlineData("09:30", "11:30", true)]
+    [InlineData("12:00", "15:30", false)]
+    [InlineData("11:45", "15:45", false)]
+    [InlineData("13:00", "17:00", true)]
+    [InlineData("17:00", "21:00", true)]
+    [InlineData("11:00", "17:00", true)]
+    [InlineData("20:15", "21:00", false)]
+    public void Con_dos_turnos_alcanza_si_cabe_entero_en_alguno(string desde, string hasta, bool esperado)
+        => Assert.Equal(esperado, ReglasHorarioAtencion.AlcanzaAIr(DosTurnos(), H(desde), H(hasta), 10, 30));
+
+    [Theory]
+    [InlineData("09:30", "11:30", null, null)]
+    [InlineData("11:00", "14:00", null, "12:00")]
+    [InlineData("13:00", "17:00", "15:30", null)]
+    [InlineData("16:00", "21:00", null, "20:30")]
+    [InlineData("11:50", "21:00", "15:30", "20:30")]
+    public void Los_avisos_son_del_turno_al_que_alcanza_a_ir(string desde, string hasta, string? abre, string? cierra)
+    {
+        var puente = new Puente { HoraInicio = H(desde), HoraFin = H(hasta) };
+
+        Assert.Equal(new HorarioLugarDto("09:00", "12:00", cierra, abre, "15:30", "20:30"), HorarioLugarDto.Para(DosTurnos(), puente, 10, 30));
+    }
+
+    [Fact]
+    public void Un_segundo_turno_mal_cargado_no_cuenta()
+    {
+        Assert.Null(ReglasHorarioAtencion.Leer(H("09:00"), H("12:00"), H("15:30"), null)!.Value.Segundo);
+        Assert.Null(ReglasHorarioAtencion.Leer(H("09:00"), H("12:00"), H("11:00"), H("20:30"))!.Value.Segundo);
+        Assert.Null(ReglasHorarioAtencion.Leer(null, null, H("15:30"), H("20:30")));
+    }
 }
 
 public class HorarioEnRecomendacionesTests

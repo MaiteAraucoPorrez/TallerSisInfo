@@ -6,6 +6,12 @@ public static class ReglasHorario
 
     public static readonly TimeOnly FinMasTarde = new(21, 0);
 
+    public const int Sabado = 6;
+
+    public static readonly TimeOnly FinMasTardeSabado = new(15, 0);
+
+    public static TimeOnly FinDelDia(int diaSemana) => diaSemana == Sabado ? FinMasTardeSabado : FinMasTarde;
+
     public const int DuracionMinimaMin = 45;
 
     public const string MensajeDuracionMinima = "Una clase dura al menos 45 minutos.";
@@ -18,9 +24,12 @@ public static class ReglasHorario
     {
         if (string.IsNullOrWhiteSpace(materia)) return "La materia es obligatoria.";
         if (materia.Trim().Length > 100) return "La materia no puede superar 100 caracteres.";
-        if (diaSemana < 1 || diaSemana > 6) return "El día debe ir de 1 (lunes) a 6 (sábado).";
+        if (diaSemana < 1 || diaSemana > 6) return "El día debe ir de 1 (lunes) a 6 (sábado). Los domingos no hay clases.";
         if (inicio < InicioMasTemprano) return "Las clases empiezan desde las 07:15.";
-        if (fin > FinMasTarde) return "Las clases terminan, como muy tarde, a las 21:00.";
+        if (fin > FinDelDia(diaSemana))
+            return diaSemana == Sabado
+                ? "Los sábados las clases terminan, como muy tarde, a las 15:00."
+                : "Las clases terminan, como muy tarde, a las 21:00.";
         if (fin <= inicio) return "La hora de fin tiene que ser posterior a la hora de inicio.";
         if ((fin - inicio).TotalMinutes < DuracionMinimaMin) return MensajeDuracionMinima;
         return null;
