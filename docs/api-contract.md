@@ -330,9 +330,9 @@ Campos del bloque (columnas de `horario`, `schema.sql`):
 |---|---|---|---|
 | `id` | entero | Solo en respuestas | ✅ Definido |
 | `materia` | string | Obligatorio, hasta 100 caracteres | ✅ Definido (schema) |
-| `diaSemana` | entero | 1 a 6 (1 = lunes … 6 = sábado) | ✅ Definido (`ck_horario_dia`) |
+| `diaSemana` | entero | 1 a 6 (1 = lunes … 6 = sábado). Los domingos no hay clases | ✅ Definido (`ck_horario_dia`) |
 | `horaInicio` | hora | Obligatoria, desde las **07:15** (la clase más temprana de la UCB). Antes: 400 «Las clases empiezan desde las 07:15.» | ✅ Definido (`ck_horario_rango`) |
-| `horaFin` | hora | Obligatoria, posterior a `horaInicio` y hasta las **21:00** (la más tarde). Después: 400 «Las clases terminan, como muy tarde, a las 21:00.» | ✅ Definido (`ck_horario_horas`, `ck_horario_rango`) |
+| `horaFin` | hora | Obligatoria, posterior a `horaInicio` y hasta las **21:00** (la más tarde). Después: 400 «Las clases terminan, como muy tarde, a las 21:00.». **Los sábados, hasta las 15:00**: 400 «Los sábados las clases terminan, como muy tarde, a las 15:00.» | ✅ Definido (`ck_horario_horas`, `ck_horario_rango`, `ck_horario_sabado`) |
 | Duración | — | Al menos **45 minutos**: una clase empieza como muy tarde a las 20:15 y termina como muy temprano a las 08:00. Menos: 400 «Una clase dura al menos 45 minutos.» | ✅ Definido (`ck_horario_duracion`) |
 | `aula` | string o `null` | Opcional, hasta 30 caracteres | ✅ Definido (schema) |
 | `origen` | string | Solo en respuestas. `MANUAL` (alta a mano) o `FOTO` (confirmado desde la foto del horario); valores válidos en la BD: `MANUAL`, `FOTO` (`ck_horario_origen`). El cliente no lo envía | ✅ Definido (valores); 🟡 Propuesta (que el cliente no lo envíe) |
@@ -482,7 +482,7 @@ Eliminación de un bloque (#10).
 
 - ✅ **Definido** (#11): el sistema calcula automáticamente los bloques libres entre las clases del estudiante; si duran **45 minutos o más** (incluido exactamente 45) son un "puente"; si duran menos, no son un puente ni generan ningún evento.
 - ✅ **Definido:** solo cuentan los bloques con `asiste = true`, y el tiempo ocupado de cada día es la unión de sus intervalos (ver «Regla de choques»).
-- ✅ **Definido** (Majo y Maite): además de los puentes, cada día con clases tiene un tramo **después de clases**: desde que termina la última clase a la que asiste hasta las **21:00** (`ReglasHorario.FinMasTarde`), si son 45 minutos o más. Se guarda en `puente` con `tipo = DESPUES_DE_CLASES`, así que recomendaciones, lugares, matching, invitaciones y avisos lo usan como cualquier otro puente. El tiempo antes de la primera clase y los días sin clases no cuentan.
+- ✅ **Definido** (Majo y Maite): además de los puentes, cada día con clases tiene un tramo **después de clases**: desde que termina la última clase a la que asiste hasta las **21:00**, o las **15:00** si es sábado (`ReglasHorario.FinDelDia`), si son 45 minutos o más. Se guarda en `puente` con `tipo = DESPUES_DE_CLASES`, así que recomendaciones, lugares, matching, invitaciones y avisos lo usan como cualquier otro puente. El tiempo antes de la primera clase y los días sin clases no cuentan.
 - ✅ **Definido** (#11, criterio 4): al guardar un horario modificado o recargado, los puentes se recalculan solos, sin que el estudiante lo pida. Por eso **no existe un endpoint de recálculo**: ocurre dentro de `POST`, `PUT` y `DELETE` de `/api/horarios`.
 - 🟡 **Propuesta, a confirmar por Majo:**
   - El mínimo de 45 minutos vive en un único lugar de configuración del backend, sin tocar el schema (`schema.sql` lo deja como parámetro, no como `CHECK`).
@@ -656,6 +656,7 @@ Requiere JWT con rol **`ADMIN`** (claim `role`). Con otro rol responde `403`. El
 | `latitud`, `longitud` | Dentro del radio de un campus activo (el mismo radio con el que se buscan lugares viables) |
 | `duracionEstimadaMin` | De 1 a 240 minutos |
 | `horaApertura`, `horaCierre` | `HH:mm`, las dos o ninguna; el cierre, después de la apertura |
+| `horaApertura2`, `horaCierre2` | Opcionales: el segundo turno de un lugar que cierra a mediodía. Las dos o ninguna; necesita el primer turno, abre después de que cierra ese y cierra después de abrir (`ck_lugar_turno_2`). Si no se envían, el lugar queda con un solo turno |
 | `minAPieDesdeBloqueA` | Opcional, de 0 a 60 |
 
 Body de `POST` y `PUT`:
@@ -732,12 +733,13 @@ Requiere JWT. El usuario siempre sale del token. Los errores usan `{ "codigo", "
 - 🟡 **Propuesta:** el traslado se calcula con la distancia en línea recta desde el centro de la zona y una velocidad de 80 m por minuto (unos 4,8 km/h), redondeando hacia arriba. La actividad dura `duracion_estimada_min` (RN03).
 - 🟡 **Propuesta:** orden por distancia, del más cercano al más lejano. Máximo 50 lugares.
 - ✅ **Definido** (HU36, datos): el horario de atención sale de `lugar.hora_apertura` y `lugar.hora_cierre` (`TIME`, hora de Bolivia), igual para todos los días. Las dos columnas en `NULL` = **horario no cargado**, que no es lo mismo que cerrado. `ck_lugar_horario` (migración 014) no deja cargar solo una ni un cierre igual o anterior a la apertura. No hace falta ninguna migración.
+- ✅ **Definido** (HU36, dos turnos): un lugar que cierra a mediodía usa además `lugar.hora_apertura_2` y `lugar.hora_cierre_2` (migración 039). `NULL`/`NULL` = un solo turno. La actividad tiene que caber **entera en uno de los turnos**: un puente de 12:00 a 15:30 no recomienda un lugar de 09:00–12:00 y 15:30–20:30.
 - ✅ **Definido** (HU36): el horario lo carga el **administrador** desde el panel (Catálogo → editar lugar, `PUT /api/admin/lugares/{id}`). No va en los datos semilla, para no inventar horarios de lugares reales.
 - ✅ **Definido** (HU36, reglas): el mismo filtro vale para `GET /api/lugares/viables` y `POST /api/recomendaciones`, y corre **antes de la IA**, junto al radio y al tiempo: un lugar cerrado no llega al prompt ni al plan B.
   - **Cerrado durante todo el puente:** no aparece. Tampoco si queda abierto menos de lo que dura la actividad (por ejemplo, cierra 5 minutos después de que empieza el puente).
   - **Hora de Bolivia:** `puente.hora_inicio`/`hora_fin` y el horario del lugar ya se guardan como hora local (`TIME`, sin fecha). Se comparan directo, sin conversión desde UTC ni reloj del servidor.
-  - **Respuesta:** cada lugar trae `horario`, con `apertura` y `cierre`; `cierraALas` solo si cierra antes de que termine el puente («Cierra a las HH:mm»), y `abreALas` solo si abre después de que empieza («Abre a las HH:mm»). `horario: null` = «Horario no disponible».
-- 🟡 **Mejora futura:** horario distinto por día (requiere una tabla nueva).
+  - **Respuesta:** cada lugar trae `horario`, con `apertura` y `cierre`; `cierraALas` solo si cierra antes de que termine el puente («Cierra a las HH:mm»), y `abreALas` solo si abre después de que empieza («Abre a las HH:mm»). `horario: null` = «Horario no disponible». Con dos turnos trae también `apertura2` y `cierre2`, y los avisos son los del primer turno al que alcanza a ir; con uno solo, esos dos van en `null`.
+- 🟡 **Mejora futura:** horario distinto por día (requiere una tabla nueva). Los domingos no hacen falta: no hay clases, así que no hay puentes.
 
 ### `GET /api/lugares/viables?puenteId={id}`
 

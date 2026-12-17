@@ -3475,7 +3475,7 @@ components:
         horaFin:
           type: string
           pattern: '^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$'
-          description: Hora de fin en formato 24 h (`HH:mm` o `HH:mm:ss`). De 08:00 a 21:00, y la clase dura al menos 45 minutos.
+          description: Hora de fin en formato 24 h (`HH:mm` o `HH:mm:ss`). De 08:00 a 21:00 (los sábados, hasta las 15:00), y la clase dura al menos 45 minutos.
           example: '09:30'
         aula:
           type: string
@@ -3579,7 +3579,7 @@ components:
               autorizacionCarrera: { type: boolean, nullable: true, example: true }
     PuenteDto:
       type: object
-      description: Tiempo libre detectado. `ENTRE_CLASES` es un hueco de 45 minutos o más entre dos clases del mismo día; `DESPUES_DE_CLASES` va desde la última clase del día hasta las 21:00, si son 45 minutos o más.
+      description: Tiempo libre detectado. `ENTRE_CLASES` es un hueco de 45 minutos o más entre dos clases del mismo día; `DESPUES_DE_CLASES` va desde la última clase del día hasta las 21:00 (los sábados, hasta las 15:00), si son 45 minutos o más.
       properties:
         id:
           type: integer
@@ -3733,7 +3733,9 @@ components:
       properties:
         apertura: { type: string, example: '10:30' }
         cierre: { type: string, example: '14:00' }
-        cierraALas: { type: string, nullable: true, example: '14:00', description: 'Hora de cierre si cierra antes de que termine el puente; si no, `null`.' }
+        apertura2: { type: string, nullable: true, example: null, description: 'Apertura del segundo turno; `null` si tiene uno solo.' }
+        cierre2: { type: string, nullable: true, example: null, description: 'Cierre del segundo turno; `null` si tiene uno solo.' }
+        cierraALas: { type: string, nullable: true, example: '14:00', description: 'Hora de cierre si cierra antes de que termine el puente; si no, `null`. Con dos turnos, la del turno al que alcanza a ir.' }
         abreALas: { type: string, nullable: true, example: null, description: 'Hora de apertura si todavía está cerrado cuando empieza el puente; si no, `null`.' }
     RecomendacionDto:
       type: object
@@ -3978,6 +3980,8 @@ components:
         duracionEstimadaMin: { type: integer, format: int32, minimum: 1, maximum: 240, example: 40 }
         horaApertura: { type: string, nullable: true, example: '08:00', description: '`HH:mm`; va junto con `horaCierre`.' }
         horaCierre: { type: string, nullable: true, example: '20:00', description: Después de la apertura. }
+        horaApertura2: { type: string, nullable: true, example: null, description: 'Segundo turno, si cierra a mediodía. `HH:mm`, después de `horaCierre`; va junto con `horaCierre2`.' }
+        horaCierre2: { type: string, nullable: true, example: null, description: 'Después de `horaApertura2`.' }
         minAPieDesdeBloqueA: { type: integer, format: int32, nullable: true, minimum: 0, maximum: 60, example: 3 }
         etiquetaIds:
           type: array
