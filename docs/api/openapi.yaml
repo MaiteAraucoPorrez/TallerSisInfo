@@ -2907,6 +2907,39 @@ paths:
           description: La conexión no existe, no es tuya o no está aceptada.
         '409':
           description: '`SIN_TRAMO` (hoy ya no les queda ese rato libre) o `CRUCE` (ya vas a otra comunidad a esa hora).'
+  /api/admin/eventos/sesiones/moderacion:
+    patch:
+      tags: [Administración]
+      operationId: moderarSesionesEvento
+      summary: 'HU34: aprueba o rechaza juntas las fechas pendientes de un mismo afiche.'
+      security:
+        - Bearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [eventoIds, estado]
+              properties:
+                eventoIds: { type: array, minItems: 1, maxItems: 20, items: { type: integer } }
+                estado: { type: string, enum: [PUBLICADO, RECHAZADO] }
+                motivo: { type: string, nullable: true, maxLength: 500, description: Obligatorio al rechazar. }
+            example: { eventoIds: [41, 42, 43], estado: PUBLICADO }
+      responses:
+        '200':
+          description: Las fechas revisadas y las omitidas (otro admin ya las resolvió o su horario pasó).
+          content:
+            application/json:
+              example: { revisados: [41, 43], omitidos: [{ eventoId: 42, codigo: YA_REVISADO, mensaje: El evento ya fue revisado. }] }
+        '400':
+          description: Sin motivo al rechazar, lista vacía o eventos de afiches distintos (`VALIDACION`).
+        '401':
+          $ref: '#/components/responses/NoAutorizado'
+        '403':
+          description: El usuario no tiene rol `ADMIN`.
+        '409':
+          description: Ninguna seguía pendiente (`YA_REVISADO`).
   /api/conexiones/{id}/invitaciones:
     post:
       tags: [Matching]
@@ -4487,6 +4520,19 @@ components:
         fotoUrl: { type: string, nullable: true }
         createdAt: { type: string, format: date-time }
         aviso: { type: string, nullable: true, description: 'HU33: solo al publicar un duplicado como admin.' }
+        sesion:
+          allOf:
+            - $ref: '#/components/schemas/SesionEventoDeAficheDto'
+          nullable: true
+          description: 'HU34: qué fecha es de un afiche con varias; `null` si es un evento suelto.'
+    SesionEventoDeAficheDto:
+      type: object
+      description: 'HU34: una fecha de un afiche con varias («Sesión 2 de 3»).'
+      required: [numero, total, grupo]
+      properties:
+        numero: { type: integer, example: 2, description: 1 es la fecha más cercana. }
+        total: { type: integer, example: 3, description: Las rechazadas y canceladas no cuentan. }
+        grupo: { type: integer, example: 41, description: Igual en todas las fechas del mismo afiche. }
     RespuestaExtraccionDto:
       type: object
       properties:
