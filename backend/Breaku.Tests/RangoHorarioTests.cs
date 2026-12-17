@@ -4,8 +4,30 @@ namespace Breaku.Tests;
 
 public class RangoDelHorarioTests
 {
-    private static string? Validar(string inicio, string fin)
-        => ReglasHorario.ValidarBloque("Cálculo II", 1, TimeOnly.Parse(inicio), TimeOnly.Parse(fin));
+    private static string? Validar(string inicio, string fin, int dia = 1)
+        => ReglasHorario.ValidarBloque("Cálculo II", dia, TimeOnly.Parse(inicio), TimeOnly.Parse(fin));
+
+    [Theory]
+    [InlineData("07:15", "08:45")]
+    [InlineData("13:30", "15:00")]
+    public void Los_sabados_hay_clases_hasta_las_15(string inicio, string fin)
+        => Assert.Null(Validar(inicio, fin, ReglasHorario.Sabado));
+
+    [Theory]
+    [InlineData("13:30", "15:01")]
+    [InlineData("19:30", "21:00")]
+    public void Un_sabado_despues_de_las_15_se_rechaza(string inicio, string fin)
+        => Assert.Equal("Los sábados las clases terminan, como muy tarde, a las 15:00.", Validar(inicio, fin, ReglasHorario.Sabado));
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(5)]
+    public void De_lunes_a_viernes_siguen_hasta_las_21(int dia)
+        => Assert.Null(Validar("19:30", "21:00", dia));
+
+    [Fact]
+    public void Los_domingos_no_hay_clases()
+        => Assert.Equal("El día debe ir de 1 (lunes) a 6 (sábado). Los domingos no hay clases.", Validar("09:00", "10:30", 7));
 
     [Fact]
     public void Una_clase_dentro_del_horario_de_la_UCB_es_valida()

@@ -54,14 +54,14 @@ public class PuenteService
             }
 
             var finUltimaClase = ocupado[^1].Fin;
-            if (ReglasPuente.QuedaTiempoDespuesDeClases(finUltimaClase))
+            if (ReglasPuente.QuedaTiempoDespuesDeClases(finUltimaClase, dia.Key))
             {
                 puentes.Add(new Puente
                 {
                     UsuarioId = usuarioId,
                     DiaSemana = (short)dia.Key,
                     HoraInicio = finUltimaClase,
-                    HoraFin = ReglasHorario.FinMasTarde,
+                    HoraFin = ReglasHorario.FinDelDia(dia.Key),
                     Tipo = Puente.TipoDespuesDeClases
                 });
             }

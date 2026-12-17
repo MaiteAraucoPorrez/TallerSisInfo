@@ -40,6 +40,22 @@ public class DespuesDeClasesTests
         => Assert.Equal(hayTramo, DespuesDeClases(B(Lunes, "19:00", fin)).Count == 1);
 
     [Fact]
+    public void El_sabado_va_hasta_las_15()
+    {
+        var tramo = Assert.Single(DespuesDeClases(B(Sabado, "08:00", "12:00")));
+
+        Assert.Equal(new TimeOnly(12, 0), tramo.HoraInicio);
+        Assert.Equal(new TimeOnly(15, 0), tramo.HoraFin);
+    }
+
+    [Theory]
+    [InlineData("14:15", true)]
+    [InlineData("14:16", false)]
+    [InlineData("15:00", false)]
+    public void El_sabado_necesita_45_minutos_antes_de_las_15(string fin, bool hayTramo)
+        => Assert.Equal(hayTramo, DespuesDeClases(B(Sabado, "13:00", fin)).Count == 1);
+
+    [Fact]
     public void No_cuenta_el_tiempo_antes_de_la_primera_clase()
         => Assert.Empty(PuenteService.DetectarPuentes(1, [B(Lunes, "14:00", "20:30")]));
 
